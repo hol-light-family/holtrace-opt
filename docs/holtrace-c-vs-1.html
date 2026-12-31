@@ -51,7 +51,7 @@ e@#!                                        term (=) (\p. p)
 e%!@                                        term (\p. p) = (\p. p), called X below
 e%^!                  :@@%0%1@@%2*\%3%3~1   term T = X, with all its parts
 C!T                   C5 T                  definition: ⊢ T = X
-R$                                          ⊢ X, by REFL
+R$                                          ⊢ X, by REFL of \p. p
 c%T                                         constant T
 R!                                          ⊢ T = T
 R)                                          ⊢ (=) = (=)
@@ -83,7 +83,8 @@ HOLTrace 1 file without claims:</p>
 <h2 id="main-differences">Main differences</h2>
 <h3 id="nested-expressions">Nested expressions</h3>
 <p>The last inference in both files is HOL Light's <code>EQ_MP</code>: from
-<code>⊢ X = T</code> and <code>⊢ X</code>, it derives <code>⊢ T</code>.</p>
+<code>⊢ X = T</code> and <code>⊢ X</code>, it derives <code>⊢ T</code>. As above, X
+stands for <code>(\p. p) = (\p. p)</code>.</p>
 <p>In HOLTrace 1, earlier lines have proved both premises, and <code>P!^</code>
 refers to them:</p>
 <ul>
@@ -100,7 +101,11 @@ reads as <code>q(y(-1), r)</code>:</p>
 <pre><code>q           EQ_MP of the two theorems that follow     ⊢ T
     y       SYM of the theorem that follows           ⊢ X = T
         -1  the latest theorem, the definition of T   ⊢ T = X
-    r       REFL                                      ⊢ X</code></pre>
+    r       REFL of \p. p                             ⊢ X, that is ⊢ (\p. p) = (\p. p)</code></pre>
+<p><code>r</code> proves <code>⊢ X</code> because X is itself an equation with equal
+sides, <code>(\p. p) = (\p. p)</code>. The term <code>\p. p</code> is not written:
+the checker takes it from X, as <a href="#inferred-arguments">Inferred
+arguments</a> explains.</p>
 <p>The line declares only the result, <code>⊢ T</code>, as a theorem with a number.
 The two premises get none, because nothing else uses them. If a later line needs
 one, <code>*</code> in front of its proof gives it a number. Terms nest in the same
