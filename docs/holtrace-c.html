@@ -29,9 +29,10 @@ HOLTrace 1. Keep the original trace because the experimental format may change.<
 <p>HOLTrace-c was developed for <code>holtrace-opt</code> and builds on Daniel J. Bernstein's
 HOLTrace format. By convention, file names end with <code>.5c</code>.
 <a href="https://holtrace.cr.yp.to/">HOLTrace</a> · <a href="holtrace-c-vs-1.html">Comparison with HOLTrace 1</a></p>
-<h2 id="a-complete-file">A complete file</h2>
-<p>This file has 130 bytes and proves the theorem <code>⊢ T</code>. <code>holtrace-opt</code> wrote it
-from a recording of HOL Light. The column on the right is not part of the file.</p>
+<h2 id="sample-file">Sample file</h2>
+<p>For a first impression, this file proves the theorem <code>⊢ T</code>. Most lines declare
+one type, term or theorem, and later lines refer to it by its number. The column
+on the right is not part of the file.</p>
 <pre><code>HOLTrace-c 10000         first line
 b0 bool                  type 0: bool
 b2 0 0 fun               type 1: bool-&gt;bool
@@ -42,36 +43,13 @@ c2 =                     term 0: the constant = of type 2
 d0 T                     term 1: the variable T of type bool
 c4 =                     term 2: the constant = of type 4
 d0 p                     term 3: the variable p of type bool
-:@@%0%1@@%2*\%3%3~1      terms 4 and 5, see below
+:@@%0%1@@%2*\%3%3~1      terms 4 and 5
 C5 T                     theorem 0: |- T = ((\p. p) = (\p. p))
 =qy-1r                   theorem 1: |- T
 /1 Truth                 theorem 1 has the name Truth</code></pre>
-<p>Most lines declare one object, and later lines refer to it by its number. Two
-lines have <em>expressions</em>, in prefix notation: a symbol of one character, and
-then its arguments.</p>
-<p>The line with <code>:</code> has a term expression:</p>
-<div class="scroll"><table>
-<tr><th>Text</th><th>Meaning</th></tr>
-<tr><td><code>@@%0%1</code></td><td><code>=</code> applied to <code>T</code>. <code>@</code> is application, and <code>%n</code> is term n</td></tr>
-<tr><td><code>@@%2</code></td><td>The other <code>=</code>, whose two arguments follow</td></tr>
-<tr><td><code>*\%3%3</code></td><td><code>\p. p</code>. The <code>*</code> in front makes it term 4</td></tr>
-<tr><td><code>~1</code></td><td>The latest term again, <code>\p. p</code></td></tr>
-</table></div>
-<p>The whole term gets the next number, 5: <code>T = ((\p. p) = (\p. p))</code>. <code>C5 T</code>
-defines the constant <code>T</code> by it, and theorem 0 is the definition.</p>
-<p>The line with <code>=</code> has a proof expression. The reader works from left to right:</p>
-<div class="scroll"><table>
-<tr><th>Text</th><th>Known before</th><th>Result</th></tr>
-<tr><td><code>q</code></td><td></td><td><code>EQ_MP</code>, equation first. Both premises follow</td></tr>
-<tr><td><code>y</code></td><td></td><td><code>SYM</code> of the theorem that follows</td></tr>
-<tr><td><code>-1</code></td><td></td><td>The latest theorem: <code>⊢ T = ((\p. p) = (\p. p))</code></td></tr>
-<tr><td></td><td></td><td><code>y</code> gives <code>⊢ ((\p. p) = (\p. p)) = T</code></td></tr>
-<tr><td><code>r</code></td><td><code>⊢ (\p. p) = (\p. p)</code></td><td><code>REFL (\p. p)</code></td></tr>
-<tr><td></td><td></td><td><code>q</code> gives <code>⊢ T</code></td></tr>
-</table></div>
-<p>At <code>r</code>, the reader has the equation and therefore knows what the other premise
-of <code>EQ_MP</code> has to say. So <code>r</code> needs no term. Such knowledge is called a <em>goal</em>,
-and <a href="#goals">Goals</a> defines it for every symbol.</p>
+<p>The sections below define each line and symbol. <a href="#evaluation-of-the-sample-file">Evaluation of the sample
+file</a> then follows its two expressions step by
+step.</p>
 <h2 id="file-structure">File structure</h2>
 <p>A file is a sequence of lines. Each line ends with LF (byte 10), also the last
 one. Empty lines are not allowed.</p>
@@ -229,7 +207,7 @@ stand for proof expressions, <em>T</em> and <em>v</em> for term expressions, and
 type. This is the form to use directly after <code>=</code>. Within another expression, a
 goal can determine some of the arguments. These are then left out, and the
 order of premises can change, as <a href="#goals">Goals</a> describes.</p>
-<p>The examples continue the <a href="#a-complete-file">file above</a> with these lines:</p>
+<p>The examples continue the <a href="#sample-file">sample file</a> with these lines:</p>
 <pre><code>c0 T                     term 6: the constant T
 aA                       type 5: the type variable A
 d5 x                     term 7: the variable x of type A
@@ -438,6 +416,30 @@ is the right side of D (or the left side of E for <em>right s</em>).</p>
 <tr><td><code>n</code></td><td>A: <em>none</em>, giving <code>⊢ a</code>; then B: <em>whole a OP t</em> if the goal is <em>whole t</em>, else <em>none</em></td></tr>
 <tr><td><code>a&lt;n&gt;</code></td><td>E: <em>none</em>. Then n times: from <code>⊢ p OP q</code>, the argument for p with goal <em>whole p</em>, and MP</td></tr>
 </table></div>
+<h2 id="evaluation-of-the-sample-file">Evaluation of the sample file</h2>
+<p>The <a href="#sample-file">sample file</a> has one term expression and one proof expression.</p>
+<p>The term expression is <code>:@@%0%1@@%2*\%3%3~1</code>:</p>
+<div class="scroll"><table>
+<tr><th>Text</th><th>Meaning</th></tr>
+<tr><td><code>@@%0%1</code></td><td><code>=</code> applied to <code>T</code>. <code>@</code> is application, and <code>%n</code> is term n</td></tr>
+<tr><td><code>@@%2</code></td><td>The other <code>=</code>, whose two arguments follow</td></tr>
+<tr><td><code>*\%3%3</code></td><td><code>\p. p</code>. The <code>*</code> in front makes it term 4</td></tr>
+<tr><td><code>~1</code></td><td>The latest term again, <code>\p. p</code></td></tr>
+</table></div>
+<p>The whole term gets the next number, 5: <code>T = ((\p. p) = (\p. p))</code>. <code>C5 T</code>
+defines the constant <code>T</code> by it, and theorem 0 is the definition.</p>
+<p>The proof expression is <code>=qy-1r</code>. The reader works from left to right:</p>
+<div class="scroll"><table>
+<tr><th>Text</th><th>Goal</th><th>Result</th></tr>
+<tr><td><code>q</code></td><td></td><td><code>EQ_MP</code>, equation first. Both premises follow</td></tr>
+<tr><td><code>y</code></td><td></td><td><code>SYM</code> of the theorem that follows</td></tr>
+<tr><td><code>-1</code></td><td></td><td>The latest theorem: <code>⊢ T = ((\p. p) = (\p. p))</code></td></tr>
+<tr><td></td><td></td><td><code>y</code> gives <code>⊢ ((\p. p) = (\p. p)) = T</code></td></tr>
+<tr><td><code>r</code></td><td><em>whole (\p. p) = (\p. p)</em></td><td><code>REFL (\p. p)</code></td></tr>
+<tr><td></td><td></td><td><code>q</code> gives <code>⊢ T</code></td></tr>
+</table></div>
+<p>At <code>r</code>, the reader has the equation, so the other premise of <code>EQ_MP</code> has the goal
+<em>whole (\p. p) = (\p. p)</em>. This is why <code>r</code> needs no term.</p>
 <h2 id="recall">Recall</h2>
 <p><code>.</code> finds an earlier theorem by its conclusion, so that no number is needed. For
 example, in <code>=q#0.</code>, the equation is <code>T = ((\p. p) = (\p. p))</code>. The other premise

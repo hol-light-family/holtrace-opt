@@ -15,10 +15,11 @@ HOLTrace-c was developed for `holtrace-opt` and builds on Daniel J. Bernstein's
 HOLTrace format. By convention, file names end with `.5c`.
 [HOLTrace](https://holtrace.cr.yp.to/) · [Comparison with HOLTrace 1](../../docs/holtrace-c-vs-1.html)
 
-## A complete file
+## Sample file
 
-This file has 130 bytes and proves the theorem `⊢ T`. `holtrace-opt` wrote it
-from a recording of HOL Light. The column on the right is not part of the file.
+For a first impression, this file proves the theorem `⊢ T`. Most lines declare
+one type, term or theorem, and later lines refer to it by its number. The column
+on the right is not part of the file.
 
 ```text
 HOLTrace-c 10000         first line
@@ -31,42 +32,15 @@ c2 =                     term 0: the constant = of type 2
 d0 T                     term 1: the variable T of type bool
 c4 =                     term 2: the constant = of type 4
 d0 p                     term 3: the variable p of type bool
-:@@%0%1@@%2*\%3%3~1      terms 4 and 5, see below
+:@@%0%1@@%2*\%3%3~1      terms 4 and 5
 C5 T                     theorem 0: |- T = ((\p. p) = (\p. p))
 =qy-1r                   theorem 1: |- T
 /1 Truth                 theorem 1 has the name Truth
 ```
 
-Most lines declare one object, and later lines refer to it by its number. Two
-lines have *expressions*, in prefix notation: a symbol of one character, and
-then its arguments.
-
-The line with `:` has a term expression:
-
-| Text | Meaning |
-| --- | --- |
-| `@@%0%1` | `=` applied to `T`. `@` is application, and `%n` is term n |
-| `@@%2` | The other `=`, whose two arguments follow |
-| `*\%3%3` | `\p. p`. The `*` in front makes it term 4 |
-| `~1` | The latest term again, `\p. p` |
-
-The whole term gets the next number, 5: `T = ((\p. p) = (\p. p))`. `C5 T`
-defines the constant `T` by it, and theorem 0 is the definition.
-
-The line with `=` has a proof expression. The reader works from left to right:
-
-| Text | Known before | Result |
-| --- | --- | --- |
-| `q` | | `EQ_MP`, equation first. Both premises follow |
-| `y` | | `SYM` of the theorem that follows |
-| `-1` | | The latest theorem: `⊢ T = ((\p. p) = (\p. p))` |
-| | | `y` gives `⊢ ((\p. p) = (\p. p)) = T` |
-| `r` | `⊢ (\p. p) = (\p. p)` | `REFL (\p. p)` |
-| | | `q` gives `⊢ T` |
-
-At `r`, the reader has the equation and therefore knows what the other premise
-of `EQ_MP` has to say. So `r` needs no term. Such knowledge is called a *goal*,
-and [Goals](#goals) defines it for every symbol.
+The sections below define each line and symbol. [Evaluation of the sample
+file](#evaluation-of-the-sample-file) then follows its two expressions step by
+step.
 
 ## File structure
 
@@ -252,7 +226,7 @@ type. This is the form to use directly after `=`. Within another expression, a
 goal can determine some of the arguments. These are then left out, and the
 order of premises can change, as [Goals](#goals) describes.
 
-The examples continue the [file above](#a-complete-file) with these lines:
+The examples continue the [sample file](#sample-file) with these lines:
 
 ```text
 c0 T                     term 6: the constant T
@@ -487,6 +461,36 @@ The other derived rules have these goals:
 | `m` | A: *none*, then B: *none* |
 | `n` | A: *none*, giving `⊢ a`; then B: *whole a OP t* if the goal is *whole t*, else *none* |
 | `a<n>` | E: *none*. Then n times: from `⊢ p OP q`, the argument for p with goal *whole p*, and MP |
+
+## Evaluation of the sample file
+
+The [sample file](#sample-file) has one term expression and one proof expression.
+
+The term expression is `:@@%0%1@@%2*\%3%3~1`:
+
+| Text | Meaning |
+| --- | --- |
+| `@@%0%1` | `=` applied to `T`. `@` is application, and `%n` is term n |
+| `@@%2` | The other `=`, whose two arguments follow |
+| `*\%3%3` | `\p. p`. The `*` in front makes it term 4 |
+| `~1` | The latest term again, `\p. p` |
+
+The whole term gets the next number, 5: `T = ((\p. p) = (\p. p))`. `C5 T`
+defines the constant `T` by it, and theorem 0 is the definition.
+
+The proof expression is `=qy-1r`. The reader works from left to right:
+
+| Text | Goal | Result |
+| --- | --- | --- |
+| `q` | | `EQ_MP`, equation first. Both premises follow |
+| `y` | | `SYM` of the theorem that follows |
+| `-1` | | The latest theorem: `⊢ T = ((\p. p) = (\p. p))` |
+| | | `y` gives `⊢ ((\p. p) = (\p. p)) = T` |
+| `r` | *whole (\p. p) = (\p. p)* | `REFL (\p. p)` |
+| | | `q` gives `⊢ T` |
+
+At `r`, the reader has the equation, so the other premise of `EQ_MP` has the goal
+*whole (\p. p) = (\p. p)*. This is why `r` needs no term.
 
 ## Recall
 
