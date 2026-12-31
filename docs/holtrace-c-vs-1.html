@@ -31,51 +31,80 @@ recorder writes HOLTrace 1 as HOL Light runs a proof.
 to HOLTrace-c and back.</p>
 <h2 id="one-proof-in-both-formats">One proof in both formats</h2>
 <p>These two files prove <code>⊢ T</code> from the definition of <code>T</code>.
-The left one leaves out HOLTrace 1's <a href="#claims">claims</a>.</p>
-<pre><code>HOLTrace 1                     HOLTrace-c
+The first one leaves out HOLTrace 1's <a href="#claims">claims</a>. The third
+column is not part of the files.</p>
+<pre><code>HOLTrace 1            HOLTrace-c            Meaning
 
-HOLTrace 1 noclaims            HOLTrace-c 10000
-b0bool                         b0 bool
-b2!!fun                        b2 0 0 fun
-b2@!fun                        b2 0 1 fun
-c!=                            b2 1 0 fun
-d#T                            b2 1 3 fun
-e@@!                           c2 =
-b2@#fun                        d0 T
-b2#!fun                        c4 =
-c!=                            d0 p
-d%p                            :@@%0%1@@%2*\%3%3~1
-f$!!                           C5 T
-e@#!                           =qy-1r
-e%!@                           /1 Truth
-e%^!
-C!T
-R$
-c%T
-R!
-R)
-E!$
-E!#
-P!$
-P!^
-/!Truth</code></pre>
-<p>Both files first declare types and simple terms. The steps after that show
-the differences:</p>
+HOLTrace 1 noclaims   HOLTrace-c 10000
+b0bool                b0 bool               type bool
+b2!!fun               b2 0 0 fun            type bool-&gt;bool
+b2@!fun               b2 0 1 fun            type bool-&gt;bool-&gt;bool
+c!=                   c2 =                  constant = for bool
+d#T                   d0 T                  variable T
+e@@!                                        term (=) T
+b2@#fun               b2 1 0 fun            type (bool-&gt;bool)-&gt;bool
+b2#!fun               b2 1 3 fun            type (bool-&gt;bool)-&gt;(bool-&gt;bool)-&gt;bool
+c!=                   c4 =                  constant = for bool-&gt;bool
+d%p                   d0 p                  variable p
+f$!!                                        term \p. p
+e@#!                                        term (=) (\p. p)
+e%!@                                        term (\p. p) = (\p. p), called X below
+e%^!                  :@@%0%1@@%2*\%3%3~1   term T = X, with all its parts
+C!T                   C5 T                  definition: ⊢ T = X
+R$                                          ⊢ X, by REFL
+c%T                                         constant T
+R!                                          ⊢ T = T
+R)                                          ⊢ (=) = (=)
+E!$                                         ⊢ (=) T = (=) X
+E!#                                         ⊢ (T = T) = (X = T)
+P!$                                         ⊢ X = T, by SYM of the definition
+P!^                   =qy-1r                ⊢ T, with the whole proof: y-1 is ⊢ X = T, r is ⊢ X
+/!Truth               /1 Truth              name of the theorem</code></pre>
+<p>Where the second column is empty, HOLTrace-c has no line of its own: a later
+expression contains the step, or the checker infers it.</p>
+<h2 id="sizes">Sizes in larger proofs</h2>
+<p>The two files above have almost the same size, 141 and 130 bytes, because most
+of their lines declare types, constants and variables. HOLTrace-c does not
+shorten those. The proof itself, from <code>R$</code> to <code>P!^</code>, shrinks
+from 29 bytes to the 7 bytes of <code>=qy-1r</code>.</p>
+<p>In a large proof, declarations hardly matter. For the Jordan curve theorem, about
+two thirds of the shortened HOLTrace 1 file are lines for terms and lines
+<code>S</code>, which instantiate a theorem with such terms. HOLTrace-c rarely
+writes either: when it uses a theorem as a rule, the checker finds the terms by
+matching. The large examples take a third to a fifth of the size of the shortened
+HOLTrace 1 file without claims:</p>
 <div class="scroll"><table>
-<tr><th>Step</th><th>HOLTrace 1</th><th>HOLTrace-c</th></tr>
-<tr><td><code>T = ((\p. p) = (\p. p))</code>, as a term</td><td><code>e@@!</code> <code>f$!!</code> <code>e@#!</code> <code>e%!@</code> <code>e%^!</code></td><td><code>:@@%0%1@@%2*\%3%3~1</code></td></tr>
-<tr><td>Definition of <code>T</code></td><td><code>C!T</code></td><td><code>C5 T</code></td></tr>
-<tr><td><code>SYM</code> of the definition: <code>⊢ ((\p. p) = (\p. p)) = T</code></td><td><code>R!</code> <code>R)</code> <code>E!$</code> <code>E!#</code> <code>P!$</code>, and <code>c%T</code> for a term</td><td><code>y-1</code></td></tr>
-<tr><td><code>⊢ (\p. p) = (\p. p)</code></td><td><code>R$</code></td><td><code>r</code></td></tr>
-<tr><td><code>EQ_MP</code> of these two</td><td><code>P!^</code></td><td><code>q</code></td></tr>
+<tr><th>Proof</th><th>HOLTrace 1</th><th>HOLTrace-c</th></tr>
+<tr><td><a href="https://github.com/hol-light-family/holtrace-opt/blob/main/examples/big-math/jordan/results.md">Jordan curve theorem</a></td><td>8.4 MB</td><td>2.5 MB</td></tr>
+<tr><td><a href="https://github.com/hol-light-family/holtrace-opt/blob/main/examples/big-math/fermat/results.md">Fermat's last theorem</a></td><td>209.2 MB</td><td>40.5 MB</td></tr>
 </table></div>
+<p>The linked results give the hashes of the traces and the sizes after compression.
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/big-math">All large examples</a>.</p>
 <h2 id="main-differences">Main differences</h2>
 <h3 id="nested-expressions">Nested expressions</h3>
-<p>In HOLTrace 1, <code>P!^</code> refers to two theorems that earlier lines have
-proved. In <code>=qy-1r</code>, the premises of <code>q</code> follow it directly:
-<code>y-1</code> and <code>r</code>. They get no number, because nothing else uses
-them. Terms work in the same way. <code>*</code> gives a part of an expression a
-number for later use.</p>
+<p>The last inference in both files is HOL Light's <code>EQ_MP</code>: from
+<code>⊢ X = T</code> and <code>⊢ X</code>, it derives <code>⊢ T</code>.</p>
+<p>In HOLTrace 1, earlier lines have proved both premises, and <code>P!^</code>
+refers to them:</p>
+<ul>
+<li><code>P</code> is <code>EQ_MP</code>.</li>
+<li><code>!</code> is the latest theorem, <code>⊢ X = T</code> from the line
+<code>P!$</code>.</li>
+<li><code>^</code> is the sixth-latest theorem, <code>⊢ X</code> from the line
+<code>R$</code>.</li>
+</ul>
+<p>In HOLTrace-c, <code>=qy-1r</code> contains the proofs of the premises. After
+<code>=</code>, each symbol is a rule or a reference, and its arguments follow it.
+Each rule takes a known number of arguments, so no brackets are needed. The line
+reads as <code>q(y(-1), r)</code>:</p>
+<pre><code>q           EQ_MP of the two theorems that follow     ⊢ T
+    y       SYM of the theorem that follows           ⊢ X = T
+        -1  the latest theorem, the definition of T   ⊢ T = X
+    r       REFL                                      ⊢ X</code></pre>
+<p>The line declares only the result, <code>⊢ T</code>, as a theorem with a number.
+The two premises get none, because nothing else uses them. If a later line needs
+one, <code>*</code> in front of its proof gives it a number. Terms nest in the same
+way, with <code>@</code> for application and <code>\</code> for abstraction.</p>
 <h3 id="inferred-arguments">Inferred arguments</h3>
 <p><code>R$</code> names the term for <code>REFL</code>, and <code>r</code> does not.
 When the checker reaches <code>r</code>, it has the equation
@@ -117,9 +146,7 @@ only they need, and theorems have the numbers of the inferences.
 <tr><td>Nesting</td><td>None within a line</td><td>Possibly tens of thousands of levels</td></tr>
 </table></div>
 <p>Both formats are read once from beginning to end. Replay time depends on the
-proof and on the encoding. The examples report sizes in both formats:
-<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/prime">prime number proof</a> ·
-<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/big-math">large proofs</a>.</p>
+proof and on the encoding.</p>
 <h2 id="conversion">Conversion</h2>
 <p><code>compact</code> and <code>expand</code> preserve the axioms, the definitions
 and the named theorems, including the names of bound variables and the order of
