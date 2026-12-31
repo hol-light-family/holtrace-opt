@@ -22,6 +22,9 @@ steps = [
   # not always better, so `pick` can also take the steps from before
   "truth",
   { pass = "pick", from = ["before lemmas", "with CONJ and GEN"] },
+  # run these on the proof selected by `pick`
+  { pass = "numerals", min_size = 24 },
+  "trivial",
   # the last three look for equal terms and find more after this
   "binders",
   # these add inferences to save bytes; `pick` would undo it

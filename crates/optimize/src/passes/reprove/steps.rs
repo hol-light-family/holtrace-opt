@@ -128,7 +128,7 @@ impl<'a> Steps<'a> {
     }
 
     /// The old theorems on which `i` depends are smaller than this.
-    fn after(&self, i: Thm) -> Thm {
+    pub(super) fn after(&self, i: Thm) -> Thm {
         if i < self.old {
             i + 1
         } else {

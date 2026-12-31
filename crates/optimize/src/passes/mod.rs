@@ -16,4 +16,5 @@ pub mod reprove;
 pub mod share;
 pub mod sink;
 pub mod tidy;
+pub mod trivial;
 pub mod truth;

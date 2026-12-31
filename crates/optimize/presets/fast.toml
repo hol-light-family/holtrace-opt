@@ -1,4 +1,4 @@
-# As `default` without the last round of lemmas and the search at the end.
+# Uses fewer lemma rounds and skips the final proof rewrites of `default`.
 # About half of the time.
 minimise = { inferences = 5, bytes = 1 }
 steps = [

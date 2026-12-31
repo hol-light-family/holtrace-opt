@@ -44,6 +44,7 @@
 //! looked at in O(log n) attempts, and an attempt stops when it gets longer
 //! than the old proof.
 
+mod bare_numerals;
 pub mod bits;
 pub mod congruence;
 mod gain;
@@ -143,6 +144,12 @@ pub static BITS: Reprove = Reprove {
     name: "bits",
     about: "proves equations between words with the same bits again; helps proofs about code that shifts, rotates and combines words",
     theories: &[bits::open],
+};
+
+pub static BARE_NUMERALS: Reprove = Reprove {
+    name: "numerals",
+    about: "evaluates binary numerals in digit chunks and reuses earlier powers",
+    theories: &[bare_numerals::open],
 };
 
 /// A new proof must save more than this. The rest is its share of the rules.

@@ -84,7 +84,7 @@ const CHUNK: usize = 4;
 
 /// What is evaluated: x + y, SUC (x + y) or SUC x.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-enum Op {
+pub(super) enum Op {
     Add,
     AddSuc,
     Suc,
@@ -107,13 +107,14 @@ pub struct Numerals {
     pub ty: Ty,
     laws: DigitLaws,
     v: Vars,
-    add: Tm,
-    mul: Tm,
-    suc: Tm,
+    pub(super) add: Tm,
+    pub(super) mul: Tm,
+    pub(super) suc: Tm,
     sum_rules: FastMap<(Op, Tm, Tm), DigitRule>,
     /// by the lowest digits of the second factor
     product_rules: FastMap<Tm, Thm>,
     products: FastMap<(Tm, Tm), Thm>,
+    sums: Option<FastMap<(Op, Tm, Tm), Equation>>,
 }
 
 #[derive(Clone)]
@@ -208,6 +209,7 @@ impl Numerals {
             sum_rules: FastMap::default(),
             product_rules: FastMap::default(),
             products: FastMap::default(),
+            sums: None,
         })
     }
 
@@ -260,6 +262,11 @@ impl Numerals {
         s.apply(self.laws.mul_comm, &[(self.v.x, Some(x)), (self.v.y, Some(y)), (self.v.z, Some(e.to))], &[e])
     }
 
+    pub(super) fn with_sum_cache(mut self) -> Self {
+        self.sums = Some(FastMap::default());
+        self
+    }
+
     /// The value of x + y.
     pub fn add(&mut self, s: &mut Steps, x: Tm, y: Tm) -> Result<Equation> {
         self.evaluate(s, Op::Add, x, y)
@@ -296,7 +303,19 @@ impl Numerals {
 
     /// The value of x + y, SUC (x + y) or SUC x; `y` is ignored in the last
     /// case.
-    fn evaluate(&mut self, s: &mut Steps, op: Op, x: Tm, y: Tm) -> Result<Equation> {
+    pub(super) fn evaluate(&mut self, s: &mut Steps, op: Op, x: Tm, y: Tm) -> Result<Equation> {
+        let key = (op, x, y);
+        if let Some(&e) = self.sums.as_ref().and_then(|sums| sums.get(&key)).filter(|e| e.thm.is_none_or(|th| s.after(th) <= s.goal())) {
+            return Ok(e);
+        }
+        let e = self.evaluate_new(s, op, x, y)?;
+        if let Some(sums) = &mut self.sums {
+            sums.insert(key, e);
+        }
+        Ok(e)
+    }
+
+    fn evaluate_new(&mut self, s: &mut Steps, op: Op, x: Tm, y: Tm) -> Result<Equation> {
         let v = self.v;
         let (low_x, high_x) = self.split(s, x, v.x);
         let (low_y, high_y) = if op == Op::Suc { (self.digits.zero, None) } else { self.split(s, y, v.y) };

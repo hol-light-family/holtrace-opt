@@ -23,8 +23,8 @@
 simplification opportunity in the whole proof and builds a new version.</p>
 
 <h2 id="order">Order of the passes in <code>default</code></h2>
-<p>The preset <code>default</code> runs the passes in ten steps. The other
-<a href="guide.html#preset">presets</a> vary this list.</p>
+<p>The <code>default</code> preset runs the following passes in order.
+<a href="guide.html#preset">Other presets</a> adjust the sequence.</p>
 <div class="scroll"><table>
 <tr><th class="n">Step</th><th>Passes</th><th>Purpose</th></tr>
 <tr><td class="n">1</td><td><a href="#reprove"><code>reprove</code></a></td><td>Replace long proofs of arithmetic facts and word equations by short ones. This goes first, because it discards the old proofs, and work on them would be lost.</td></tr>
@@ -36,7 +36,8 @@ simplification opportunity in the whole proof and builds a new version.</p>
 <tr><td class="n">7</td><td><code>orient</code>, <code>share</code></td><td>Clean up after the lemmas. The program remembers this version, too.</td></tr>
 <tr><td class="n">8</td><td><a href="#truth"><code>truth</code></a></td><td>Write fewer long statements.</td></tr>
 <tr><td class="n">9</td><td><a href="#pick"><code>pick</code></a></td><td>For each statement, take the cheapest derivation from this version and those of steps 3 and 7.</td></tr>
-<tr><td class="n">10</td><td><a href="#binders"><code>binders</code></a>, then <a href="#group"><code>group</code></a>, then <a href="#patterns"><code>patterns</code></a>, then <a href="#rename"><code>rename</code></a></td><td>Make the file smaller. <code>group</code> and <code>patterns</code> add a few inferences.</td></tr>
+<tr><td class="n">10</td><td><a href="#numerals"><code>numerals</code></a>, then <a href="#trivial"><code>trivial</code></a></td><td>Shorten numeral calculations and replace derivations of reflexive equations and assumptions.</td></tr>
+<tr><td class="n">11</td><td><a href="#binders"><code>binders</code></a>, then <a href="#group"><code>group</code></a>, then <a href="#patterns"><code>patterns</code></a>, then <a href="#rename"><code>rename</code></a></td><td>Make the file smaller. <code>group</code> and <code>patterns</code> add a few inferences.</td></tr>
 </table></div>
 <p>Passes joined by a comma form a group; “then” starts a new one. The program compares the proof at
 the end of a group with the one at its start, and drops the result if it is
@@ -212,6 +213,23 @@ both versions, and further single inferences between their statements. From thes
 chooses one inference for each statement that is needed, so that the whole proof
 becomes as cheap as it can find.</p>
 <p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/pick"><code>pick</code></a></p>
+
+<h2 id="numerals"><code>numerals</code> for closed arithmetic equations</h2>
+<p>The pass proves equations involving successor, addition and multiplication
+of natural numbers written with binary digits. It adds whole blocks of
+digits and shares proofs of the arithmetic on those blocks.</p>
+<p>For a power, the pass looks for two earlier powers of the same base whose
+exponents add to the target exponent. It uses <code>EXP_ADD</code> and a
+multiplication proof to combine them. The default preset tries equations
+with at least 24 inferences that only their proof needs.</p>
+<p><a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/numerals">Multiplication example</a></p>
+
+<h2 id="trivial"><code>trivial</code> for reflexivity and assumptions</h2>
+<p>The pass uses <code>REFL</code> for a theorem <code>|- t = t</code> and
+<code>ASSUME</code> for a theorem <code>p |- p</code>. A single inference
+replaces the old proof of the same sequent. Inferences still needed elsewhere
+remain available.</p>
+<p><a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/trivial">Reflexive application example</a></p>
 
 <h2 id="binders"><code>binders</code>: the same bound names in equal terms</h2>
 <p>For every rule, two terms are equal if they differ only in the names of

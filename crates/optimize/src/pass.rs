@@ -150,12 +150,14 @@ impl Counts {
 /// All passes, in the order in which the presets use them. Add yours here.
 pub const PASSES: &[&dyn Pass] = &[
     &crate::passes::tidy::Tidy,
+    &crate::passes::trivial::Trivial,
     &crate::passes::reprove::REPROVE,
     &crate::passes::reprove::SUMS,
     &crate::passes::reprove::CONGRUENCE,
     &crate::passes::reprove::TRANSFORMS,
     &crate::passes::reprove::LINEAR,
     &crate::passes::reprove::BITS,
+    &crate::passes::reprove::BARE_NUMERALS,
     &crate::passes::detours::Detours,
     &crate::passes::sink::Sink,
     &crate::passes::orient::Orient,

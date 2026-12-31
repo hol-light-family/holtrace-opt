@@ -1,0 +1,23 @@
+# Proving reflexivity with `trivial`
+
+**NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
+
+`MK_COMB` combines equations for a function and its argument. If both
+equations are reflexive, `REFL` alone proves the resulting equation.
+[Pass description](../../../docs/rewrites.html#trivial)
+
+Run from the repository root.
+
+```sh
+examples/rewrite-passes/run.sh trivial
+```
+
+The recorded proof applies `MK_COMB` to two instances of `REFL`.
+
+```ocaml
+let EXAMPLE_APPLICATION =
+  MK_COMB (REFL `example_app_fun:A->B`, REFL `example_app_arg:A`);;
+```
+
+The shortened proof has one inference, `REFL` on
+`example_app_fun example_app_arg`, and the same named theorem.
