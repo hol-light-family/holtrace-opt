@@ -143,10 +143,12 @@ program skips the comments, which are lines that start with <code>,</code> or
 prunes to selected theorems before replay checks the pruned trace.</li>
 <li><code>validate</code> and <code>compare</code> also take HOLTrace-c files.
 Both require at least one named theorem.</li>
-<li id="hypotheses">Shortening, <code>merge</code> and <code>split</code> require
-selected theorems whose hypotheses contain no lambda abstractions. In the
-default build, <code>compact</code>, <code>validate</code> and
-<code>compare</code> support hypotheses with abstractions.</li>
+<li id="hypotheses">Shortening a trace with lambda abstractions in selected
+hypotheses requires the default <code>verify</code> feature. The verified
+comparison checks the names of the bound variables before publishing the output.
+<code>merge</code> and <code>split</code> require selected hypotheses without
+abstractions. In the default build, <code>compact</code>, <code>validate</code>
+and <code>compare</code> support hypotheses with abstractions.</li>
 </ul>
 
 <h2 id="errors">Messages</h2>

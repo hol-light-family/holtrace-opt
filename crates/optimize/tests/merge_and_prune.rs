@@ -69,6 +69,19 @@ fn a_merge_proves_the_theorems_of_both_inputs() {
     }
 }
 
+#[cfg(feature = "verify")]
+#[test]
+fn shortening_checks_bound_names_in_a_named_hypothesis() {
+    let dir = Dir::new("shorten-bound");
+    let input = dir.write("in.50", &assumed("x", "A"));
+    let output = dir.path("out.50");
+    let shortened = run(&[&input, "-o", &output, "--claims"]);
+    assert!(shortened.status.success(), "{}", text(&shortened));
+    assert!(text(&shortened).lines().any(|line| line == "verified"));
+    let compared = run(&["compare", &input, &output]);
+    assert!(compared.status.success(), "{}", text(&compared));
+}
+
 /// Names of bound variables in hypotheses would be lost.
 #[test]
 fn a_merge_refuses_hypotheses_with_bound_variables() {

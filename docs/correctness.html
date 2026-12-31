@@ -44,9 +44,11 @@ back, checks its inferences, and compares axioms, definitions and named
 theorems with the pruned input before publishing the file.
 <code>--no-check</code> skips the readback and replays the result before writing.</li>
 </ol>
-<p>These checks use the unverified kernel in <code>crates/inspect</code>. For an ordinary
-shortening run, <code>--verify</code> also compares the output with the original
-input, including lines dropped by pruning, using a separate kernel.</p>
+<p>These checks use the unverified kernel in <code>crates/inspect</code>.
+The verified kernel compares the output with the original input when
+<code>--verify</code> is set or a hypothesis of a selected theorem contains a
+lambda abstraction. This comparison checks the exact named sequents, including
+the names of bound variables.</p>
 
 <h2 id="verify">Verified checker</h2>
 <p>The option <code>--verify</code> and the commands <code>validate</code> and

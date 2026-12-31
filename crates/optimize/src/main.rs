@@ -411,6 +411,15 @@ fn shrink(args: &Args) -> End {
     // read what the theorems need, and note what it says
     let claims = args.claims([&args.input].into_iter())?;
     let (proof, outline, input_bytes) = read_needed(&args.input, &args.names, args.config.threads)?;
+    let bound_hypothesis = bound_hypothesis_error(&args.input, &proof, &outline);
+    if !cfg!(feature = "verify") {
+        if let Some(error) = bound_hypothesis {
+            return Err(error.into());
+        }
+    }
+    // The optimizer compares hypotheses up to alpha-equivalence. The
+    // verified comparison also checks their bound names.
+    let verify = args.verify || bound_hypothesis.is_some();
     let said = theory(&proof, &outline.named);
     let s = State::compact(proof, outline, args.config.threads)?;
     let before = s.size;
@@ -433,7 +442,7 @@ fn shrink(args: &Args) -> End {
 
     // the lines of the input may be better as they were
     let pruned = (claims == has_claims(&args.input)?).then_some(Size { bytes: input_bytes, ..before });
-    let after = write_better(args, s, claims, pruned, &said)?;
+    let after = write_better(args, s, claims, pruned, &said, verify)?;
     if !args.quiet {
         show_line("written", before, after, started.elapsed().as_secs_f64(), "");
     }
@@ -453,7 +462,7 @@ fn open(input: &str) -> Result<File> {
 /// Writes the proof `s`, with claims or without them, or the pruned input if
 /// that has the size `pruned` and `s` is not better. Fails if the file does not
 /// say what `said` says. Returns the size of what is written.
-fn write_better(args: &Args, mut s: State, claims: bool, pruned: Option<Size>, said: &Theory) -> End<Size> {
+fn write_better(args: &Args, mut s: State, claims: bool, pruned: Option<Size>, said: &Theory, verify: bool) -> End<Size> {
     if claims {
         s = ready_for_claims(s, args.config.threads)?;
     }
@@ -495,7 +504,7 @@ fn write_better(args: &Args, mut s: State, claims: bool, pruned: Option<Size>, s
         None => out.compare(claims, said)?,
     }
     drop(written);
-    if args.verify {
+    if verify {
         compare_traces(&args.input, &out.temporary, &args.names)?;
         tell_verified(args);
     }
@@ -525,6 +534,9 @@ fn read_all(args: &Args, started: Instant) -> Result<(Merged, Size, Vec<Theory>)
     let mut said = vec![];
     for f in args.inputs() {
         let (p, o, bytes) = read_needed(f, &[], args.config.threads)?;
+        if let Some(error) = bound_hypothesis_error(f, &p, &o) {
+            return Err(error.into());
+        }
         m.add(&p, &o).map_err(|e| format!("{f}: {e}"))?;
         sum.inferences += p.len() as u64;
         sum.bytes += bytes;
@@ -672,6 +684,9 @@ fn split(args: &Args) -> End {
         let last = files.len() - 1;
         for (k, path) in args.inputs().enumerate() {
             let (p, o, bytes) = read_needed(path, &[], args.config.threads)?;
+            if let Some(error) = bound_hypothesis_error(path, &p, &o) {
+                return Err(error.into());
+            }
             if let Some((_, name)) = o.named.iter().find(|n| base.named.iter().any(|b| b.1 == n.1)) {
                 return Err(format!("{path}: the base has a theorem {name} already").into());
             }
@@ -1038,16 +1053,19 @@ fn read_for_rewrite(input: &str, data: &[u8], threads: usize) -> Result<(Proof, 
     if outline.named.is_empty() {
         return Err(format!("{input}: {}", optimize::trace::prune::NO_NAMES).into());
     }
-    // hypotheses are kept up to alpha-equivalence only, and their bound names
-    // are visible in the result of a replay
-    if let Some(n) = outline.named.iter().find(|n| proof.hyps(proof.hyps_id(n.0)).iter().any(|&h| !proof.is_named(h))) {
-        return Err(format!("{input}: {} has a hypothesis with bound variables; this is not supported", n.1).into());
-    }
     Ok((proof, outline, data.len() as u64))
+}
+
+fn bound_hypothesis_error(input: &str, proof: &Proof, outline: &Outline) -> Option<String> {
+    let name = outline.named.iter().find(|n| proof.hyps(proof.hyps_id(n.0)).iter().any(|&h| !proof.is_named(h)))?;
+    Some(format!("{input}: {} has a hypothesis with bound variables; this is not supported", name.1))
 }
 
 fn compact_candidate(args: &Args, source: &[u8], started: Instant) -> Result<Vec<u8>> {
     let (proof, outline, input_bytes) = read_for_rewrite(&args.input, source, args.config.threads)?;
+    if let Some(error) = bound_hypothesis_error(&args.input, &proof, &outline) {
+        return Err(error.into());
+    }
     let s = State::compact(proof, outline, args.config.threads)?;
     if !args.quiet {
         show_line("read", s.size, s.size, started.elapsed().as_secs_f64(), &format!("from {input_bytes} bytes"));
@@ -1405,7 +1423,7 @@ mod tests {
     fn wrong(name: &str, options: &[&str]) -> End<String> {
         written(name, options, |args| {
             let claims = args.claims([&args.input].into_iter())?;
-            write_better(args, state(VARIABLE), claims, None, &theory_of(FUNCTION)).map(drop)
+            write_better(args, state(VARIABLE), claims, None, &theory_of(FUNCTION), args.verify).map(drop)
         })
     }
 
@@ -1490,7 +1508,7 @@ mod tests {
             let (b, n) = (s.proof.bool_ty, s.proof.name("x"));
             let x = s.proof.var(n, b);
             s.outline.named[0].0 = s.proof.given_from(0, x, &[]).unwrap();
-            write_better(args, s, false, None, &theory_of(FUNCTION)).map(drop)
+            write_better(args, s, false, None, &theory_of(FUNCTION), args.verify).map(drop)
         });
         assert!(matches!(&r, Err(Failure::Other(e)) if e.0.starts_with("internal error")), "{r:?}");
     }
@@ -1507,7 +1525,7 @@ mod tests {
         // every step is the same, so the size that is given decides
         let size = state(FUNCTION).size;
         let write = |name: &str, pruned| {
-            written(name, &[], |args| write_better(args, state(FUNCTION), false, Some(pruned), &theory_of(FUNCTION)).map(drop)).unwrap()
+            written(name, &[], |args| write_better(args, state(FUNCTION), false, Some(pruned), &theory_of(FUNCTION), args.verify).map(drop)).unwrap()
         };
         let mut pruned = vec![];
         prune_only(&mut std::io::Cursor::new(FUNCTION), &[], 1, &mut pruned).unwrap();

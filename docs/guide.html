@@ -59,12 +59,11 @@ replays the result:
 <p>The output proves all named theorems of the input. To keep only some of them,
 add their names:</p>
 <pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 MY_THEOREM ANOTHER_THEOREM</code></pre>
-<p>Shortening, <code>merge</code> and <code>split</code> require the selected
-theorems to have <a href="reference.html#hypotheses">hypotheses without lambda
-abstractions</a>.</p>
 <p>Before the output file gets its name, the program replays it and compares it
-with the pruned input. <a href="#check"><code>--verify</code></a> also compares the
-result with the original file using the verified kernel.</p>
+with the pruned input. The verified kernel also compares the result with the
+original file when <code>--verify</code> is set or a selected theorem has a
+hypothesis with a lambda abstraction.
+<a href="reference.html#hypotheses">Hypotheses with abstractions</a>.</p>
 
 <h3 id="preset">Presets</h3>
 <p>A preset is a list of <a href="rewrites.html">passes</a>, chosen with
