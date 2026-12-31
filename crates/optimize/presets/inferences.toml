@@ -1,0 +1,20 @@
+# The shortest proof, whatever its size.
+minimise = "inferences"
+steps = [
+  # forgets the proofs of sums, congruences, inequalities and equations
+  # between words, so everything done to them before is lost time
+  "reprove",
+  "detours",
+  { together = ["sink", "orient", "share"] },
+  { keep = "before lemmas" },
+  # `cut` makes a proof longer until `lemmas` has run
+  { together = ["cut", "lemmas", "share"] },
+  # Looking for lemmas from derivations that occur once doubles the time of
+  # the pass, and it is not needed in every round.
+  { together = ["cut", { pass = "lemmas", once = 0 }] },
+  { together = ["sink", "cut", "lemmas"] },
+  { together = ["orient", "share"] },
+  # merges INST; this saves inferences and costs bytes
+  "lift",
+  { pass = "pick", from = "before lemmas" },
+]

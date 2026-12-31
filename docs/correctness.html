@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Correctness of holtrace-opt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="guide.html">Shortening and converting traces</a>
+<a href="rewrites.html">Rewrites</a>
+<a href="correctness.html" aria-current="page">Correctness</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>
+<a href="reference.html">Command and configuration reference</a>
+</nav></header>
+<main>
+<h1>Correctness of holtrace-opt</h1>
+<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p>When shortening a proof, <code>holtrace-opt</code> checks the output
+against the pruned input. With <code>--verify</code>, a separate kernel
+verified with Verus checks it against the original input.</p>
+
+<h2 id="claim">Relation between input and output</h2>
+<p>When shortening a proof, the optimizer’s own check compares the conclusion
+of each selected theorem and compares its hypotheses up to bound-variable
+renaming. Shortening starts by pruning
+declarations and proof lines that the selected theorems do not need. The
+rewrites preserve the axioms, definitions and named statements of that pruned
+trace. Direct compact conversion with no theorem selection keeps them for the
+whole input, including unused declarations.</p>
+
+<h2 id="checks">Checks when shortening a proof</h2>
+<ol>
+<li><strong>Kernel.</strong> A pass can only add inferences to a proof by calling one
+of HOL Light's inference rules, which <code>crates/inspect</code> implements.</li>
+<li><strong>Comparison of single steps.</strong> When a pass replaces an inference,
+the program compares the new theorem with the old one. If the new one is weaker, or
+its inferences fail, the old inference stays.</li>
+<li><strong>Comparison of the output.</strong> The program reads the output
+back, checks its inferences, and compares axioms, definitions and named
+theorems with the pruned input before publishing the file.
+<code>--no-check</code> skips the readback and replays the result before writing.</li>
+</ol>
+<p>These checks use the unverified kernel in <code>crates/inspect</code>. For an ordinary
+shortening run, <code>--verify</code> also compares the output with the original
+input, including lines dropped by pruning, using a separate kernel.</p>
+
+<h2 id="verify">Verified checker</h2>
+<p>The option <code>--verify</code> and the commands <code>validate</code> and
+<code>compare</code> use a separate kernel in <code>crates/verify</code>. It
+reads ordinary records and checks their inferences, claims and stated types.
+For HOLTrace-c, <code>validate</code> reads the compact records directly and
+executes their proof expressions with the same kernel. CLI comparison expands
+compact inputs into ordinary records.</p>
+<p>Verus relates the checker to the definitions of HOL derivability and
+trace replay in <code>holtrace-spec</code>. With no name selection,
+<code>compare</code> requires both files to name the same theorems.
+<a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/spec/src/hol.rs">HOL specification</a>.</p>
+<ul>
+<li>Successful comparison establishes that the selected sequents follow
+from each file’s axioms and definitions, with the same statements in both.</li>
+<li>Each output axiom occurs in the input. The two files agree on the definitions
+needed to interpret those axioms and the selected theorems, including definitions
+used by other definitions. Unused input declarations can be absent.</li>
+</ul>
+<p>If <code>validate</code> accepts a trace, the recorded declarations
+justify the returned sequents in HOL. For either ordinary dialect, the
+checker decides the same acceptance predicate as abstract replay, subject
+to the I/O assumptions and capacity limits below. The returned axioms,
+definitions and named sequents agree with the abstract state.</p>
+<p>Conversely, every HOL sequent with legal declarations satisfying the trace
+spelling rules has a file in either ordinary dialect if the sequent follows
+from those declarations. The file names the sequent and lists those
+declarations. This theorem concerns mathematical byte sequences of unbounded
+length. The spelling conditions and theorem are in
+<code>crates/spec/src/v1/completeness.rs</code>.</p>
+<p>For ordinary file bytes, <code>compare_bytes</code> decides the directional
+comparison unless it reports a measured capacity limit. It checks bound names
+and hypothesis order in selected sequents. The output axioms form an ordered
+subsequence of the input axioms. The relevant constant and type definitions
+must each keep their input order. <code>compare_both_bytes</code> checks this
+relation in both directions.
+<a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/spec/src/trace/comparison.rs">Abstract comparison</a>.</p>
+<p><code>Valid::write</code> sends the specified report for the accepted state
+to the caller’s writer, including the selected theorem names, hypotheses and
+counts. A printed term that crosses 1 MiB can omit subterms and ends in
+<code>... (too long)</code>.
+<a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/spec/src/presentation/report.rs">Report text</a>.</p>
+
+<h3 id="compact">HOLTrace-c specifications and executable coverage</h3>
+<p>In <code>holtrace-spec</code>, <code>compact::file::validates</code> relates
+compact bytes to the result of parsing and evaluating them. Every accepted
+compact file has an ordinary sequence of decoded instructions with the same
+axioms, definitions and named sequents. Explicit claims require every generated syntax row to be spellable in that
+dialect. For example, a type definition may introduce an empty constructor
+name, but an ordinary constructor row requires a nonempty name. An expansion
+without claims can retain the original definition in that case.</p>
+<p>In the other direction, the abstract encoder constructs an explicit compact
+proof from either ordinary dialect. Ordered substitution preserves the names
+of bound variables even if an ordinary substitution repeats a source
+variable. Writing the result requires its numbers to fit the compact fields.
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/crates/spec/src/conversion">Abstract conversions</a>.</p>
+<p>In the default build, <code>compact</code> replays the proposed compact file
+and the original ordinary bytes. It uses a candidate only when they have the
+same signature, the same ordered lists of axioms, constant definitions
+and type definitions, and the same sequent for every theorem name.
+Bound-variable names and hypothesis order are part of a sequent here.
+If the candidate fails this check, the converter uses the verified explicit
+encoding.</p>
+<p>Giving theorem names to <code>compact</code> first prunes to their
+dependencies. With <code>--verify</code>, the checker also compares that
+selection with the original ordinary file.</p>
+<p><code>expand</code> records the primitive steps of direct compact replay
+and writes the chosen ordinary dialect. The contract relates the actual
+input and output bytes. <code>can_spell_expansion</code> specifies when the
+source names fit the chosen dialect.
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/crates/verify/src/io">Executable contracts</a>.</p>
+<p>Both conversions cover traces with no named theorem. Ordinary validation
+requires a named theorem. Compact validation accepts an empty name table
+when the caller requests no names.</p>
+<p>When <code>validate_compact_bytes</code> succeeds, the original bytes satisfy
+<code>compact::file::validates</code>. The signature, axioms, definitions,
+theorem table and named sequents returned by the checker agree with that
+abstract evaluation. The recorded declarations justify those sequents.
+A semantic refusal rules out every abstract evaluation with the requested
+theorem names. For either byte-slice checker, a capacity error gives the observed table
+size or memoization generation. Its proof shows the count reaches the
+corresponding bound.
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/crates/compact">Compact implementation and proof coverage</a>.</p>
+
+<h3 id="trusted">Trusted parts</h3>
+<ul>
+<li>The HOL definition and claims in <code>crates/spec/src/hol.rs</code> and
+<code>crates/spec/src/trace/claims.rs</code>, and the concrete table interpretation in
+<code>crates/verify/src/claims/tables.rs</code>.</li>
+<li>For <code>compare</code>, the interpretation of decoded lines in <code>crates/spec/src/trace/mod.rs</code>,
+including the named terms and rule results that determine the statements of a trace.</li>
+<li>The ordinary record specification in <code>crates/spec/src/v1/mod.rs</code>. Verus checks
+the decoder in <code>io/decode.rs</code> against this specification.</li>
+<li>Buffered input models a fixed finite file, with successful reads through
+the next LF or EOF. Comparing multiple readers assumes they have independent
+positions. The slice APIs take the bytes directly. The report writer uses the
+standard library’s UTF-8 output operations. Rust formats error messages.</li>
+<li>For <code>merge --verify</code>, the iterator supplies the input files.
+The CLI can prune the output to the theorems from one input before comparison
+and relies on that pruning. The verified axiom check requires each output
+axiom to occur in one input together with its dependent definitions.
+The dependency check uses both equations of a type definition.</li>
+<li>The pinned Verus toolchain, its standard library, Z3 and the Rust
+compiler. The executable proofs use 64-bit <code>usize</code>.</li>
+</ul>
+
+<h2 id="second">Independent checkers</h2>
+<p>With claims, the tools of <a
+href="https://holtrace.cr.yp.to/verify.html">HOLTrace</a> read the output, too. One
+of them, <code>holtrace_restore</code>, runs the inferences in HOL Light itself. The
+<a href="guide.html#check">guide</a> has an example.</p>
+<p>A successful replay establishes derivability from the recorded axioms
+and definitions. Compare the reported declarations and named statements
+with the intended ones to check the mathematical claim.</p>
+</main>
+</body>
+</html>

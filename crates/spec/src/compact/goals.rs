@@ -1,0 +1,82 @@
+//! Exact named goals and alpha-equivalence goals have separate recall keys.
+use crate::trace::syntax::*;
+use vstd::prelude::*;
+
+verus! {
+
+pub enum Goal { Any, Left(Tm), Right(Tm), Whole(Tm), Form(Tm) }
+pub enum Side { Left, Right, Statement }
+
+pub open spec fn exact(g: Goal) -> Goal {
+    match g { Goal::Form(_) => Goal::Any, _ => g }
+}
+
+pub open spec fn has_abs(t: Tm) -> bool
+    decreases t
+{
+    match t { Tm::Abs(..) => true, Tm::Comb(f,x) => has_abs(*f) || has_abs(*x), _ => false }
+}
+
+/// Hypotheses carry canonical, nameless binders in compact replay.
+pub open spec fn hypothesis(t: Tm) -> Goal {
+    if has_abs(t) { Goal::Form(t) } else { Goal::Whole(t) }
+}
+
+pub open spec fn agrees(g: Goal, c: Tm) -> bool {
+    match g {
+        Goal::Any => true,
+        Goal::Left(t) => is_eq(c) && eq_l(c) == t,
+        Goal::Right(t) => is_eq(c) && eq_r(c) == t,
+        Goal::Whole(t) => c == t, Goal::Form(t) => nameless(c) == nameless(t),
+    }
+}
+
+pub open spec fn key(g: Goal) -> Option<(Side, Tm, bool)> {
+    match g {
+        Goal::Any => None,
+        Goal::Left(t) => Some((Side::Left,t,false)), Goal::Right(t) => Some((Side::Right,t,false)),
+        Goal::Whole(t) | Goal::Form(t) =>
+            if is_eq(t) { Some((Side::Left,eq_l(t),g is Form)) }
+            else { Some((Side::Statement,t,g is Form)) },
+    }
+}
+
+pub open spec fn matches_key(c: Tm, s: Side, t: Tm, form: bool) -> bool {
+    let value = match s {
+        Side::Left if is_eq(c) => Some(eq_l(c)),
+        Side::Right if is_eq(c) => Some(eq_r(c)),
+        Side::Statement if !is_eq(c) => Some(c), _ => None,
+    };
+    match value { None => false, Some(v) => if form { nameless(v) == nameless(t) } else { v == t } }
+}
+
+pub open spec fn candidate(ths: Seq<Thm>, ids: Seq<nat>, g: Goal) -> Option<nat>
+    decreases ids.len()
+{
+    if ids.len() == 0 { None } else {
+        let h = ids.last();
+        match key(g) {
+            Some((side,t,form)) if h < ths.len() && matches_key(ths[h as int].c,side,t,form) =>
+                if agrees(g,ths[h as int].c) { Some(h) } else { None },
+            _ => candidate(ths,ids.drop_last(),g),
+        }
+    }
+}
+
+pub open spec fn recall(ths: Seq<Thm>, recent: Seq<nat>, numbered: Seq<nat>, g: Goal) -> Option<nat> {
+    match candidate(ths,recent,g) { Some(h) => Some(h), None => candidate(ths,numbered,g) }
+}
+
+pub proof fn candidate_agrees(ths: Seq<Thm>, ids: Seq<nat>, g: Goal)
+    ensures match candidate(ths,ids,g) {
+        Some(h) => h < ths.len() && ids.contains(h) && agrees(g,ths[h as int].c), None => true
+    }
+    decreases ids.len()
+{
+    if ids.len() > 0 {
+        candidate_agrees(ths,ids.drop_last(),g);
+        assert(ids == ids.drop_last().push(ids.last()));
+    }
+}
+
+}

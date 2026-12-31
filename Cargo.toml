@@ -1,0 +1,28 @@
+[workspace]
+members = ["crates/compact", "crates/inspect", "crates/optimize", "crates/spec", "crates/verify"]
+resolver = "2"
+
+[workspace.dependencies]
+# This version belongs to the Verus release used in CI.
+vstd = "=0.0.0-2026-12-20-0236"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "BSD-2-Clause"
+repository = "https://github.com/hol-light-family/holtrace-opt"
+# short names, which can belong to other crates on crates.io
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+linker_messages = "allow"
+
+[profile.release]
+debug = 1
+lto = "fat"
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1

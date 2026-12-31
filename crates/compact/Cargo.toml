@@ -1,0 +1,27 @@
+[package]
+name = "compact"
+description = "HOLTrace-c, an experimental compact format for HOL proofs that replays as it is"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["convert", "checker"]
+checker = ["verify/checker"]
+convert = ["dep:inspect"]
+verify = ["dep:vstd", "dep:holtrace-spec", "verify/wire-proof"]
+
+[dependencies]
+verify = { path = "../verify", default-features = false }
+inspect = { path = "../inspect", optional = true }
+holtrace-spec = { path = "../spec", optional = true }
+vstd = { workspace = true, optional = true }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

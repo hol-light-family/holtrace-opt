@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortening and converting HOL Light traces with holtrace-opt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="guide.html" aria-current="page">Shortening and converting traces</a>
+<a href="rewrites.html">Rewrites</a>
+<a href="correctness.html">Correctness</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>
+<a href="reference.html">Command and configuration reference</a>
+</nav></header>
+<main>
+<h1>Shortening and converting HOL Light traces with holtrace-opt</h1>
+<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p>The commands below take recorded HOL Light proofs as input. Install
+<code>holtrace-opt</code> first, and replace names such as
+<code>INPUT.50</code> and <code>OUTPUT.50</code> with the actual file names.
+<a href="index.html#start">Installation</a> ·
+<a href="reference.html">Command reference</a>.</p>
+
+<h2 id="record">Recording a trace</h2>
+<p>HOL Light writes a trace with the recorder of
+<a href="https://holtrace.cr.yp.to/">HOLTrace</a>. Prerequisites: HOL Light,
+with <code>hol.sh</code> on the <code>PATH</code>, and the HOLTrace package. The
+page <a href="https://holtrace.cr.yp.to/install.html">Install</a> of HOLTrace
+describes both, and
+<a href="https://holtrace.cr.yp.to/save.html">Save</a> all functions of the
+recorder.</p>
+<ol>
+<li>In the directory of the HOLTrace package, add the recorder to HOL Light.
+This changes files of the HOL Light installation, and
+<code>./uninstall</code> restores them.
+<pre><code>./install+hashtt</code></pre></li>
+<li>Write a file <code>trace.ml</code> that loads or contains the proofs, names
+the theorems, and stops the recorder:
+<pre><code>let EVEN_DOUBLE = prove(`!n. EVEN(2 * n)`, REWRITE_TAC[EVEN_MULT; ARITH]);;
+holtrace_nameonethm("EVEN_DOUBLE", EVEN_DOUBLE);;
+holtrace_stop();;</code></pre></li>
+<li>Run it. The recording starts with HOL Light's own library, so expect it to take
+several minutes even for a small proof.
+<pre><code>env EDITOR=env LINE_EDITOR=env ./holtrace-save &lt; trace.ml &gt; trace.out 2&gt;&amp;1</code></pre>
+The trace is a new file <code>holtrace-DATE-TIME-PID.50</code> in the current
+directory. <code>trace.out</code> has the output of HOL Light, with any error
+messages.</li>
+<li>Drop everything that the named theorems do not need. This also shows that
+the recording is complete, because <a href="#prune"><code>prune</code></a>
+replays the result:
+<pre><code>holtrace-opt prune holtrace-DATE-TIME-PID.50 -o INPUT.50</code></pre></li>
+</ol>
+<h2 id="shorten">Shortening a trace</h2>
+<pre><code>holtrace-opt INPUT.50 -o OUTPUT.50</code></pre>
+<p>The output proves all named theorems of the input. To keep only some of them,
+add their names:</p>
+<pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 MY_THEOREM ANOTHER_THEOREM</code></pre>
+<p>Shortening, <code>merge</code> and <code>split</code> require the selected
+theorems to have <a href="reference.html#hypotheses">hypotheses without lambda
+abstractions</a>.</p>
+<p>Before the output file gets its name, the program replays it and compares it
+with the pruned input. <a href="#check"><code>--verify</code></a> also compares the
+result with the original file using the verified kernel.</p>
+
+<h3 id="preset">Presets</h3>
+<p>A preset is a list of <a href="rewrites.html">passes</a>, chosen with
+<code>--preset NAME</code>:</p>
+<div class="scroll"><table>
+<tr><th>Preset</th><th>Use</th></tr>
+<tr><td><code>default</code></td><td>Most proofs</td></tr>
+<tr><td><code>fast</code></td><td>A quicker run, with a slightly larger output</td></tr>
+<tr><td><code>max</code></td><td>A slightly smaller output, for more time and memory</td></tr>
+<tr><td><code>inferences</code></td><td>The fewest inferences, even if the file gets larger</td></tr>
+<tr><td><code>large</code></td><td>Proofs with more than about 10 million inferences: cuts the proof into slices and works on many at the same time</td></tr>
+<tr><td><code>compact</code></td><td>Preparation for <a href="#htc">HOLTrace-c</a></td></tr>
+<tr><td><code>joint</code></td><td>Several proofs together, with <a href="#split"><code>split</code></a> or after <a href="#merge"><code>merge</code></a></td></tr>
+</table></div>
+<p id="large"><code>large</code> does not see repetition across slices, so its
+output can be larger than that of <code>default</code>, above all for proofs that
+repeat the same steps over their whole length. Memory grows with the number of
+slices in work together, which <code>--threads</code> and
+<code>--memory-mb</code> limit.</p>
+
+<h3 id="goal">Quantity to minimise</h3>
+<p>The program keeps a new version of a proof only if it is better than the one
+before. Most presets count the bytes of the file, plus 5 for each inference.
+<code>--minimise</code> changes this:</p>
+<div class="scroll"><table>
+<tr><th>Value</th><th>Quantity</th></tr>
+<tr><td><code>inferences</code></td><td>Number of inferences</td></tr>
+<tr><td><code>bytes</code></td><td>Size of the file, without claims</td></tr>
+<tr><td><code>replay</code></td><td>A rough estimate of the time that a checker takes</td></tr>
+</table></div>
+
+<h3 id="limits">Limits for time and memory</h3>
+<pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 --seconds 600 --memory-mb 16000 --threads 4</code></pre>
+<p>At a limit, the program writes the best proof that it has so far. It checks
+limits between passes, so it can exceed them by one pass. Without a limit, the
+number of threads does not change the output.</p>
+<p>Memory use depends on the terms and inferences retained after pruning,
+the preset and the number of slices processed together. On Linux, the
+program can skip a pass whose estimated memory use exceeds the available
+memory. <code>--memory-mb</code> supplies an explicit limit.</p>
+
+<h3 id="passes">Custom lists of passes</h3>
+<pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 --passes detours,share
+holtrace-opt INPUT.50 -o OUTPUT.50 --disable truth</code></pre>
+<p><code>holtrace-opt --list-passes</code> prints all passes. Groups, repetitions
+and options of passes need a configuration file. Start from a preset, edit the
+file, and run it:</p>
+<pre><code>holtrace-opt --preset fast --print-config &gt; my.toml
+holtrace-opt INPUT.50 -o OUTPUT.50 --config my.toml</code></pre>
+<p>The reference describes the <a href="reference.html#keys">keys</a> and the
+<a href="reference.html#steps">steps</a>. For example, this configuration repeats
+three passes until nothing changes, at most five times, and then extracts
+lemmas:</p>
+<pre><code>minimise = "inferences"
+steps = [
+  "detours",
+  { steps = ["sink", "orient", "share"], until = "fixpoint", max = 5 },
+  { together = ["cut", "lemmas"] },
+]</code></pre>
+
+<h2 id="claims">Traces with and without claims</h2>
+<p>After each inference, a trace can state the theorem in a <em>claim</em>. The
+first line of the file tells whether the claims are there:</p>
+<div class="scroll"><table>
+<tr><th>First line</th><th>Content</th></tr>
+<tr><td><code>HOLTrace 1</code></td><td>Inferences and claims. This is the public format, which the tools of <a href="https://holtrace.cr.yp.to/">HOLTrace</a> read</td></tr>
+<tr><td><code>HOLTrace 1 noclaims</code></td><td>Only inferences. Smaller, and specific to <code>holtrace-opt</code></td></tr>
+</table></div>
+<p>By default, the output has the form of the input. <code>--claims</code> and
+<code>--no-claims</code> choose the form. To change nothing else in a pruned
+trace:</p>
+<pre><code>holtrace-opt prune INPUT.50 -o OUTPUT.50 --claims</code></pre>
+<p>Between passes, the program reports sizes without claims. The last line gives the
+size of the output file.</p>
+
+<h2 id="prune">Pruning a recording</h2>
+<pre><code>holtrace-opt prune INPUT.50 -o OUTPUT.50 [NAME..]</code></pre>
+<p><code>prune</code> retains the inferences and declarations needed by
+the selected theorems. With no names given, it keeps all named theorems.
+The pruning step can work on large recordings with little memory.</p>
+<p>When the output keeps the input’s claim format, <code>--no-check</code>
+skips replay of the pruned trace. Changing the claim format requires
+replay to check or generate the claims.</p>
+
+<h2 id="merge">Merging several proofs</h2>
+<pre><code>holtrace-opt merge A.50 B.50 C.50 -o ALL.50</code></pre>
+<p>The merged trace has the named theorems of all inputs, and proves each shared
+statement once. A further run with <code>--preset joint</code> finds more to share.
+The command fails if the theorems of two inputs depend on different definitions of
+the same name, or if one name stands for two theorems.</p>
+
+<h2 id="split">Storing common parts of several proofs once</h2>
+<p><code>split</code> also writes common lines once, and each proof can still be
+checked by itself:</p>
+<ol>
+<li>Shorten each proof, and split the results together. <code>--preset
+joint</code> also looks for lemmas that several proofs can use.
+<pre><code>holtrace-opt split A.50 B.50 C.50 -o PARTS --preset joint</code></pre>
+<div class="scroll"><table>
+<tr><th>File in <code>PARTS</code></th><th>Content</th></tr>
+<tr><td><code>base.50</code></td><td>Lines that many proofs need</td></tr>
+<tr><td><code>family-1.50</code>, ..</td><td>Lines that some similar proofs share</td></tr>
+<tr><td><code>A.delta</code></td><td>The rest of <code>A.50</code></td></tr>
+<tr><td><code>parts.mk</code></td><td>The files of each proof, such as <code>A.50: base.50 family-1.50 A.delta</code>, in the form of a dependency in a makefile</td></tr>
+</table></div></li>
+<li>To check a proof, join its files. The result is an ordinary trace:
+<pre><code>cd PARTS
+cat $(sed -n 's/^A.50: //p' parts.mk) &gt; /tmp/A.50</code></pre></li>
+</ol>
+<p id="split-add">To add or replace one proof and leave the common files as they
+are, name the files that it continues:</p>
+<pre><code>holtrace-opt split D.50 --base PARTS/base.50 --base PARTS/family-1.50 -o PARTS</code></pre>
+<p>Several such commands can run at the same time for one directory. They take
+turns with the help of the file <code>parts.lock</code>, which stays there.</p>
+
+<h2 id="htc">Converting a proof to HOLTrace-c</h2>
+<p><a href="holtrace-c.html">HOLTrace-c</a> is an experimental, more compact
+format that a checker can still replay directly. It can change with any version of
+<code>holtrace-opt</code>, so keep the original trace.</p>
+<p>To keep every axiom, constant definition, type definition and named theorem,
+convert the ordinary trace directly.</p>
+<pre><code>holtrace-opt compact INPUT.50 -o OUTPUT.5c</code></pre>
+<p>To keep all named theorems and drop unused declarations, prune first.</p>
+<pre><code>holtrace-opt prune INPUT.50 -o PRUNED.50
+holtrace-opt compact PRUNED.50 -o OUTPUT.5c</code></pre>
+<p>To keep only selected theorem names and their dependencies, give the names to
+<code>compact</code> itself.</p>
+<pre><code>holtrace-opt compact INPUT.50 -o OUTPUT.5c THEOREM</code></pre>
+<p>Use the <code>compact</code> preset to shorten a proof for conversion.
+It leaves repeated derivations for the converter to encode. The search
+for a compact encoding runs on one thread.</p>
+<pre><code>holtrace-opt INPUT.50 -o SHORT.50 --preset compact
+holtrace-opt compact SHORT.50 -o OUTPUT.5c</code></pre>
+<p>Expand a compact file to replay it with an ordinary HOLTrace checker.</p>
+<pre><code>holtrace-opt expand OUTPUT.5c -o EXPANDED.50</code></pre>
+
+<h2 id="check">Checking traces independently</h2>
+<p><code>validate</code> uses the verified kernel to replay HOLTrace 1 and
+HOLTrace-c directly. It reports the axioms, definitions and named theorems.
+The command below selects <code>ONE_OR_PRIME</code> from the prime trace.
+<a href="index.html#start">Prime trace setup</a> ·
+<a href="correctness.html#verify">Checker guarantees</a>.</p>
+<pre><code>holtrace-opt validate prime.50 ONE_OR_PRIME</code></pre>
+<p>The output should end like this:</p>
+<pre><code>Theorems:
+  ONE_OR_PRIME: |- !p:num. (p = 1 \/ prime p) = (!n:num. num_divides n p ==&gt; n = 1 \/ n = p)
+
+valid: 1 theorem, 91068 inferences, 3 axioms, 82 definitions, 6 types</code></pre>
+<p><code>compare</code> checks both traces, expanding compact inputs first.
+It compares the selected sequents, the output axioms and the definitions
+they depend on. With no selection, both files must have the same theorem
+names. A successful comparison has no output.</p>
+<pre><code>holtrace-opt compare INPUT.50 OUTPUT.50</code></pre>
+<p>To compare a subset of theorems, give names that occur in both traces.
+<a href="reference.html#exit-status">Exit status</a>.</p>
+<p>The HOLTrace package has <a
+href="https://holtrace.cr.yp.to/verify.html">further checkers</a> for traces with
+claims. For example, in the directory of that package:</p>
+<pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 --claims
+python3 holtrace-verify-simple &lt; OUTPUT.50</code></pre>
+</main>
+</body>
+</html>

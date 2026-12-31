@@ -1,0 +1,12 @@
+target/
+work/
+# Traces that the examples download or make
+/examples/prime/*
+!/examples/prime/README.md
+!/examples/prime/run.sh
+!/examples/prime/Makefile
+/examples/big-math/*/*
+!/examples/big-math/*/settings.sh
+!/examples/big-math/*/results.md
+!/examples/big-math/*/Makefile
+/examples/rewrite-passes/*/short.50

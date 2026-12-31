@@ -1,0 +1,32 @@
+# Makes the file small and the proof short: an inference counts as 5 bytes.
+minimise = { inferences = 5, bytes = 1 }
+steps = [
+  # forgets the proofs of sums, congruences, inequalities and equations
+  # between words, so everything done to them before is lost time
+  "reprove",
+  "detours",
+  # gives `lemmas` shorter statements
+  "beta",
+  { together = ["sink", "orient", "share"] },
+  { keep = "before lemmas" },
+  # `cut` makes a proof longer until `lemmas` has run
+  { together = ["cut", "lemmas", "share"] },
+  # Looking for lemmas from derivations that occur once doubles the time of
+  # the pass, and it is not needed in every round.
+  { together = ["cut", { pass = "lemmas", once = 0 }] },
+  # In a very large proof the second round can save next to nothing, and then
+  # the third one does not pay either.
+  { together = ["sink", "cut", { pass = "lemmas", once = 0 }], if_saved = 0.005 },
+  { together = ["orient", "share"] },
+  { keep = "with CONJ and GEN" },
+  # not always better, so `pick` can also take the steps from before
+  "truth",
+  { pass = "pick", from = ["before lemmas", "with CONJ and GEN"] },
+  # the last three look for equal terms and find more after this
+  "binders",
+  # these add inferences to save bytes; `pick` would undo it
+  "group",
+  "patterns",
+  # any later pass would mix the names again
+  "rename",
+]

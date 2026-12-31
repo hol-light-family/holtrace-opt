@@ -1,0 +1,33 @@
+[package]
+name = "holtrace-opt"
+description = "Turns a HOL proof trace into a shorter one"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "optimize"
+
+[[bin]]
+name = "holtrace-opt"
+path = "src/main.rs"
+
+[features]
+default = ["verify"]
+# the option --verify and the subcommand `validate`
+verify = ["dep:verify", "compact/checker"]
+# for tests: compare each copy of a proof with one that runs all inferences, and
+# read an output again after the check in pieces
+check-copies = []
+
+[dependencies]
+compact = { path = "../compact", default-features = false, features = ["convert"] }
+inspect = { path = "../inspect" }
+toml = "0.9"
+verify = { path = "../verify", optional = true }
+
+[lints]
+workspace = true

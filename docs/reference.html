@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>holtrace-opt command and configuration reference</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="guide.html">Shortening and converting traces</a>
+<a href="rewrites.html">Rewrites</a>
+<a href="correctness.html">Correctness</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>
+<a href="reference.html" aria-current="page">Command and configuration reference</a>
+</nav></header>
+<main>
+<h1>holtrace-opt command and configuration reference</h1>
+<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p>Command and configuration reference for version 0.1.0.
+<a href="guide.html">Guide to working with traces</a>.</p>
+
+<h2 id="commands">Commands</h2>
+<div class="scroll"><table>
+<tr><th>Command</th><th>Result</th></tr>
+<tr><td><code>holtrace-opt IN.50 -o OUT.50 [NAME...]</code></td><td>A shorter proof of the selected theorems. Omit the names to select all named theorems.</td></tr>
+<tr><td><code>holtrace-opt prune IN.50 -o OUT.50 [NAME...]</code></td><td>The input without the lines that the theorems do not need</td></tr>
+<tr><td><code>holtrace-opt validate TRACE [NAME...]</code></td><td>Check of every inference and claim with the verified kernel. Prints the axioms, definitions and theorems, and with <code>--quiet</code> nothing</td></tr>
+<tr><td><code>holtrace-opt compare OLD NEW [NAME...]</code></td><td>Check both traces and compare the selected sequents and their declarations. <code>NEW</code> may use fewer axioms. With no names, both files must name the same theorems. Compact inputs are expanded first. Success produces no output.</td></tr>
+<tr><td><code>holtrace-opt merge IN.50.. -o OUT.50</code></td><td>One trace with the theorems of all inputs</td></tr>
+<tr><td><code>holtrace-opt split IN.50.. -o DIR</code></td><td>Files with the common lines of the inputs, and a <code>.delta</code> file for the rest of each</td></tr>
+<tr><td><code>holtrace-opt compact IN.50 -o OUT.5c [NAME...]</code></td><td>All axioms, definitions and named theorems in HOLTrace-c. Giving names selects those theorems and their dependencies.</td></tr>
+<tr><td><code>holtrace-opt expand IN.5c -o OUT.50</code></td><td>The proof as an ordinary trace</td></tr>
+</table></div>
+<h3 id="exit-status">Exit status</h3>
+<div class="scroll"><table>
+<tr><th>Status</th><th>Meaning</th></tr>
+<tr><td>0</td><td>The command succeeded.</td></tr>
+<tr><td>1</td><td><code>validate</code> refused a proof step, or <code>compare</code> or <code>--verify</code> refused the output.</td></tr>
+<tr><td>2</td><td>Other failures, including unreadable files, malformed records and errors expanding a compact input for comparison.</td></tr>
+</table></div>
+<p>In a comparison, a refused inference or kernel capacity refusal while
+replaying ordinary <code>NEW</code> uses status 1. A refusal while replaying
+ordinary <code>OLD</code> uses status 2. <code>validate</code> reports a
+refused proof step with status 1 in either format.</p>
+<p>Output goes to <code>NAME.part</code>, or the next free name such as
+<code>NAME.part2</code>, until the command publishes it. An interrupted run
+can leave a partial file. Later runs choose a free temporary name.</p>
+
+<h2 id="options">Options</h2>
+<p><code>holtrace-opt COMMAND --help</code> lists the options of a command. An
+option that the command does not use is an error. A value can follow a
+blank or <code>=</code>, as in <code>--preset=fast</code>. After <code>--</code>,
+words that start with <code>-</code> are files and names.</p>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Effect</th></tr>
+<tr><td><code>-o</code>, <code>--output FILE</code></td><td>The output file; required</td></tr>
+<tr><td><code>--preset NAME</code></td><td><code>fast</code>, <code>default</code>, <code>max</code>, <code>inferences</code>, <code>joint</code>, <code>compact</code> or <code>large</code></td></tr>
+<tr><td><code>--config FILE</code></td><td>Read the configuration from a file</td></tr>
+<tr><td><code>--passes A,B,C</code></td><td>Run these passes in this order</td></tr>
+<tr><td><code>--disable PASS</code></td><td>Leave out a pass; can be repeated. <code>split</code> takes this option, <code>--minimise</code> and the limits only with <code>--preset</code>, <code>--config</code> or <code>--passes</code></td></tr>
+<tr><td><code>--minimise WHAT</code></td><td><code>inferences</code>, <code>bytes</code> or <code>replay</code></td></tr>
+<tr><td><code>--seconds N</code>, <code>--memory-mb N</code></td><td>Stop after the pass that reaches the limit, and write the best result. 0 means no limit. Passes that could need more memory than the limit are left out. Without a limit, the memory available on the machine <a href="guide.html#limits">counts instead</a>. <code>--memory-mb</code> works on Linux; other systems print a warning and set no limit</td></tr>
+<tr><td><code>--threads N</code></td><td>Number of threads, at most 1024. The default is the number of processors, at most 8. Without a limit, the output stays the same</td></tr>
+<tr><td><code>--read-weight W</code></td><td><code>split</code>: cost of a byte that the check of one proof reads, if a stored byte costs 1. The default is 0.03</td></tr>
+<tr><td><code>--no-families</code></td><td><code>split</code>: only one common file, <code>base.50</code></td></tr>
+<tr><td><code>--base FILE</code></td><td><code>split</code>: write only deltas, which continue this file. Repeat the option for a base and a family. Not together with passes, limits, <code>--read-weight</code> or <code>--no-families</code></td></tr>
+<tr><td><code>--any-order</code></td><td>With <code>--base</code>: a delta may say the definitions of its input in another order. Not together with <code>--verify</code></td></tr>
+<tr><td><code>--claims</code>, <code>--no-claims</code></td><td>Write a trace that <a href="guide.html#claims">states each theorem</a>, or one that does not. By default, the output has claims if an input has them, and <code>expand</code> writes them. With <code>--base</code>, the base decides. Not for <code>compact</code>, <code>validate</code> and <code>compare</code></td></tr>
+<tr><td><code>--no-check</code></td><td>Skip the ordinary output readback. A rewriting run still replays its result before writing. For <code>compact</code>, the flag skips candidate replay in the inspection kernel. With default features, <code>compact</code> checks its candidate against the ordinary source it converts and <code>expand</code> uses the verified writer. <a href="correctness.html#checks">Output checks</a></td></tr>
+<tr><td><code>--verify</code></td><td>Use the verified checker before publishing ordinary outputs. When <code>compact</code> selects theorem names, also compare the pruned input with the original trace. The default build already checks <code>compact</code> and <code>expand</code> against the format specifications. <a href="correctness.html#verify">Verified checks</a></td></tr>
+<tr><td><code>--stats FILE</code></td><td>Write sizes, times, rewrite counts and peak memory as JSON. <code>limit_reached</code> is <code>true</code> if a limit of time or memory ended the run early. <code>replay_seconds</code> is the <a href="guide.html#goal">estimated replay time</a>. The size of the output includes claims, if it has them; the other sizes do not. The memory is <code>null</code> outside Linux. Only for a run without a command</td></tr>
+<tr><td><code>--quiet</code></td><td>Suppress progress output and the <code>validate</code> report. Errors still appear on standard error.</td></tr>
+<tr><td><code>--print-config</code></td><td>Print the configuration in effect and stop</td></tr>
+<tr><td><code>--list-passes</code></td><td>Print all passes and their options and stop</td></tr>
+<tr><td><code>--version</code>, <code>--help</code></td><td>Print the version or a summary and stop</td></tr>
+</table></div>
+
+<h2 id="keys">Configuration keys</h2>
+<p>A configuration file for <code>--config</code> is in the format TOML.
+<code>--print-config</code> writes one that contains all keys, with the values of
+the preset and the options on the command line. Options override the file.</p>
+<div class="scroll"><table>
+<tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>steps</code></td><td><code>[]</code></td><td>The list of <a href="#steps">steps</a>. Without steps, the program only prunes</td></tr>
+<tr><td><code>minimise</code></td><td><code>"inferences"</code></td><td>The quantity to minimise: <code>"inferences"</code>, <code>"bytes"</code>, <code>"replay"</code>, or prices, such as <code>{ inferences = 5, bytes = 1 }</code>. A price that is left out is 0. There are two more: <code>walk</code> for each term node that substitutions visit, counted as trees, and <code>compared</code> for each node visited to compare two terms that differ only in the names of bound variables</td></tr>
+<tr><td><code>relay</code></td><td><code>true</code></td><td>Reorder the lines so that the numbers in them become short</td></tr>
+<tr><td><code>seconds</code>, <code>memory_mb</code></td><td>0</td><td>Limits, as for <code>--seconds</code> and <code>--memory-mb</code>; 0 means none</td></tr>
+<tr><td><code>threads</code></td><td>number of processors, at most 8</td><td>Threads for the searches in <code>lemmas</code>, <code>share</code> and <code>pick</code>, the pruning, the copies between passes, the order of the output lines, the last comparison, the branches of <code>best_of</code>, and the slices of <code>slices</code>. Without a limit, the output does not depend on it</td></tr>
+<tr><td><code>walk_factor</code></td><td>10</td><td>Refuse a result whose substitutions visit this many times more term nodes than those of the input. A term with equal parts can be small in memory and huge as a tree, and some checkers walk the tree</td></tr>
+<tr><td><code>replay_factor</code></td><td>2</td><td>Refuse a result if its <a href="guide.html#goal">estimated replay time</a> is more than this many times that of the input. The input counts 0.05 s more, so that small proofs can grow</td></tr>
+<tr><td><code>disable</code></td><td><code>[]</code></td><td>Passes to leave out</td></tr>
+</table></div>
+
+<h2 id="steps">Steps of a configuration</h2>
+<div class="scroll"><table>
+<tr><th>Step</th><th>Meaning</th></tr>
+<tr><td><code>"share"</code></td><td>Run a pass with its defaults</td></tr>
+<tr><td><code>{ pass = "share", effort = 100 }</code></td><td>Run a pass with options</td></tr>
+<tr><td><code>{ steps = [..], repeat = 3 }</code></td><td>Run a group three times</td></tr>
+<tr><td><code>{ steps = [..], until = "fixpoint", max = 5 }</code></td><td>Repeat a group until a round changes nothing, at most five times</td></tr>
+<tr><td><code>{ together = [..] }</code></td><td>Run a group and judge only its end result</td></tr>
+<tr><td><code>{ together = [..], if_saved = 0.01 }</code></td><td>Leave out the step if the one before it in the same list saved less than 1% of the <a href="guide.html#goal">quantity to minimise</a>. Also for <code>pass</code> and <code>steps</code>, not for <code>best_of</code>. A step that was dropped saved nothing. The first step of a list always runs</td></tr>
+<tr><td><code>{ best_of = [[..], [..]] }</code></td><td>Try each list on the same proof and keep the best result</td></tr>
+<tr><td><code>{ slices = 5000000, steps = [..] }</code></td><td>Cut the proof into slices of about 5 million inferences, run the steps on many slices at the same time, and join the results. With less than one and a half times as many inferences, the steps run on the whole proof. See <a href="guide.html#large">large proofs</a></td></tr>
+<tr><td><code>{ keep = "x" }</code></td><td>Remember the present proof as <code>x</code></td></tr>
+<tr><td><code>{ pass = "pick", from = "x" }</code></td><td>Give a pass a remembered proof as a further source; also a list of names</td></tr>
+</table></div>
+<p>Outside <code>together</code> and <code>best_of</code>, the program drops the
+result of a pass unless it is better than the proof the pass started from.</p>
+
+<h2 id="pass-options">Options of the passes</h2>
+<div class="scroll"><table>
+<tr><th>Pass</th><th>Option</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>reprove</code>, <code>sums</code>, <code>transforms</code>, <code>congruence</code>, <code>linear</code>, <code>bits</code></td><td><code>min_size</code></td><td>64</td><td>Leave theorems alone whose proof has fewer inferences of its own</td></tr>
+<tr><td><code>share</code></td><td><code>effort</code></td><td>3000</td><td>Steps in the index for each search</td></tr>
+<tr><td><code>cut</code></td><td><code>min_uses</code></td><td>3</td><td>Leave pieces with fewer copies alone</td></tr>
+<tr><td rowspan="4"><code>lemmas</code></td><td><code>rounds</code></td><td>3</td><td>Plans to make; the cheapest is carried out</td></tr>
+<tr><td><code>once</code></td><td>3</td><td>Consider derivations that occur once and have at least this many inferences. A value of 0 skips them.</td></tr>
+<tr><td><code>worth</code></td><td>200</td><td>With <code>once</code>: the saving, in multiples of its lines, that makes such a derivation a lemma. Over 1000 lines a tenth is enough. Lower values give fewer inferences and more bytes</td></tr>
+<tr><td><code>tree</code></td><td>0.001</td><td>Price in bytes of a term node that <code>INST</code> visits. Higher values penalise substitutions that visit more nodes.</td></tr>
+<tr><td><code>rename</code></td><td><code>rounds</code></td><td>2</td><td>Visits to each variable</td></tr>
+<tr><td rowspan="2"><code>pick</code></td><td><code>rounds</code></td><td>15</td><td>Most rounds of the search. It ends earlier if two rounds together save less than one inference in 3000</td></tr>
+<tr><td><code>new_steps</code></td><td>20</td><td>Most new steps for each statement and rule; 0 uses only those of the proofs</td></tr>
+</table></div>
+<p>The passes <code>detours</code>, <code>sink</code>, <code>orient</code>,
+<code>beta</code>, <code>truth</code>, <code>lift</code>, <code>binders</code>, <code>group</code>, <code>patterns</code> and <code>tidy</code> have no options.</p>
+
+<h2 id="input">Accepted input</h2>
+<ul>
+<li>Traces with the first line <code>HOLTrace 1 noclaims</code>, and traces with
+the first line <code>HOLTrace 1</code>, which state each theorem in a claim. The
+program checks these claims, up to the order of hypotheses and the names of bound
+variables. <code>validate</code> and <code>compare</code> need the order of HOL Light
+and the exact names.</li>
+<li>Names of printable ASCII characters, as in the
+<a href="https://holtrace.cr.yp.to/format.html">definition of HOLTrace 1</a>. The
+program skips the comments, which are lines that start with <code>,</code> or
+<code>;</code>.</li>
+<li>The verified checkers require distinct theorem names. A command that
+prunes to selected theorems before replay checks the pruned trace.</li>
+<li><code>validate</code> and <code>compare</code> also take HOLTrace-c files.
+Ordinary validation requires at least one named theorem. Compact validation
+can accept a trace without named theorems when the command requests none.</li>
+<li id="hypotheses">Shortening, <code>merge</code> and <code>split</code> require
+selected theorems whose hypotheses contain no lambda abstractions. In the
+default build, <code>compact</code>, <code>validate</code> and
+<code>compare</code> support hypotheses with abstractions.</li>
+</ul>
+
+<h2 id="errors">Messages</h2>
+<div class="scroll"><table>
+<tr><th>Message</th><th>Cause and remedy</th></tr>
+<tr><td><code>the input has no theorem named X</code></td><td>The trace has no line that gives a theorem this name. Check the spelling.</td></tr>
+<tr><td><code>no theorem has a name, ..</code></td><td>The trace names no theorem. A recording names its theorems at the end, so the file may be cut off. Record it again.</td></tr>
+<tr><td><code>--X is no option of COMMAND</code></td><td>The command does not use this option. The second line of the message shows its arguments.</td></tr>
+<tr><td><code>no pass "X"; --list-passes shows them</code></td><td>A misspelt pass in <code>--passes</code></td></tr>
+<tr><td><code>not better, dropped</code></td><td>Normal: this pass found nothing that helps this proof.</td></tr>
+<tr><td><code>failed, skipped: ..</code></td><td>The pass gave up, for instance because the terms got too large, or its result would take too long to replay. The proof stays as it was.</td></tr>
+<tr><td><code>N refused rewrites</code></td><td>The pass declined these replacements and copied the original steps.</td></tr>
+<tr><td><code>internal error: the output says something else</code></td><td>The last comparison failed, and nothing was written. Please report it.</td></tr>
+<tr><td><code>the output says something else, or uses more axioms</code></td><td><code>compare</code> found a difference between the two files. Compared hypotheses must use the same bound-variable names. The axioms, relevant constant definitions and relevant type definitions must each retain their relative order.</td></tr>
+<tr><td><code>the output has no theorem named X</code></td><td><code>compare</code>: the output lacks a theorem that the input has, or that was asked for.</td></tr>
+<tr><td><code>built without the feature "verify"</code></td><td>Enable the default features or select <code>verify</code> explicitly to use <code>--verify</code>, <code>validate</code> and <code>compare</code>.</td></tr>
+</table></div>
+</main>
+</body>
+</html>

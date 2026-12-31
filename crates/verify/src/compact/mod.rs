@@ -1,0 +1,21 @@
+//! Evaluation of decoded compact expressions with the ordinary kernel's arena.
+pub(crate) mod execute;
+pub(crate) mod expand;
+pub mod input;
+pub mod macros;
+pub mod numeral;
+pub mod terms;
+pub mod line;
+pub(crate) mod kernel;
+pub mod goals;
+pub mod operand;
+pub(crate) mod leaf;
+pub(crate) mod decode;
+pub(crate) mod parts;
+pub(crate) mod expression;
+pub(crate) mod derive;
+pub(crate) mod lemma;
+pub(crate) mod declaration;
+pub(crate) mod inst_type;
+pub(crate) mod plain;
+pub(crate) mod history;

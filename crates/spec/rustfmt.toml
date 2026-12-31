@@ -1,0 +1,2 @@
+# Verus code: rustfmt would change the layout of the proofs
+disable_all_formatting = true

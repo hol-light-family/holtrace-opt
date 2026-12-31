@@ -1,0 +1,4 @@
+# For a small file after `holtrace-opt compact`. That program finds
+# repeated steps itself, and lemmas would make its output larger. So this
+# preset only removes and unifies steps.
+steps = ["reprove", "detours", "sink", "orient", "share", "sink", "orient"]

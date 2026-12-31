@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOLTrace-c compared with HOLTrace 1</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="guide.html">Shortening and converting traces</a>
+<a href="rewrites.html">Rewrites</a>
+<a href="correctness.html">Correctness</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html" aria-current="page">HOLTrace-c and HOLTrace 1</a>
+<a href="reference.html">Command and configuration reference</a>
+</nav></header>
+<main>
+<h1>HOLTrace-c compared with HOLTrace 1</h1>
+<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p>HOLTrace 1 and HOLTrace-c both encode HOL Light proofs for direct
+replay. In HOLTrace 1, each primitive inference has its own line and gives
+its arguments explicitly, for example by referring to earlier terms or
+theorems by number.</p>
+<p>A HOLTrace-c line can contain a nested proof expression. An inference
+can contain the proofs of its premises. A premise used only there can be
+written inline without assigning it a theorem number.</p>
+<p>The checker can also reconstruct arguments from the surrounding
+expression. In a left-to-right transitivity step, if the first premise
+proves <code>s = t</code>, the second must prove an equation with left side
+<code>t</code>. A reflexivity proof in that position is just <code>r</code>,
+which the checker evaluates as <code>t = t</code>.
+<a href="holtrace-c.html">HOLTrace-c format specification</a>.</p>
+<p>Daniel J. Bernstein's HOLTrace recorder writes HOLTrace 1 as HOL Light
+runs the proof. <code>holtrace-opt compact</code> searches a completed
+HOLTrace 1 trace for shorter expressions and repeated patterns.
+The <code>expand</code> command converts a compact file back to HOLTrace 1.
+<a href="https://holtrace.cr.yp.to/save.html">HOLTrace recording</a>.</p>
+<h2 id="holtrace-1-without-claims">HOLTrace 1 without claims</h2>
+<p>In HOLTrace 1, an inference line derives a theorem, and a <code>t</code> line claims its
+hypotheses and conclusion. With the claims, a checker can compare every step
+with the recording, and a tool can read the statements without a kernel.</p>
+<p><code>holtrace-opt</code> reads and writes traces with claims. It also has a variant
+without them, for <a href="guide.html#claims">smaller files</a>. The variant differs in these points:</p>
+<ul>
+<li>The first line is <code>HOLTrace 1 noclaims</code>.</li>
+<li>There are no <code>t</code> lines. Every inference line declares the next theorem, so
+inferences and theorems have the same numbers.</li>
+<li>Terms that only a claim needs are missing.</li>
+</ul>
+<p>All other lines are the same. The variant is specific to <code>holtrace-opt</code> and
+not part of the HOLTrace package, whose tools (release 20261122) read files with
+the first line <code>HOLTrace 1</code>.</p>
+<p>HOLTrace-c has no claims either. To compare like with like, HOLTrace 1 below
+stands for the variant without claims, unless the text says otherwise.</p>
+<h2 id="one-proof-in-both-formats">One proof in both formats</h2>
+<p>These two files prove the theorem <code>⊢ T</code> from the definition of <code>T</code>.</p>
+<pre><code>HOLTrace 1                     HOLTrace-c
+
+HOLTrace 1 noclaims            HOLTrace-c 10000
+b0bool                         b0 bool
+b2!!fun                        b2 0 0 fun
+b2@!fun                        b2 0 1 fun
+c!=                            b2 1 0 fun
+d#T                            b2 1 3 fun
+e@@!                           c2 =
+b2@#fun                        d0 T
+b2#!fun                        c4 =
+c!=                            d0 p
+d%p                            :@@%0%1@@%2*\%3%3~1
+f$!!                           C5 T
+e@#!                           =qy-1r
+e%!@                           /1 Truth
+e%^!
+C!T
+R$
+c%T
+R!
+R)
+E!$
+E!#
+P!$
+P!^
+/!Truth</code></pre>
+<p>Both files are output of <code>holtrace-opt</code>, with 141 and 130 bytes. With claims,
+the first one has 231 bytes. In such a small file, declarations dominate. The
+steps of the proof show the difference:</p>
+<div class="scroll"><table>
+<tr><th>Step</th><th>HOLTrace 1</th><th>HOLTrace-c</th></tr>
+<tr><td><code>T = ((\p. p) = (\p. p))</code>, as a term</td><td><code>e@@!</code> <code>f$!!</code> <code>e@#!</code> <code>e%!@</code> <code>e%^!</code></td><td><code>:@@%0%1@@%2*\%3%3~1</code></td></tr>
+<tr><td>Definition of <code>T</code></td><td><code>C!T</code></td><td><code>C5 T</code></td></tr>
+<tr><td><code>SYM</code> of the definition: <code>⊢ ((\p. p) = (\p. p)) = T</code></td><td><code>R!</code> <code>R)</code> <code>E!$</code> <code>E!#</code> <code>P!$</code>, and <code>c%T</code> for a term</td><td><code>y-1</code></td></tr>
+<tr><td><code>⊢ (\p. p) = (\p. p)</code></td><td><code>R$</code></td><td><code>r</code></td></tr>
+<tr><td><code>EQ_MP</code> of these two</td><td><code>P!^</code></td><td><code>q</code></td></tr>
+</table></div>
+<p>In <code>=qy-1r</code>, <code>q</code> applies <code>EQ_MP</code>.
+Its first premise, <code>y-1</code>, uses <code>SYM</code> to reverse the
+defining equation in five primitive inferences. The left side of the
+reversed equation is the statement that <code>r</code> must prove.</p>
+<p>In larger proofs, lemmas and macros matter more. For example, the 19 characters
+<code>=}1-Oz}1#J-1@%V%O!0</code> prove <code>⊢ (!) P ==&gt; P x</code>. The
+<a href="holtrace-c.html#example-a-use-of-lemmas">specification</a> explains them.</p>
+<h2 id="common-parts">Common parts</h2>
+<ul>
+<li>The logic, the primitive rules, and the theorems that they accept are the
+same. A HOLTrace-c file expands into ten primitive rules, axioms and
+definitions.</li>
+<li>A file is a list of lines, and the first character of a line is its kind.</li>
+<li>Types, terms, theorems and type definitions have separate counters from 0.
+References use objects declared earlier. A compact expression can declare
+an object with <code>*</code> and refer to it later on the same line.</li>
+<li>The lines <code>a</code>, <code>b</code>, <code>c</code>, <code>d</code>, <code>X</code>, <code>C</code>, <code>A</code>, <code>D</code> and <code>/</code> have the same arguments
+and the same meaning.</li>
+<li>Numbers use base 32 with the digits <code>0</code> to <code>9</code> and <code>A</code> to <code>V</code>.</li>
+</ul>
+<h2 id="changed-lines">Changed lines</h2>
+<div class="scroll"><table>
+<tr><th>Subject</th><th>HOLTrace 1</th><th>HOLTrace-c</th></tr>
+<tr><td>First line</td><td><code>HOLTrace 1</code></td><td><code>HOLTrace-c</code>, and the number of recent results for <code>.</code></td></tr>
+<tr><td>References in lines</td><td><code>!@#$%^&amp;*()</code> for 1 to 10 back, <code>-n</code> for n back, or an absolute number</td><td>Absolute numbers</td></tr>
+<tr><td>References in expressions</td><td></td><td><code>#n</code>, <code>%n</code>, <code>&amp;n</code> absolute; <code>-n</code>, <code>~n</code> for n back</td></tr>
+<tr><td>Blanks</td><td>Between two fields if both touch with a digit</td><td>After a number, if a number or name follows. None in expressions</td></tr>
+<tr><td>Applications and abstractions</td><td>A line <code>e</code> or <code>f</code> for each, with its type</td><td><code>@TT</code> and <code>\TT</code> inside term expressions, without types</td></tr>
+<tr><td>Terms with a number</td><td>All</td><td>Those that <code>c</code>, <code>d</code>, <code>:</code> or <code>*</code> declares</td></tr>
+<tr><td>Inferences</td><td>A line for each, with the letters <code>B E F P R S T U V Z</code></td><td>Proof expressions in lines <code>=</code>, with the letters in lower case</td></tr>
+<tr><td>Theorems with a number</td><td>All</td><td>Those that a line or <code>*</code> declares</td></tr>
+<tr><td>Claims</td><td><code>t</code> lines, except in the variant without claims</td><td>None</td></tr>
+<tr><td>Several proofs of a theorem</td><td>Allowed; the last one counts</td><td>No counterpart. Every expression proves one theorem</td></tr>
+<tr><td>ProofTrace numbers</td><td>Lines <code>,</code> and <code>;</code></td><td>None. In expressions, these characters have another meaning</td></tr>
+<tr><td>New lines</td><td></td><td><code>=</code>, <code>:</code>, <code>!</code>, <code>M</code> and <code>N</code></td></tr>
+</table></div>
+<p>The lower-case letters of HOLTrace 1 for lines and of HOLTrace-c for rules have
+nothing in common: <code>b</code> starts a type line in both formats, and inside an
+expression it stands for <code>BETA</code>.</p>
+<p>The order of arguments also differs. HOLTrace 1 writes <code>V</code> with the first premise
+first. HOLTrace-c has two symbols, <code>v</code> and <code>w</code>, and the goal can reverse the
+order, so that the premise that is read first helps to understand the other.</p>
+<h2 id="devices-for-smaller-files">Space savings</h2>
+<p>HOLTrace-c saves space by sharing repeated expressions, recalling earlier
+theorems by their conclusions, and omitting arguments that the checker can
+infer during replay.</p>
+<div class="scroll"><table>
+<tr><th>Feature</th><th>Text saved</th></tr>
+<tr><td>Goals</td><td>Terms that the place in the proof determines: arguments of <code>REFL</code>, <code>BETA</code>, <code>ASSUME</code> and <code>ABS</code></td></tr>
+<tr><td>Theorems as rules, <code>i j k l { } [ ]</code></td><td><code>INST</code> with its terms, and the steps that remove the premises</td></tr>
+<tr><td>Macros, <code>!</code> and <code>?</code></td><td>Repeated pieces of expressions, also if they differ in their arguments</td></tr>
+<tr><td>Recall, <code>.</code></td><td>References to theorems, and second proofs of theorems without a number</td></tr>
+<tr><td>Rule table, <code>;</code> and <code>,</code></td><td>The number of a lemma, if the goal is enough to find it</td></tr>
+</table></div>
+<h2 id="size-and-replay-time">Size and replay time</h2>
+<p>Compact replay applies primitive HOL rules and also evaluates proof
+expressions, computes goals and matches lemmas. Replay time depends on
+the proof and the encoding. Shortening a proof before conversion can
+reduce the number of primitive inferences to replay.
+<a href="guide.html#htc">Shortening and converting proofs</a>.</p>
+<p>The example runs report file sizes for ordinary and compact traces.
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/prime">Prime trace sizes</a> ·
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/big-math">Large proof measurements</a>.</p>
+<h2 id="extensions-of-a-holtrace-1-checker">Extensions of a HOLTrace 1 checker</h2>
+<p>A checker for HOLTrace 1 with a table of terms has the kernel, the counters and
+most of the plain lines. For HOLTrace-c it needs these parts:</p>
+<div class="scroll"><table>
+<tr><th>Part</th><th>Task</th></tr>
+<tr><td>Expression reader</td><td>Evaluates prefix notation with a stack of macro bodies</td></tr>
+<tr><td>Goals</td><td>Passes known sides and statements to premises</td></tr>
+<tr><td>Derived rules</td><td><code>SYM</code>, <code>PROVE_HYP</code>, modus ponens, <code>BETA_CONV</code> and equations turned over at both ends</td></tr>
+<tr><td>Recall</td><td>Finds the latest theorem with a given left side, right side or statement, with and without the names of bound variables</td></tr>
+<tr><td>Lemmas</td><td>Orders premises, matches, instantiates and cuts</td></tr>
+<tr><td>Rule table</td><td>Finds the most specific pattern that fits a goal</td></tr>
+<tr><td>Order of hypotheses</td><td>HOL Light's <code>alphaorder</code>, to number hypotheses</td></tr>
+</table></div>
+<p>For direct validation, <code>crates/verify/src/compact</code> evaluates proof expressions using the verified kernel. The optimizing writer in <code>crates/compact</code> also has an evaluator that builds an inspection graph.</p>
+<p>Two duties are new. A HOLTrace 1 checker can store conclusions up to the names of
+bound variables. A HOLTrace-c reader has to compute the names that HOL Light
+gives them, because goals contain them. It must also keep recent theorems that
+have no number.</p>
+<p><code>holtrace-opt expand</code> writes an ordinary HOLTrace 1 file with
+claims by default. An ordinary HOLTrace checker can replay that file.
+<a href="guide.html#htc">Expansion command</a>.</p>
+<h2 id="trust">Trust</h2>
+<p><code>validate</code> replays the compact proof directly. The named sequents
+follow from the axioms and definitions in the file. To check that the file
+proves the intended statements, compare them with an independent source.</p>
+<p>In the default build, <code>expand</code> writes an ordinary file whose
+primitive inferences give the same sequents as abstract compact replay.
+<code>compact</code> checks a proposed shorter file against the original
+ordinary bytes and falls back to the explicit encoding when that check fails.
+Both conversions preserve the signature, declarations and named sequents.
+Each sequent keeps its bound-variable names and its ordered hypotheses.
+An expanded conversion of a file with named theorems passes ordinary
+comparison in either direction.
+<a href="correctness.html#compact">Conversion and direct replay proofs</a>.</p>
+<p>Giving theorem names to <code>compact</code> prunes the ordinary input
+first. With <code>--verify</code>, the checker also compares that selection
+with the original file. <code>--no-check</code> skips the inspection
+kernel’s candidate replay and the output readback. The default build still
+checks the conversion of the supplied ordinary bytes.</p>
+<h2 id="properties-of-holtrace-1-that-holtrace-c-gives-up">Record dependencies and checking</h2>
+<ul>
+<li><strong>Independent lines.</strong> In HOLTrace 1, every line can be split into its
+arguments without knowledge of the proof. Tools can prune, count, render or
+translate a proof line by line. In HOLTrace-c, the end of an argument depends
+on the goal, so these tools have to replay the file or expand it first.</li>
+<li><strong>Stable meaning.</strong> In HOLTrace 1, a line keeps its meaning if the objects that
+it refers to stay the same. In HOLTrace-c, a change in one place can make <code>.</code>
+or <code>,</code> find another theorem later.</li>
+<li><strong>Parts of proofs.</strong> <code>holtrace-opt split</code> stores common beginnings of
+HOLTrace 1 traces once. There is no counterpart for HOLTrace-c. Several proofs
+share text if they are merged into one file, and then they are checked as one.</li>
+<li><strong>Checking intermediate results.</strong> A HOLTrace 1 claim lets
+a checker compare an intermediate sequent with the recorded result.
+HOLTrace-c checks that each rule applies and reports the resulting named
+sequents for comparison with the intended statements.</li>
+<li><strong>Simplicity.</strong> HOLTrace 1 has one line kind for each primitive rule, and a short
+program can read it. The rules for goals and lemmas in HOLTrace-c take most of
+its specification.</li>
+</ul>
+<h2 id="memory-and-nesting">Memory and nesting</h2>
+<p>Both formats can be read once from beginning to end, line by line. In both, a
+reader keeps the numbered types, terms and theorems in memory. A single line of
+HOLTrace-c can hold a large part of a proof, so its nesting can be tens of
+thousands of levels deep.</p>
+</main>
+</body>
+</html>

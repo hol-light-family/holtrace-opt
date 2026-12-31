@@ -1,0 +1,16 @@
+# As `default` without the last round of lemmas and the search at the end.
+# About half of the time.
+minimise = { inferences = 5, bytes = 1 }
+steps = [
+  "reprove",
+  "detours",
+  "beta",
+  { together = ["sink", "orient", "share"] },
+  { together = ["cut", { pass = "lemmas", once = 0 }] },
+  { together = ["cut", { pass = "lemmas", once = 0 }] },
+  { together = ["orient", "share"] },
+  "binders",
+  "group",
+  "patterns",
+  "rename",
+]

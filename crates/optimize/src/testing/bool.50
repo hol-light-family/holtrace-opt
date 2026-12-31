@@ -1,0 +1,481 @@
+HOLTrace 1 noclaims
+b0bool
+b2!!fun
+b2@!fun
+c!=
+d#T
+e@@!
+b2@#fun
+b2#!fun
+c!=
+d%p
+f$!!
+e@#!
+e%!@
+e%^!
+C!T
+R$
+c%T
+R!
+R)
+E!$
+E!#
+P!$
+P!^
+/!Truth
+d%t
+U!
+Z!@
+e$0!
+e%!#
+U!
+R#
+E(@
+E!@
+P!#
+P!*
+Z!&
+/!EqtIntro
+b2#%fun
+b2$!fun
+c!=
+d%/\
+e@@!
+d&q
+b2@&fun
+b2#!fun
+c!=
+d&f
+e*!4
+e(!$
+f$#!
+e@%!
+e*%9
+e(!9
+f$&!
+e($!
+f*G!
+f&4!
+e(F!
+C!/\
+R4
+E@!
+e*@4
+B!
+c&/\
+e*!4
+e^3!
+R!
+E!@
+P!$
+RG
+E@!
+e(&G
+B!
+e(#G
+e*0!
+R!
+E!@
+P!$
+U@
+P@!
+f*G G
+f&4!
+R!
+E@!
+e(L I
+B!
+S!I@
+e*@4
+B!
+E!O
+e($G
+B!
+V@!
+V%!
+E3!
+e(P I
+B!
+S!I%
+S*4 9
+E!2
+S*G 9
+V@!
+V%!
+E*!
+P!-H
+E3!
+E!O
+P!O
+P!7
+/!Conjunct2
+U4
+UG
+SG A G
+P!@
+SG A 4
+P!%
+RI
+E!@
+E!%
+FI!
+R*
+E3 T
+E!@
+P!#
+P!%
+Z-G!
+/!Conj
+d(P
+R!
+EH!
+SK 4!
+e*V!
+e^3!
+R!
+E!@
+P!$
+d(Q
+R!
+E@!
+e*I$
+e(!G
+f$I!
+e@H!
+e(!P
+f*G!
+e(!G
+B!
+S!G*
+e()*
+e*0!
+R!
+E!@
+P!%
+U@
+P@!
+f*G 4
+f&4!
+R!
+E@!
+e(-B-C
+f$I!
+e(!I
+B!
+S!I$
+e*$4
+B!
+S!4-J
+E!-F
+f*G-J
+e(!G
+B!
+S!G-I
+V#!
+V&!
+E3!
+S1A I&
+S(4 9
+E!2
+f*G 9
+e(!G
+B!
+S!G 9
+V#!
+V^!
+E*!
+P!-J
+E3!
+E!27
+P!27
+P!7
+/!Conjunct1
+E-Q 10
+S-O I-S
+S14 4-N
+E!2D
+S16 G-K
+V@!
+V%!
+E3!
+E!1G
+P!(
+E3!
+E!2D
+P!2D
+P!7
+d&==>
+e$D!
+e(14 4
+f*G!
+f&4!
+e($!
+C!==>
+E!I
+E!O
+e*@4
+B!
+E!O
+e($G
+B!
+V@!
+c&==>
+e*!4
+e(!G
+e*0!
+R!
+E!@
+P!&
+S-P 1B 4 1E G
+Z25!
+R@
+E3$
+E!@
+P!#
+/!Disch
+P!%
+U@
+P(!
+E3!
+E!21
+P!21
+P!1N
+Z!1M
+P!@
+Z(!
+/!Mp
+e*$G
+e(!4
+S-R 1B$1E!
+S3E 1B$1E!
+P#!
+S$4 G G 4
+P!$
+Z!#
+S26 4 G G G
+P!1O
+S3E 1B G 1E G
+Z@!
+S-L 4 G G G
+P!@
+e*0 4
+e(!G
+U!
+R$
+E!@
+R#
+E3@
+E!@
+P!#
+P!*
+R*
+E!(
+E!O
+E3!
+E!49
+P!49
+P!-F
+S26 4^G#
+Z@!
+P!#
+P!-B
+Z!-Q
+/!ImpAntisym
+S26 4!G^
+P!&
+S3E 1B!1E^
+Z@!
+S4C 4!G^
+P!@
+aA
+b2!)fun
+b2!0fun
+b2!0fun
+b2@!fun
+c!=
+d#!
+e@@!
+d$P
+b2$#fun
+c!=
+e$!@
+d^x
+f%!9
+e0#!
+f$^!
+e0*!
+C!!
+c$!
+e0!(
+U!
+R)
+E#!
+P!#
+e0$)
+B!
+P!@
+R*
+E@!
+e0&*
+B!
+e0-C(
+e1 0!
+R!
+E!@
+P!$
+R@
+E3@
+E!@
+P!#
+P!7
+/!SpecHyp
+S26 4%G@
+P!@
+S3E 1B%1E@
+Z@!
+S4C 4%G@
+P!@
+/!Spec
+e1 0%
+R!
+E!-K
+P!-N
+R^
+E3@
+E!@
+P!#
+/!Gen
+d$?
+e#-J!
+c3!
+e1-T^
+e0!G
+f%-H!
+e0-D!
+e1 2A!
+e0!G
+f1 G!
+e0*!
+f$-Q!
+e0-B!
+C!?
+E!-U
+e0@-S
+B!
+c$?
+e0!-U
+e1 0!
+R!
+E!@
+P!$
+e0-E 1E
+f%-U!
+S-E 2L!-V-V
+e0-Q!
+e0@2O
+S4M 4@G!
+P!@
+B!
+P!@
+S4M 4-O G 1E
+P!@
+S26 4@G 1E
+P!@
+S3E 1B@1E 1E
+Z@!
+S4C 4@G 1E
+P!@
+T-K^0
+e1 2A@
+e0!1E
+SG A!
+P!#
+F1E!
+d1 P
+f1 1E@
+S$@!
+P!@
+R)
+E3-L
+E!@
+P!#
+P!%
+/!Exists
+S5S 4)G-F
+e0(-F
+e1 2A-B
+e0!-H
+S4M 4#G!
+Z-R!
+P!-S
+P!$
+S4M 4-D G-I
+P!@
+T6K^0
+d0x
+S!^-K!1E
+e0-K 1E
+S4M 4-K G!
+Z$!
+P!%
+P!$
+e0-L G
+B!
+S!G 1E
+P!#
+S4M 4-C G 1E
+P!@
+S26 4-G G 1E
+P!@
+S3E 1B-G 1E 1E
+Z@!
+S4C 4-G G 1E
+P!@
+e0%1E
+S26 4-D G!
+P!@
+S3E 1B-D 1E!
+Z@!
+S4C 4-D G!
+P!@
+/!Choose
+d0 F
+e1 0!
+e0 36 5
+e0@!
+C!F
+d1~
+e3 3!
+c0 F
+e0 2B!
+f1 4!
+e0$!
+C!~
+E!27
+e0@4
+B!
+S!4 1B
+c1~
+e0!1B
+e1 0!
+R!
+E!@
+P!%
+/!NotElim
+R@
+E3@
+E!@
+P!#
+/!NotIntro
+c#!
+b2%^fun
+c!@
+e&!2L
+e0 2L!
+e0 37!
+f^2O!
+e0 2T!
+f%2L!
+e0*!
+X!
+/!Select

@@ -1,0 +1,18 @@
+[package]
+name = "holtrace-spec"
+description = "Verus specifications of HOL and both HOLTrace formats"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+vstd.workspace = true
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

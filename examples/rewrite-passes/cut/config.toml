@@ -1,0 +1,3 @@
+# cut makes a proof longer; only the result of both passes counts
+minimise = "inferences"
+steps = [{ together = ["cut", "lemmas"] }]

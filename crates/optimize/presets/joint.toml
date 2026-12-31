@@ -1,0 +1,6 @@
+# For several proofs together, with `split` or for the output of `merge`, after
+# each of them was shortened alone. `share` keeps one copy of a fact that several proofs have,
+# and `lemmas` finds steps that occur in more than one proof. `rename` can only
+# here choose the same variables for similar facts of different proofs.
+minimise = { inferences = 5, bytes = 1 }
+steps = ["share", "lemmas", "share", "binders", "group", "patterns", "rename"]

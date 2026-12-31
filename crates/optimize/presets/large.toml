@@ -1,0 +1,21 @@
+# For very long proofs without much repetition: works on slices, as
+# many at the same time as there are threads. Small slices come first. The
+# steps after them see a large slice, which is much shorter by then, and find
+# most of what the small ones could not.
+minimise = { inferences = 5, bytes = 1 }
+steps = [
+  { slices = 35_000_000, steps = [
+    { slices = 5_000_000, steps = [
+      "reprove",
+      "detours",
+      "beta",
+      { together = ["sink", "orient", "share"] },
+      { together = ["cut", { pass = "lemmas", once = 0, rounds = 1 }] },
+    ] },
+    { together = ["sink", "orient", "share"] },
+    { together = ["cut", { pass = "lemmas", once = 0, rounds = 1 }] },
+    "share",
+    "patterns",
+    "rename",
+  ] },
+]

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>holtrace-opt: Optimizing HOL Light proof traces</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Documentation">
+<a href="index.html" aria-current="page">Overview</a>
+<a href="guide.html">Shortening and converting traces</a>
+<a href="rewrites.html">Rewrites</a>
+<a href="correctness.html">Correctness</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>
+<a href="reference.html">Command and configuration reference</a>
+</nav></header>
+<main>
+<h1>holtrace-opt: Optimizing HOL Light proof traces</h1>
+<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p>HOLTrace records a HOL Light proof as a <em>trace</em> with one record for each
+inference. Large traces can have millions of inferences and take gigabytes
+to store. <a href="https://holtrace.cr.yp.to/">HOLTrace</a>.</p>
+
+<p><code>holtrace-opt</code> prunes an ordinary trace to the selected theorems
+and searches for shorter proofs from the retained axioms and definitions.
+The <code>--claims</code> option writes an ordinary trace that the HOLTrace
+checkers can replay independently.
+<a href="guide.html#shorten">Shortening a trace</a>.</p>
+
+<p>The program also validates and compares traces with a separate kernel
+verified with Verus, and can store common parts of several proofs once.
+<a href="guide.html#check">Trace validation and comparison</a> ·
+<a href="guide.html#split">Shared proof files</a>.</p>
+
+<p>The experimental HOLTrace-c format uses proof expressions to encode
+inferences more compactly while keeping direct replay.
+<a href="holtrace-c-vs-1.html">Comparison with HOLTrace 1</a>.</p>
+
+<h2 id="pipeline">Shortening an ordinary trace</h2>
+<figure>
+<svg viewBox="0 0 860 190" role="img" aria-labelledby="ft fd">
+<title id="ft">Shortening an ordinary trace</title>
+<desc id="fd">The input trace is pruned and replayed in a kernel. The rewrites then change the proof one after another. The program writes the result, replays it, compares it with the pruned input and gives the output file its name only if both say the same.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<rect x="150" y="12" width="560" height="166" rx="6" class="group"/><text x="162" y="32" class="s">holtrace-opt</text>
+<rect x="5" y="70" width="110" height="56" rx="4"/><text x="60" y="95" text-anchor="middle">INPUT.50</text><text x="60" y="113" text-anchor="middle" class="s">trace</text>
+<rect x="170" y="70" width="140" height="56" rx="4"/><text x="240" y="95" text-anchor="middle">Prune and read</text><text x="240" y="113" text-anchor="middle" class="s">drop unused lines</text>
+<rect x="355" y="70" width="140" height="56" rx="4"/><text x="425" y="95" text-anchor="middle">Rewrite</text><text x="425" y="113" text-anchor="middle" class="s">one pass at a time</text>
+<rect x="540" y="70" width="150" height="56" rx="4"/><text x="615" y="95" text-anchor="middle">Replay, compare</text><text x="615" y="113" text-anchor="middle" class="s">same theorems?</text>
+<rect x="745" y="70" width="110" height="56" rx="4"/><text x="800" y="95" text-anchor="middle">OUTPUT.50</text><text x="800" y="113" text-anchor="middle" class="s">shorter trace</text>
+<path d="M115 98H168" marker-end="url(#a)"/>
+<path d="M310 98H353" marker-end="url(#a)"/>
+<path d="M495 98H538" marker-end="url(#a)"/>
+<path d="M690 98H743" marker-end="url(#a)"/>
+<path d="M455 70C455 40 395 40 395 68" marker-end="url(#a)"/><text x="425" y="38" text-anchor="middle" class="s">next pass, if better</text>
+</svg>
+<figcaption>With the default checks, the final replay and comparison must
+succeed before the program gives the output file its name.</figcaption>
+</figure>
+<ol>
+<li><strong>Pruning</strong> drops the lines that the named theorems do not
+need, and the program replays the rest in its own kernel.</li>
+<li><strong>Rewriting</strong> runs a list of <em>passes</em>. A pass looks for
+one kind of simplification opportunity, such as a fact that is proved twice, and
+builds a new version of the proof. The program keeps a version only if it is better than
+the one before.</li>
+<li><strong>Comparison</strong> reads the finished trace again, repeats all
+inferences, and compares axioms, definitions and theorems with the pruned input.</li>
+</ol>
+
+<h2 id="start">Shortening a first trace</h2>
+<p>This example requires Linux or macOS, Git, <code>curl</code>,
+<code>gunzip</code>, and Rust 1.89 or later.
+<a href="https://www.rust-lang.org/tools/install">Rust installation</a>.</p>
+<ol>
+<li>Install the program:
+<pre><code>git clone https://github.com/hol-light-family/holtrace-opt
+cd holtrace-opt
+cargo install --path crates/optimize --locked</code></pre>
+Cargo puts it into its directory for binaries, usually
+<code>~/.cargo/bin</code>, which has to be on the <code>PATH</code>.</li>
+<li>Download and unpack a sample trace of the HOLTrace package.
+<pre><code>cd examples/prime
+curl -O https://holtrace.cr.yp.to/prime.50.gz
+gunzip -f prime.50.gz</code></pre></li>
+<li>Shorten it. <code>--verify</code> also compares the result with the input
+by the verified kernel:
+<pre><code>holtrace-opt prime.50 -o short.50 --verify</code></pre></li>
+</ol>
+<p>A successful run prints <code>verified</code>, then <code>written</code>
+with the final inference count and file size.
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/prime">Prime trace tutorial</a> ·
+<a href="guide.html#record">Recording other proofs</a>.</p>
+
+<h2 id="examples">Examples in the repository</h2>
+<ul>
+<li><a
+href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/prime"><code>examples/prime</code></a>:
+the small trace above, shortened and converted to HOLTrace-c.</li>
+<li><a
+href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes"><code>examples/rewrite-passes</code></a>:
+a short proof for each pass, with its recorded trace.</li>
+<li><a
+href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/big-math"><code>examples/big-math</code></a>:
+a script that downloads the traces of large proofs in mathematics, such as the
+Jordan curve theorem, shortens and converts them, and prints the sizes.</li>
+</ul>
+
+<h2 id="more">Guides</h2>
+<ul>
+<li><a href="guide.html">Shortening and converting traces</a>: recording a
+proof, presets, limits for time and memory, custom lists of passes, storage of
+several proofs, and the experimental conversion to HOLTrace-c.</li>
+<li><a href="rewrites.html">Rewrites</a>: the simplification opportunity that each pass looks for,
+with an example, and the order of the passes.</li>
+<li><a href="correctness.html">Correctness</a>: the checks that stop a wrong
+output, the verified checker, and the code that remains trusted.</li>
+<li><a href="holtrace-c.html">HOLTrace-c format</a>: the specification of an
+experimental compact format, for authors of other readers and writers.</li>
+<li>Compare ordinary inference records with compact proof expressions.
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>.</li>
+<li><a href="reference.html">Command and configuration reference</a>: all
+commands, options, configuration keys and error messages.</li>
+</ul>
+</main>
+</body>
+</html>

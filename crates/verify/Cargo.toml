@@ -1,0 +1,24 @@
+[package]
+name = "verify"
+description = "A HOL Light kernel that replays and compares HOLTrace files, proved correct with Verus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = ["checker"]
+checker = ["wire-proof"]
+wire-proof = ["dep:holtrace-spec", "dep:vstd"]
+
+[dependencies]
+holtrace-spec = { path = "../spec", optional = true }
+vstd = { workspace = true, optional = true }
+
+[package.metadata.verus]
+verify = true
+
+[lints]
+workspace = true

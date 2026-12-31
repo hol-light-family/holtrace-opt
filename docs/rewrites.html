@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewrites of holtrace-opt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="guide.html">Shortening and converting traces</a>
+<a href="rewrites.html" aria-current="page">Rewrites</a>
+<a href="correctness.html">Correctness</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>
+<a href="reference.html">Command and configuration reference</a>
+</nav></header>
+<main>
+<h1>Rewrites of holtrace-opt</h1>
+<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p><code>holtrace-opt</code> shortens a proof in <em>passes</em>. Each one looks for one kind of
+simplification opportunity in the whole proof and builds a new version.</p>
+
+<h2 id="order">Order of the passes in <code>default</code></h2>
+<p>The preset <code>default</code> runs the passes in ten steps. The other
+<a href="guide.html#preset">presets</a> vary this list.</p>
+<div class="scroll"><table>
+<tr><th class="n">Step</th><th>Passes</th><th>Purpose</th></tr>
+<tr><td class="n">1</td><td><a href="#reprove"><code>reprove</code></a></td><td>Replace long proofs of arithmetic facts and word equations by short ones. This goes first, because it discards the old proofs, and work on them would be lost.</td></tr>
+<tr><td class="n">2</td><td><a href="#detours"><code>detours</code></a>, then <a href="#beta"><code>beta</code></a></td><td>Remove logical steps that are undone later, and apply functions to all arguments at once.</td></tr>
+<tr><td class="n">3</td><td><a href="#sink"><code>sink</code></a>, <a href="#orient"><code>orient</code></a>, <a href="#share"><code>share</code></a></td><td>Clean up, and prove each fact once. The program remembers this version for step 9.</td></tr>
+<tr><td class="n">4</td><td><a href="#cut"><code>cut</code></a>, <a href="#lemmas"><code>lemmas</code></a>, <code>share</code></td><td>Extract lemmas.</td></tr>
+<tr><td class="n">5</td><td><code>cut</code>, <code>lemmas</code></td><td>Extract lemmas that use the first ones. This round considers repeated derivations only.</td></tr>
+<tr><td class="n">6</td><td><code>sink</code>, <code>cut</code>, <code>lemmas</code></td><td>Run another round on repeated derivations if the second saved at least 0.5% of the score.</td></tr>
+<tr><td class="n">7</td><td><code>orient</code>, <code>share</code></td><td>Clean up after the lemmas. The program remembers this version, too.</td></tr>
+<tr><td class="n">8</td><td><a href="#truth"><code>truth</code></a></td><td>Write fewer long statements.</td></tr>
+<tr><td class="n">9</td><td><a href="#pick"><code>pick</code></a></td><td>For each statement, take the cheapest derivation from this version and those of steps 3 and 7.</td></tr>
+<tr><td class="n">10</td><td><a href="#binders"><code>binders</code></a>, then <a href="#group"><code>group</code></a>, then <a href="#patterns"><code>patterns</code></a>, then <a href="#rename"><code>rename</code></a></td><td>Make the file smaller. <code>group</code> and <code>patterns</code> add a few inferences.</td></tr>
+</table></div>
+<p>Passes joined by a comma form a group; “then” starts a new one. The program compares the proof at
+the end of a group with the one at its start, and drops the result if it is
+not better. A pass outside a group is judged by itself.</p>
+
+<h2 id="notation">Notation in the examples</h2>
+<p><code>H |- p</code> is a theorem with conclusion <code>p</code> under the
+hypotheses <code>H</code>. Rule names are those of HOL Light.
+<code>cut a th</code> stands for <code>th</code> with one hypothesis
+discharged by the theorem <code>a</code>. In the kernel a cut takes two
+inferences, <code>DEDUCT_ANTISYM_RULE</code> and <code>EQ_MP</code>. The sections show schemes. Each links to a complete small proof
+in <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes"><code>examples/rewrite-passes</code></a>,
+where <code>run.sh NAME</code> shortens it and prints both versions.</p>
+
+<h2 id="reprove"><code>reprove</code>: direct proofs of arithmetic facts and word equations</h2>
+<p>A decision procedure brings both sides of a statement into a normal form,
+step by step, and the trace records every step. Once the whole statement is
+known, a much shorter proof can often be written down directly. The pass has
+five <em>theories</em>:</p>
+<ul>
+<li><code>sums</code> proves <code>l = r</code> over the natural numbers, integers
+or reals, if both sides are the same sum after sorting and collecting
+terms.</li>
+<li><code>congruence</code> proves <code>(l == r) (mod n)</code> for a number
+<code>n</code>, if both sides are the same linear form modulo <code>n</code>. It
+reduces coefficients at every level, so numbers stay small.</li>
+<li><code>transforms</code> proves <code>(l == r) (mod n)</code>, if
+<code>l</code> is a nested linear form and <code>r</code> is, or is defined
+as, a sum of 2^k terms <code>x j * c * z pow j</code>. That is the statement
+about one output of a number theoretic transform.</li>
+<li><code>linear</code> proves formulas about natural numbers, integers or
+reals that follow from linear inequalities, such as
+<code>x + 8 &lt;= y, y &lt; z |- ~(z = x)</code>. The new proof uses
+only the hypotheses that matter.</li>
+<li><code>bits</code> proves <code>l = r</code> between machine words, if both
+sides take the same bits from the same terms.</li>
+</ul>
+<p>The pass keeps a new proof only if it is shorter than the inferences that only
+this theorem needs, and if the statement is the same. It also tries groups of
+theorems that share their old proofs. Each theory is also a pass of its own with the same name.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/reprove"><code>reprove</code></a></p>
+
+<h2 id="detours"><code>detours</code>: introduction followed by elimination</h2>
+<p>HOL Light states a fact as <code>!x. p ==&gt; q</code>, and each use takes it
+apart again. The pass follows the elimination back to the introduction and
+uses the fact in between.</p>
+<div class="pair"><div><p>Before</p><pre><code>y            p |- q
+DISCH p y      |- p ==&gt; q
+th             |- p
+MP             |- q</code></pre></div><div><p>After</p><pre><code>y            p |- q
+th             |- p
+cut th y       |- q</code></pre></div></div>
+<p>The implication never appears, and neither do the inferences behind
+<code>DISCH</code> and <code>MP</code>, which are derived rules. The pass treats
+<code>GEN</code> and <code>SPEC</code>, <code>CONJ</code> and
+<code>CONJUNCT1</code>, <code>EXISTS</code> and <code>CHOOSE</code>, negation, and
+equations with <code>T</code> in the same way. If a fact has no introduction
+in the proof, it is taken apart once for all its uses.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/detours"><code>detours</code></a></p>
+
+<h2 id="beta"><code>beta</code>: functions applied to all arguments at once</h2>
+<p>To apply a function of several variables, HOL Light reduces and instantiates
+one variable after the other. Each step writes the body of the function
+again.</p>
+<div class="pair"><div><p>Before</p><pre><code>(\x y. b) s     = (\y. b[s])
+(\x y. b) s t   = (\y. b[s]) t
+(\y. b[s]) t    = b[s, t]</code></pre></div><div><p>After</p><pre><code>(\x y. b) x y   = b                (M)
+INST [x := s, y := t] M</code></pre></div></div>
+<p>The theorem <code>M</code> also serves other uses of the same function. The
+pass finds such chains by comparing statements, so their derivation does not
+matter. Recursive functions over datatypes with many constructors give long
+chains.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/beta"><code>beta</code></a></p>
+
+<h2 id="sink"><code>sink</code>: facts moved to their use</h2>
+<p>A tactic proof assumes an intermediate fact <code>a</code>, proves the goal,
+and discharges <code>a</code> at the very end. The pass moves the proof of
+<code>a</code> down to the step that uses it.</p>
+<div class="pair"><div><p>Before</p><pre><code>ASSUME a       a |- a
+f              a |- b
+g              a |- c
+cut (|- a)       |- c</code></pre></div><div><p>After</p><pre><code>                 |- a
+f                |- b
+g                |- c</code></pre></div></div>
+<p>The proof gets only a little shorter. The gain comes later: derivations
+now have few hypotheses, so <code>lemmas</code> recognises more of them as
+equal.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/sink"><code>sink</code></a></p>
+
+<h2 id="orient"><code>orient</code>: equations in the direction of use</h2>
+<p>Reversing an equation with <code>SYM</code> costs extra kernel steps.
+The pass moves the reversal towards the premises, where it may reuse an
+existing equation or cancel an earlier reversal.</p>
+<div class="pair"><div><p>Before</p><pre><code>SYM (TRANS ab bc)</code></pre></div><div><p>After</p><pre><code>TRANS (SYM bc) (SYM ab)</code></pre></div></div>
+<p>If <code>ab</code> was itself made by <code>SYM</code>, the two cancel. A
+theorem with several users keeps its direction, and those who need it the
+other way round share one <code>SYM</code>.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/orient"><code>orient</code></a></p>
+
+<h2 id="share"><code>share</code>: one proof for each fact</h2>
+<p>The pass replaces a theorem by an earlier one with the same conclusion and
+no more hypotheses, or by an instance of an earlier, more general theorem.</p>
+<div class="pair"><div><p>Before</p><pre><code>30 steps       |- x + 0 = x
+...
+30 steps       |- (a * b) + 0 = a * b</code></pre></div><div><p>After</p><pre><code>30 steps       |- x + 0 = x
+...
+INST           |- (a * b) + 0 = a * b</code></pre></div></div>
+<p>An instance costs one or two inferences. The pass compares that with the
+number of inferences that only this theorem needs.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/share"><code>share</code></a></p>
+
+<h2 id="lemmas"><code>lemmas</code>: general theorems for repeated derivations</h2>
+<p>Unrolled loops and case distinctions repeat the same derivation with other
+terms. <code>share</code> cannot help if none of them is general. This pass
+works out the most general theorem that such a derivation proves, proves it
+once, and instantiates it for each use.</p>
+<div class="pair"><div><p>Before</p><pre><code>n steps        |- P a
+n steps        |- P b
+n steps        |- P c</code></pre></div><div><p>After</p><pre><code>n steps        |- P x
+INST           |- P a
+INST           |- P b
+INST           |- P c</code></pre></div></div>
+<p>For k uses, k · n inferences become n + k, or n + 2k if types differ,
+too. The general theorem can have hypotheses, which each use then discharges.
+A cost estimate decides which general theorems become lemmas. It counts
+inferences, bytes, and the size of the terms that a checker has to walk for
+<code>INST</code>. The <code>once</code> option sets the minimum length
+for considering a derivation that occurs once.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/lemmas"><code>lemmas</code></a></p>
+
+<h2 id="cut"><code>cut</code>: preparation of lemmas with premises</h2>
+<p>Two long chains of steps can be equal except for the facts that they start
+from. The pass proves such a chain from assumptions and discharges them
+afterwards.</p>
+<div class="pair"><div><p>Before</p><pre><code>proof 1        |- x1 = y1
+same steps     |- f (g x1) = f (g y1)</code></pre></div><div><p>After</p><pre><code>ASSUME         x1 = y1 |- x1 = y1
+same steps     x1 = y1 |- f (g x1) = f (g y1)
+proof 1        |- x1 = y1
+cut            |- f (g x1) = f (g y1)</code></pre></div></div>
+<p>The assumption and its discharge add steps. Once the chain is separate
+from proof 1, <code>lemmas</code> can share the chain across its copies.
+Run <code>cut</code> and <code>lemmas</code> as a group to score their
+combined result.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/cut"><code>cut</code></a></p>
+
+<h2 id="truth"><code>truth</code>: conjunctions and quantifiers without substitution</h2>
+<p>HOL Light proves <code>a /\ b</code> and <code>!x. a</code> by instantiating
+a general theorem, which writes the whole statement into the substitution.
+From <code>|- a</code> and <code>|- b</code> follow <code>T = a</code> and
+<code>T = b</code>, and congruence builds the rest.</p>
+<div class="pair"><div><p>Before</p><pre><code>INST [p := a, q := b] L
+discharge a and b
+                 |- a /\ b</code></pre></div><div><p>After</p><pre><code>congruence     |- (T /\ T) = (a /\ b)
+EQ_MP with       |- T /\ T
+                 |- a /\ b</code></pre></div></div>
+<p>The number of inferences is similar, and no substitution contains
+<code>a</code> or <code>b</code>.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/truth"><code>truth</code></a></p>
+
+<h2 id="lift"><code>lift</code>: fewer substitutions</h2>
+<p>After lemma extraction, many inferences are <code>INST</code>. The pass moves
+them towards the end of the proof, where several become one.</p>
+<div class="pair"><div><p>Before: 3 inferences</p><pre><code>TRANS (INST s A) (INST s B)</code></pre></div><div><p>After: 2 inferences</p><pre><code>INST s (TRANS A B)</code></pre></div></div>
+<p>It also removes an <code>INST</code> that only renames variables. The
+result has fewer inferences, but often more bytes, because general statements
+are new terms. The preset <code>inferences</code> uses it.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/lift"><code>lift</code></a></p>
+
+<h2 id="pick"><code>pick</code>: the cheapest derivation of each statement</h2>
+<p>Two versions of a proof often derive the same statement in different ways,
+and neither version is better everywhere. The pass collects the inferences of
+both versions, and further single inferences between their statements. From these it
+chooses one inference for each statement that is needed, so that the whole proof
+becomes as cheap as it can find.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/pick"><code>pick</code></a></p>
+
+<h2 id="binders"><code>binders</code>: the same bound names in equal terms</h2>
+<p>For every rule, two terms are equal if they differ only in the names of
+bound variables, such as <code>!x. P x</code> and <code>!y. P y</code>. But the
+trace contains both, and a checker walks through both, side by side, to see
+that they are equal. For large terms below many binders, this can take most of
+the time of a check.</p>
+<div class="pair"><div><p>Before: two terms</p><pre><code>|- c = (!x. P x)
+|- (!y. P y) = d
+|- c = d              TRANS</code></pre></div><div><p>After: one term</p><pre><code>|- c = (!x. P x)
+|- (!x. P x) = d
+|- c = d              TRANS</code></pre></div></div>
+<p>The named theorems, axioms and definitions keep their bound names. The next
+three passes look for equal terms, and find more of them after this one.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/binders"><code>binders</code></a></p>
+
+<h2 id="group"><code>group</code>: common parts of substitutions once</h2>
+<p>A lemma with many variables often has uses that differ in a few of them.</p>
+<div class="pair"><div><p>Before: 8 pairs</p><pre><code>INST [a := 1, s := s4, t := s5, u := s6] L
+INST [a := 2, s := s4, t := s5, u := s6] L</code></pre></div><div><p>After: 5 pairs</p><pre><code>INST [s := s4, t := s5, u := s6] L      (M)
+INST [a := 1] M
+INST [a := 2] M</code></pre></div></div>
+<p>The proof gets longer and the file shorter. <code>lift</code> and
+<code>pick</code> would undo this, so the pass comes after them. The presets
+<code>inferences</code>, <code>compact</code> and <code>large</code> leave it out.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/group"><code>group</code></a></p>
+
+<h2 id="patterns"><code>patterns</code>: common structure of values once</h2>
+<p>The values of a variable are often different terms of the same form. If no
+other step uses these terms, the file contains all their parts, for each
+<code>INST</code> again. The pass instantiates the common form once.</p>
+<div class="pair"><div><p>Before</p><pre><code>INST [x := (a + 1) * c] L
+INST [x := (b + 1) * c] L</code></pre></div><div><p>After</p><pre><code>INST [x := (y + 1) * c] L      (M)
+INST [y := a] M
+INST [y := b] M</code></pre></div></div>
+<p>Variables that have equal values in all these steps become one variable.
+Like <code>group</code>, the pass adds inferences and makes the file
+shorter, so it runs after <code>pick</code>.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/patterns"><code>patterns</code></a></p>
+
+<h2 id="rename"><code>rename</code>: names of variables that save terms</h2>
+<p>A trace writes each term once. Two lemmas about <code>x + y</code> and
+<code>y + x</code> need two terms, although the names of their variables carry
+no meaning. The pass chooses names so that more terms become equal, and so that
+fewer variables need a substitution.</p>
+<div class="pair"><div><p>Before</p><pre><code>lemma about x0   |- P x0
+INST [x0 := a]   |- P a</code></pre></div><div><p>After</p><pre><code>lemma about a    |- P a
+</code></pre></div></div>
+<p>Variables in the named theorems and in definitions keep their names.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/rename"><code>rename</code></a></p>
+
+<h2 id="tidy"><code>tidy</code>: steps without effect</h2>
+<p>This pass drops steps such as <code>TRANS</code> with <code>REFL</code>, and
+repeated theorems. The other passes do the same on the way, so no preset uses
+it. Its source, <code>passes/tidy.rs</code>, is the smallest example of a
+pass.</p>
+<p>Example: <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/rewrite-passes/tidy"><code>tidy</code></a></p>
+
+<h2 id="add">Adding a pass</h2>
+<ol>
+<li>Create a module in <code>crates/optimize/src/passes</code> and implement the
+trait <code>Pass</code> from <code>pass.rs</code>. Its documentation states the
+contract: the pass appends inferences to the proof and returns the new
+positions of the named theorems.</li>
+<li>Use <code>Rebuild</code> to copy the proof, and implement
+<code>Rewrite</code> to replace single inferences. If a replacement fails or
+proves something else, <code>Rebuild</code> copies the old step.</li>
+<li>Add the pass to the list <code>PASSES</code> in <code>pass.rs</code>. It then
+appears in <code>--list-passes</code>.</li>
+<li>Test it with the random proofs from <code>crates/optimize/src/testing</code>,
+and run <code>cargo test --release</code>.</li>
+</ol>
+<p>To prove another kind of statement directly, add a theory to
+<code>reprove</code> instead: implement the trait <code>Theory</code> in
+<code>passes/reprove</code>.</p>
+</main>
+</body>
+</html>

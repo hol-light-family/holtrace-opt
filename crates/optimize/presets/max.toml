@@ -1,0 +1,26 @@
+# As `default`, but tries two ways to prepare the proof for the first
+# lemmas, and repeats the end. Uses two threads if it may.
+minimise = { inferences = 5, bytes = 1 }
+steps = [
+  "reprove",
+  "detours",
+  "beta",
+  { best_of = [
+    # sharing early can hide repeated derivations from `lemmas`
+    ["orient", { keep = "a" }, "cut", "lemmas", "share", "cut", "lemmas"],
+    ["sink", "orient", "share", { keep = "b" }, "cut", "lemmas", "share", "cut", "lemmas"],
+  ] },
+  { together = ["sink", "cut", "lemmas"] },
+  { together = ["orient", "share"] },
+  { pass = "pick", from = ["a", "b"] },
+  # the second round; a third one gives next to nothing
+  { together = ["sink", "cut", "lemmas"] },
+  { together = ["orient", "share"] },
+  { keep = "c" },
+  "truth",
+  { pass = "pick", from = ["a", "b", "c"] },
+  "binders",
+  "group",
+  "patterns",
+  "rename",
+]
