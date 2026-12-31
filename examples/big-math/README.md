@@ -11,6 +11,7 @@ proof, shortens it with `holtrace-opt`, and converts it to the experimental form
 | --- | --- | --- | --- |
 | `jordan` | Jordan curve theorem | HOL Light library | 19 MB |
 | `fta` | Fundamental theorem of algebra | HOL Light library | 53 MB |
+| `abc` | abc conjecture | [ATG](https://github.com/hol-light-family/ATG/tree/main/ABC) | 142 MB |
 | `fermat` | Fermat's last theorem | [ATG](https://github.com/hol-light-family/ATG) | 198 MB |
 | `fermat-certificate` | Fermat's last theorem, another proof, [shortened before](https://hexagonmath.org/2612.04538) by Josef Urban | [verified-holtrace](https://github.com/JUrban/verified-holtrace) | 548 MB |
 | `navier-stokes` | Blowup in finite time for the forced Navier–Stokes equations | [Navier_Stokes](https://github.com/hol-light-family/Navier_Stokes) | 273 MB |
