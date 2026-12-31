@@ -150,8 +150,10 @@ only they need, and theorems have the numbers of the inferences.
 <tr><td>Names of bound variables</td><td>Can be forgotten in conclusions</td><td>Needed, because goals contain them</td></tr>
 <tr><td>Nesting</td><td>None within a line</td><td>Possibly tens of thousands of levels</td></tr>
 </table></div>
-<p>Both formats are read once from beginning to end. Replay time depends on the
-proof and on the encoding.</p>
+<p>Both formats are read once from beginning to end. Expect direct validation of a
+HOLTrace-c file to take a few times as long as that of a shortened HOLTrace 1
+file for the same theorems, because the checker also evaluates goals, searches for
+theorems and matches lemmas.</p>
 <h2 id="conversion">Conversion</h2>
 <p><code>compact</code> and <code>expand</code> preserve the axioms, the definitions
 and the named theorems, including the names of bound variables and the order of

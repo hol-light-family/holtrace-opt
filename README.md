@@ -106,10 +106,13 @@ Open `docs/index.html` to read the manual from a checkout.
   matter.
 - [Fermat's Last Theorem in Thirty Seconds](https://hexagonmath.org/2612.04538)
   by Josef Urban is, to our knowledge, the first semantic simplification of a
-  HOL Light trace: beyond pruning, it shares derivations, learns lemmas and
+  trace in the HOLTrace format: beyond pruning, it shares derivations, learns lemmas and
   replaces expensive proofs. Its repository
   [verified-holtrace](https://github.com/JUrban/verified-holtrace) has the
   scripts, and a checker whose machine code is proved correct.
+- [hol2dk](https://github.com/Deducteam/hol2dk) records HOL Light proofs in a
+  format of its own and translates them to other provers. It already
+  simplified proofs by rewrite rules and removed unused steps in 2024.
 - [mlkem-native](https://github.com/pq-code-package/mlkem-native) contains
   the pruner whose method and output `prune` reproduces.
 - [HolLean](https://github.com/hol-light-family/HolLean) replays traces in

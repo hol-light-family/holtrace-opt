@@ -165,7 +165,9 @@ its kernel has no rule for it. The theorem is required to have the form
 <code>[p] ⊢ (p OP q) = q</code> for a constant OP and two different variables p and q of
 type <code>bool</code>, with p as the only hypothesis. From then on, <em>the implication</em> is
 OP. A reader uses the theorem to derive the rule <code>MP</code>: from <code>G ⊢ a OP b</code> and
-<code>H ⊢ a</code>, conclude <code>G ∪ H ⊢ b</code>. A file has at most one line <code>M</code>. It precedes
+<code>H ⊢ a</code>, conclude <code>G ∪ H ⊢ b</code>. The steps are <code>INST</code> of the theorem with p := a
+and q := b, <code>PROVE_HYP</code> with <code>H ⊢ a</code>, and <code>EQ_MP</code>. <code>PROVE_HYP</code> accepts any
+theorem: with <code>H ⊢ c</code> for another c, the result is <code>G ∪ H ∪ {a} ⊢ b</code>. A file has at most one line <code>M</code>. It precedes
 every step that needs an implication.</li>
 <li><code>N</code> <em>T</em> <em>T</em> <em>T</em>: The functions for binary digits. The three term expressions
 are a function for the digit 0, a function for the digit 1, and the empty
@@ -294,9 +296,9 @@ hypothesis of <em>B</em>, the hypotheses G are added all the same. For example,
 <li><code>g</code> <em>B</em> <code>$</code> <em>n</em> <em>A</em>: The same rule with <em>B</em> first. <em>A</em> proves hypothesis <em>n</em> of
 <em>B</em>, counted from 0 in the <a href="#order-of-hypotheses">order of hypotheses</a>. Here
 <code>$</code> <em>n</em> is a number and no term. For example, <code>=gu%6$0#1</code> proves <code>⊢ T</code>.</li>
-<li><code>m</code> <em>A</em> <em>B</em>: Modus ponens, with the implication OP that <code>M</code> declares. <em>A</em> and
-<em>B</em> are required to prove <code>a</code> and <code>a OP b</code>. This concludes <code>b</code> from the merged
-hypotheses.</li>
+<li><code>m</code> <em>A</em> <em>B</em>: Modus ponens, with the implication OP that <code>M</code> declares. <em>B</em> is
+required to prove <code>a OP b</code>, and <em>A</em> should prove <code>a</code>. This concludes <code>b</code> from the
+merged hypotheses. If <em>A</em> proves something else, <code>a</code> stays as a hypothesis.</li>
 <li><code>n</code> <em>A</em> <em>B</em>: The same rule. It differs from <code>m</code> only within other expressions,
 see <a href="#goals">Goals</a>.</li>
 <li><code>a</code> <em>n</em> <em>E</em> <em>A</em> .. <em>A</em>: Modus ponens with <em>n</em> premises, one after the other.

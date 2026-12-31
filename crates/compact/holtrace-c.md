@@ -175,7 +175,9 @@ The named theorems, the axioms and the definitions are the result of a replay.
   `[p] ⊢ (p OP q) = q` for a constant OP and two different variables p and q of
   type `bool`, with p as the only hypothesis. From then on, *the implication* is
   OP. A reader uses the theorem to derive the rule `MP`: from `G ⊢ a OP b` and
-  `H ⊢ a`, conclude `G ∪ H ⊢ b`. A file has at most one line `M`. It precedes
+  `H ⊢ a`, conclude `G ∪ H ⊢ b`. The steps are `INST` of the theorem with p := a
+  and q := b, `PROVE_HYP` with `H ⊢ a`, and `EQ_MP`. `PROVE_HYP` accepts any
+  theorem: with `H ⊢ c` for another c, the result is `G ∪ H ∪ {a} ⊢ b`. A file has at most one line `M`. It precedes
   every step that needs an implication.
 - `N` *T* *T* *T*: The functions for binary digits. The three term expressions
   are a function for the digit 0, a function for the digit 1, and the empty
@@ -322,9 +324,9 @@ hypotheses.
 - `g` *B* `$` *n* *A*: The same rule with *B* first. *A* proves hypothesis *n* of
   *B*, counted from 0 in the [order of hypotheses](#order-of-hypotheses). Here
   `$` *n* is a number and no term. For example, `=gu%6$0#1` proves `⊢ T`.
-- `m` *A* *B*: Modus ponens, with the implication OP that `M` declares. *A* and
-  *B* are required to prove `a` and `a OP b`. This concludes `b` from the merged
-  hypotheses.
+- `m` *A* *B*: Modus ponens, with the implication OP that `M` declares. *B* is
+  required to prove `a OP b`, and *A* should prove `a`. This concludes `b` from the
+  merged hypotheses. If *A* proves something else, `a` stays as a hypothesis.
 - `n` *A* *B*: The same rule. It differs from `m` only within other expressions,
   see [Goals](#goals).
 - `a` *n* *E* *A* .. *A*: Modus ponens with *n* premises, one after the other.
