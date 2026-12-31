@@ -1525,7 +1525,8 @@ mod tests {
         // every step is the same, so the size that is given decides
         let size = state(FUNCTION).size;
         let write = |name: &str, pruned| {
-            written(name, &[], |args| write_better(args, state(FUNCTION), false, Some(pruned), &theory_of(FUNCTION), args.verify).map(drop)).unwrap()
+            written(name, &[], |args| write_better(args, state(FUNCTION), false, Some(pruned), &theory_of(FUNCTION), args.verify).map(drop))
+                .unwrap()
         };
         let mut pruned = vec![];
         prune_only(&mut std::io::Cursor::new(FUNCTION), &[], 1, &mut pruned).unwrap();
