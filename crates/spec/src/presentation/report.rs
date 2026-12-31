@@ -48,7 +48,7 @@ pub open spec fn report(s:St,wanted:Seq<Name>,term:NameText,ty:NameText,raw:Name
 /// Exact report for either public wire format, whose names are printable bytes.
 pub open spec fn wire_report(s:St,wanted:Seq<Name>)->Seq<char> {
     report(s,wanted,|n:Name|ascii_term_name(n),|n:Name|super::text::ascii_type_name(n),
-        |n:Name|n.map_values(|b:u8|b as char))
+        |n:Name|super::text::ascii_label(n))
 }
 
 }

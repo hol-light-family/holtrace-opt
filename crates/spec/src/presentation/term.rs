@@ -81,11 +81,25 @@ pub open spec fn form(s:St,t:Tm)->Form {
     }
 }
 
-/// A name in a term, in quotes if it has blanks, brackets or quotes
+/// Characters of operators such as `==>`. Blanks, quotes, brackets and the
+/// punctuation of the report are not among them.
+pub open spec fn symbolic(c:u8)->bool {
+    33<=c<=126 && !text::standard(c) && c!=b'"' && c!=b'(' && c!=b')' && c!=b'[' && c!=b']'
+        && c!=b'{' && c!=b'}' && c!=b':' && c!=b';'
+}
+
+/// Names that need no quotes: a word that does not start with a digit, or an
+/// operator other than the turnstile. HOL Light's generated names contain `%`.
+pub open spec fn plain(n:Name)->bool {
+    n.len()>0 && n!=b"|-"@ && (
+        !(b'0'<=n[0]<=b'9') && (forall|i:int|0<=i<n.len() ==> text::standard(#[trigger] n[i]) || n[i]==b'%')
+        || forall|i:int|0<=i<n.len() ==> symbolic(#[trigger] n[i]))
+}
+
+/// A name in a term, in quotes if it could be read as something else
 pub open spec fn ascii_term_name(n:Name)->Seq<char>{
-    if n.contains(b' ') || n.contains(b'(') || n.contains(b')') || n.contains(b'"') {
-        seq!['"']+crate::presentation::text::quote_body(n)+seq!['"']
-    } else {n.map_values(|b:u8|b as char)}
+    if plain(n) {n.map_values(|b:u8|b as char)}
+    else {seq!['"']+text::quote_body(n)+seq!['"']}
 }
 
 /// Appends the bracket c if needed
@@ -95,7 +109,8 @@ pub open spec fn paren(s:Seq<char>,needed:bool,c:char)->Seq<char> {
 
 /// Appends the text of t to `out`. `outer` is the binding strength of the context,
 /// `args` the number of arguments that follow t, and `bound` the enclosing
-/// binders. Only free variables get a type.
+/// binders. A free variable is written `(x:ty)`. A constant that could be taken for
+/// a variable is written `(const c)`, or `(const c:ty)` if it needs its type.
 pub open spec fn render(s:St,t:Tm,outer:u8,args:nat,bound:Seq<Tm>,out:Seq<char>,
     term_name:text::NameText,type_name:text::NameText)->Seq<char>
     decreases size(t) via render_decreases
@@ -107,8 +122,10 @@ pub open spec fn render(s:St,t:Tm,outer:u8,args:nat,bound:Seq<Tm>,out:Seq<char>,
         },
         Form::Constant(n,y)=>{
             let label=if bare_operator(n) {seq!['(']+term_name(n)+seq![')']} else {term_name(n)};
-            if head(s,t,args) is Some {out+label} else {
-                text::ty(y,0,(out.push('(')+label).push(':'),s.tycons.dom(),type_name).push(')')
+            if head(s,t,args) is Some {
+                if crate::presentation::shadowed(bound,n) {(out+"(const "@+label).push(')')} else {out+label}
+            } else {
+                text::ty(y,0,(out+"(const "@+label).push(':'),s.tycons.dom(),type_name).push(')')
             }
         },
         Form::Number(v)=>out+decimal(v),

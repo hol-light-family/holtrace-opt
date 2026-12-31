@@ -29,9 +29,17 @@ pub open spec fn quote_body(n:Name)->Seq<char>
     }
 }
 
-/// The name of a type, in quotes if it has unusual characters
+/// The name in front of a theorem or type definition. Quotes keep a name with
+/// blanks or symbols from looking like a part of the statement.
+pub open spec fn ascii_label(n:Name)->Seq<char> {
+    if n.len()>0 && forall|i:int|0<=i<n.len() ==> standard(#[trigger] n[i]) || n[i]==b'.' || n[i]==b'-' {
+        n.map_values(|b:u8|b as char)
+    } else { seq!['"']+quote_body(n)+seq!['"'] }
+}
+
+/// The name of a type, in quotes if it is empty or has unusual characters
 pub open spec fn ascii_type_name(n:Name)->Seq<char> {
-    if (n.len()==0 || n[0]!=b'\'') && forall|i:int|0<=i<n.len() ==> standard(#[trigger] n[i]) {
+    if n.len()>0 && n[0]!=b'\'' && forall|i:int|0<=i<n.len() ==> standard(#[trigger] n[i]) {
         n.map_values(|b:u8|b as char)
     } else { seq!['"']+quote_body(n)+seq!['"'] }
 }

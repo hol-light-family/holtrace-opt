@@ -3,7 +3,9 @@
 //! A verified checker is only useful if its report shows the theorems that it has
 //! checked. These definitions fix the exact report for a replay state, and
 //! `crates/verify` proves that the program prints it. No theorem here says that
-//! different terms have different texts.
+//! different terms have different texts. The notation avoids the known ways to
+//! confuse them: a constant that could be read as a variable is marked with
+//! `const`, and names that could be read as other text are in quotes.
 //!
 //! # Parts
 //!
@@ -41,6 +43,11 @@ pub open spec fn bound(binders:Seq<Tm>,t:Tm)->bool
         (Tm::Var(m,y),Tm::Var(n,z)) if m==n => y==z,
         _ => bound(binders.drop_last(),t),
     }}
+}
+
+/// An enclosing binder has the name n, so a constant n needs a mark.
+pub open spec fn shadowed(binders:Seq<Tm>,n:Name)->bool {
+    exists|i:int| 0<=i<binders.len() && (#[trigger] binders[i] matches Tm::Var(m,_) && m==n)
 }
 
 /// Binding strength of an infix operator, and whether it associates to the right

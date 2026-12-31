@@ -116,9 +116,10 @@ agree on this list.
 `Valid::report` specifies the text for the accepted state and requested
 names. It includes axioms, constant definitions, type definitions,
 selected sequents and counts. A successful `Valid::write` sends exactly
-its UTF-8 encoding to the writer. A variable and a constant can have the
-same printed name, and a type definition displays its representation
-equation. When rendering a term crosses 1 MiB of UTF-8 text, the printer
+its UTF-8 encoding to the writer. A constant that could be read as a
+variable is marked with `const`: `(const x:A)` stands for a constant, and
+`(x:A)` for a free variable. A name that could be read as other text is in
+quotes. A type definition displays its representation equation. When rendering a term crosses 1 MiB of UTF-8 text, the printer
 skips further subterms and marks the result `... (too long)`. [Report text](../spec/src/presentation/report.rs) · [Public method](src/io/print.rs) · [Output contract](src/spec/report.rs)
 
 ## Proof assumptions

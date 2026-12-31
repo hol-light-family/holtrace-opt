@@ -120,7 +120,7 @@ fn validate_prints_statements_without_ambiguity() {
         &(String::from("HOLTrace 1 noclaims\nb0 bool\nb0 ind\nb2 0 0 fun\nb2 1 0 fun\nb2 2 0 fun\nb2 3 1 fun\n")
             + "c4 @\nc5 @\nR0\nR1\n/0 BOOL\n/1 IND\n"),
     );
-    assert!(s.contains("BOOL: |- ((@):(bool->bool)->bool) = ") && s.contains("IND: |- ((@):(ind->bool)->ind) = "), "{s}");
+    assert!(s.contains("BOOL: |- (const (@):(bool->bool)->bool) = ") && s.contains("IND: |- (const (@):(ind->bool)->ind) = "), "{s}");
 
     // a type variable can have the name of a type, or a name that looks like a type
     let shown = |ty: &str| shows(&format!("HOLTrace 1 noclaims\nb0 bool\nb2 0 0 fun\n{ty}\nd!x\nR0\n/0 A\n"));
@@ -212,6 +212,23 @@ fn validate_checks_one_trace() {
     stops(&run(&["validate", &dir.write("text", "hello\n")]), 2, "not a HOLTrace 1 file");
     stops(&run(&["validate", &dir.write("no-names", &(start("v") + "R0\n"))]), 2, "no theorem has a name");
 }
+
+/// The report distinguishes a constant from a variable with the same name, and
+/// a strange name from the text around it.
+#[test]
+#[cfg(feature = "verify")]
+fn the_report_is_not_ambiguous() {
+    let dir = Dir::new("ambiguous");
+    // defines the constant p by (\p. p) = (\p. p), and proves (\p. p) = (\p. p)
+    // where p in the body is the constant
+    let trace = "HOLTrace 1 noclaims\nb0 bool\nb2 0 0 fun\nb2 0 1 fun\nc2 =\nd0 p\ne1 0 1\nb2 1 0 fun\nb2 1 3 fun\nc4 =\n\
+        f1 1 1\ne3 3 4\ne0 5 4\ne0 2 6\nC7 p\nc0 p\nf1 1 8\nR9\n/1 a: |- b\n";
+    let o = run(&["validate", &dir.write("p.50", trace)]);
+    let shown = String::from_utf8(o.stdout).unwrap();
+    assert!(shown.contains("\n  p = ((\\p:bool. p) = (\\p:bool. p))\n"), "{shown}");
+    assert!(shown.contains("\n  \"a: |- b\": |- (\\p:bool. (const p)) = (\\p:bool. (const p))\n"), "{shown}");
+}
+
 
 #[test]
 fn every_command_has_its_help() {

@@ -81,25 +81,28 @@ impl<W:std::io::Write> Output for Stream<'_,W> {
 }
 
 
-pub(super) open spec fn raw_text()->NameText {
-    |n:Name|n.map_values(|b:u8|b as char)
+pub(super) open spec fn label_text()->NameText {
+    |n:Name|holtrace_spec::presentation::text::ascii_label(n)
 }
 
-fn raw_name(a:&Arena,id:u32)->(s:String)
+fn label(a:&Arena,id:u32)->(s:String)
     requires a.wire@,a.wf(),id<a.nv@.len()
-    ensures s@==raw_text()(a.nv@[id as int])
+    ensures s@==label_text()(a.nv@[id as int])
 {
     proof {reveal(Arena::wf_names);}
     let bytes=&a.names[id as usize];let mut s=String::new();
+    let mut plain=bytes.len()>0;
     for i in 0..bytes.len()
-        invariant id<a.nv@.len(),a.nv@[id as int]==bytes@,
-            holtrace_spec::spelling::printable_name(bytes@),s@==bytes@.take(i as int).map_values(|b:u8|b as char)
+        invariant
+            plain==(bytes.len()>0 && forall|j:int|0<=j<i ==>
+                holtrace_spec::presentation::text::standard(#[trigger] bytes@[j]) || bytes@[j]==b'.' || bytes@[j]==b'-'),
     {
         let c=bytes[i];
-        s.push(c as char);
-        assert(bytes@.take(i+1int).map_values(|b:u8|b as char) =~= bytes@.take(i as int).map_values(|b:u8|b as char).push(c as char));
+        if !(super::types::ordinary(c)||c==b'.'||c==b'-') {plain=false;}
     }
-    assert(bytes@.take(bytes.len() as int) =~= bytes@);s
+    super::types::ascii(bytes.as_slice(),plain,&mut s);
+    assert(s@ =~= holtrace_spec::presentation::text::ascii_label(bytes@));
+    s
 }
 
 pub(super) open spec fn term_label()->NameText{RustLabels(Ghost(true)).term_text()}
@@ -108,7 +111,7 @@ pub(super) open spec fn ty_label()->NameText{RustLabels(Ghost(true)).type_text()
 pub(super) proof fn wire_labels()
     ensures term_label()==(|n:Name|ascii_term_name(n)),
         ty_label()==(|n:Name|holtrace_spec::presentation::text::ascii_type_name(n)),
-        raw_text()==(|n:Name|n.map_values(|b:u8|b as char))
+        label_text()==(|n:Name|holtrace_spec::presentation::text::ascii_label(n))
 {
     assert(term_label() =~= (|n:Name|ascii_term_name(n)));
     assert(ty_label() =~= (|n:Name|holtrace_spec::presentation::text::ascii_type_name(n)));
@@ -206,19 +209,19 @@ fn defs<O:Output>(sh:&Show,t:&Tab,o:&mut O)->(r:std::io::Result<()>)
 fn types<O:Output>(sh:&Show,t:&Tab,o:&mut O)->(r:std::io::Result<()>)
     requires old(o).valid(),sh.a.wire@,sh.knows(sh.state@),t.tables(sh.a),sh.state@==t.st@
     ensures r is Ok ==> final(o).valid() && final(o).origin()==old(o).origin() && final(o).target()==old(o).target() && { let s=sh.state@;
-        final(o).text()==old(o).text()+s.tydefs.map_values(|x:TyDefn|type_row(s,x,term_label(),ty_label(),raw_text())).flatten()
+        final(o).text()==old(o).text()+s.tydefs.map_values(|x:TyDefn|type_row(s,x,term_label(),ty_label(),label_text())).flatten()
     }
 {
     let a=sh.a;let ghost s=sh.state@;let ghost seq=s.tydefs;
-    let ghost f=|x:TyDefn|type_row(s,x,term_label(),ty_label(),raw_text());
+    let ghost f=|x:TyDefn|type_row(s,x,term_label(),ty_label(),label_text());
     for i in 0..t.tydefs.len()
         invariant o.valid(),o.origin()==old(o).origin(),o.target()==old(o).target(),sh.a.wire@,sh.knows(sh.state@),sh.state@==t.st@,s==sh.state@,t.tables(a),a==sh.a,
-            seq==s.tydefs,seq.len()==t.tydefs.len(),f==(|x:TyDefn|type_row(s,x,term_label(),ty_label(),raw_text())),
+            seq==s.tydefs,seq.len()==t.tydefs.len(),f==(|x:TyDefn|type_row(s,x,term_label(),ty_label(),label_text())),
             o.text()==old(o).text()+seq.map_values(f).take(i as int).flatten()
     {
         let mut line=String::new();
         let d=&t.tydefs[i];assert(d.is(a,s.tydefs[i as int]));
-        line.push_str("  ");line.push_str(&raw_name(a,d.ty));line.push_str(": ");put_theorem(sh,&d.rth,&mut line);
+        line.push_str("  ");line.push_str(&label(a,d.ty));line.push_str(": ");put_theorem(sh,&d.rth,&mut line);
         line.push('\n');
         assert(line@ =~= f(seq[i as int]));
         o.put(&line)?;
@@ -231,15 +234,15 @@ fn types<O:Output>(sh:&Show,t:&Tab,o:&mut O)->(r:std::io::Result<()>)
 fn named<O:Output>(sh:&Show,t:&Tab,o:&mut O,names:&[String])->(r:std::io::Result<usize>)
     requires old(o).valid(),sh.a.wire@,sh.knows(sh.state@),t.tables(sh.a),sh.state@==t.st@
     ensures r is Ok ==> final(o).valid() && final(o).origin()==old(o).origin() && final(o).target()==old(o).target() && { let s=sh.state@;
-        final(o).text()==old(o).text()+presentation::named_rows(s,notation::wanted(names@)).map_values(|x:(Name,Thm)|named_row(s,x,term_label(),ty_label(),raw_text())).flatten() && r->Ok_0==presentation::named_rows(sh.state@,notation::wanted(names@)).len()
+        final(o).text()==old(o).text()+presentation::named_rows(s,notation::wanted(names@)).map_values(|x:(Name,Thm)|named_row(s,x,term_label(),ty_label(),label_text())).flatten() && r->Ok_0==presentation::named_rows(sh.state@,notation::wanted(names@)).len()
     }
 {
     let a=sh.a;let ghost s=sh.state@;let ghost seq=presentation::named_rows(s,notation::wanted(names@));
-    let ghost f=|x:(Name,Thm)|named_row(s,x,term_label(),ty_label(),raw_text());
+    let ghost f=|x:(Name,Thm)|named_row(s,x,term_label(),ty_label(),label_text());
     let rows=notation::selected_rows(t,a,names);
     for i in 0..rows.len()
         invariant o.valid(),o.origin()==old(o).origin(),o.target()==old(o).target(),sh.a.wire@,sh.knows(sh.state@),sh.state@==t.st@,s==sh.state@,t.tables(a),a==sh.a,
-            seq==presentation::named_rows(s,notation::wanted(names@)),seq.len()==rows.len(),f==(|x:(Name,Thm)|named_row(s,x,term_label(),ty_label(),raw_text())),
+            seq==presentation::named_rows(s,notation::wanted(names@)),seq.len()==rows.len(),f==(|x:(Name,Thm)|named_row(s,x,term_label(),ty_label(),label_text())),
             o.text()==old(o).text()+seq.map_values(f).take(i as int).flatten(),
             rows@.map_values(|r:(u32,u32)|(a.nv@[r.0 as int],t.ths@[r.1 as int].v(a)))==seq,
             forall|j:int|0<=j<rows.len() ==> {let r=#[trigger] rows@[j];r.0<a.nv@.len() && r.1<t.ths.len()}
@@ -247,7 +250,7 @@ fn named<O:Output>(sh:&Show,t:&Tab,o:&mut O,names:&[String])->(r:std::io::Result
         let mut line=String::new();
         let (n,k)=rows[i];let h=&t.ths[k as usize];
         assert(h.ok(a) && seq[i as int]==(a.nv@[n as int],h.v(a)));
-        line.push_str("  ");line.push_str(&raw_name(a,n));line.push_str(": ");put_theorem(sh,h,&mut line);
+        line.push_str("  ");line.push_str(&label(a,n));line.push_str(": ");put_theorem(sh,h,&mut line);
         line.push('\n');
         assert(line@ =~= f(seq[i as int]));
         o.put(&line)?;
@@ -272,7 +275,7 @@ fn counts(shown:usize,ths:usize,axioms:usize,defs:usize,types:usize)->(line:Stri
 #[verifier::rlimit(20)]
 pub(super) fn write<O:Output>(v:&Valid,names:&[String],o:&mut O)->(r:std::io::Result<()>)
     requires old(o).valid()
-    ensures r is Ok ==> final(o).valid() && final(o).origin()==old(o).origin() && final(o).target()==old(o).target() && final(o).text()==old(o).text()+report(v.state(),notation::wanted(names@),term_label(),ty_label(),raw_text())
+    ensures r is Ok ==> final(o).valid() && final(o).origin()==old(o).origin() && final(o).target()==old(o).target() && final(o).text()==old(o).text()+report(v.state(),notation::wanted(names@),term_label(),ty_label(),label_text())
 {
     proof {use_type_invariant(v);v.table_state();}
     let t=&v.tab;let sh=Show::signature(&v.e.ar,t);
@@ -282,7 +285,7 @@ pub(super) fn write<O:Output>(v:&Valid,names:&[String],o:&mut O)->(r:std::io::Re
     o.put("\nTheorems:\n")?;let shown=named(&sh,t,o,names)?;
     let line=counts(shown,t.ths.len(),t.ax.len(),t.defs.len(),t.tydefs.len());
     o.put(&line)?;
-    assert(o.text() =~= old(o).text()+report(v.state(),notation::wanted(names@),term_label(),ty_label(),raw_text()));
+    assert(o.text() =~= old(o).text()+report(v.state(),notation::wanted(names@),term_label(),ty_label(),label_text()));
     Ok(())
 }
 }

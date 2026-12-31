@@ -213,6 +213,11 @@ The command below selects <code>ONE_OR_PRIME</code> from the prime trace.
   ONE_OR_PRIME: |- !p:num. (p = 1 \/ prime p) = (!n:num. num_divides n p ==&gt; n = 1 \/ n = p)
 
 valid: 1 theorem, 91068 inferences, 3 axioms, 82 definitions, 6 types</code></pre>
+<p>A constant that could be mistaken for a variable is marked with
+<code>const</code>: <code>(const x:A)</code> is a constant, and
+<code>(x:A)</code> is a free variable. Names with unusual characters are in quotes.
+The definitions are part of the result: check that each constant in a theorem is
+defined as you expect.</p>
 <p><code>compare</code> checks both traces, expanding compact inputs first.
 It compares the selected sequents, the output axioms and the definitions
 they depend on. With no selection, both files must have the same theorem

@@ -63,15 +63,17 @@ fn draw<L:Labels>(sh:&Show,id:u32,outer:u8,args:u64,stack:&mut Vec<u32>,out:&mut
         Printed::Const(n,y)=>{
             assert(t is Const && t->Const_0==a.nv@[n as int]) by {match t {_=>{}}}
             let fixed=sh.is_fixed(n,args);
-            if !fixed {out.push('(');}
+            let hidden=notation::shadowed(a,stack,n);
+            if !fixed||hidden {out.push_str("(const ");}
             let ghost before=out@;
             let ghost name_term=(l.term_text())(a.nv@[n as int]);
             let decorate=op(&a.names[n as usize]);
             mark(out,decorate,'(');l.put_term(a,n,out);mark(out,decorate,')');
             let ghost label=if decorate {seq!['(']+name_term+seq![')']}else{name_term};
             assert(out@ =~= before+label);
+            assert(before =~= if !fixed||hidden {start+"(const "@}else{start});
             assert(fixed==(head(s,t,args as nat) is Some));
-            if !fixed {type_mark(sh,y,out,l);}
+            if !fixed {type_mark(sh,y,out,l);} else if hidden {out.push(')');}
             assert(out@==result);
         },
         Printed::Number(v)=>{numbers::put(v,out);assert(out@==result);},

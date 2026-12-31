@@ -78,24 +78,27 @@ pub(super) fn write_type<L:Labels>(show:&Show,k:u32,outer:u8,out:&mut String,lab
 
 pub(super) struct RustLabels(pub(super) Ghost<bool>);
 
-fn ordinary(c:u8)->(r:bool) ensures r==standard(c)
+pub(super) fn ordinary(c:u8)->(r:bool) ensures r==standard(c)
 {(b'a'<=c&&c<=b'z') || (b'A'<=c&&c<=b'Z') || (b'0'<=c&&c<=b'9') || c==b'_' || c==b'?' || c==b'\''}
 
 fn classify(n:&[u8])->(r:Option<bool>)
     ensures r is Some <==> holtrace_spec::spelling::printable_name(n@),
-        r matches Some(plain) ==> plain==((n.len()==0 || n@[0]!=b'\'') &&
+        r matches Some(plain) ==> plain==(n.len()>0 && n@[0]!=b'\'' &&
             forall|j:int|0<=j<n.len() ==> standard(#[trigger] n@[j]))
 {
-    let mut plain=n.is_empty() || n[0]!=b'\'';
+    let mut plain=!n.is_empty() && n[0]!=b'\'';
     for i in 0..n.len()
         invariant forall|j:int|0<=j<i ==> 32<=#[trigger] n@[j]<=126,
-            plain==((n.len()==0 || n@[0]!=b'\'') && forall|j:int|0<=j<i ==> standard(#[trigger] n@[j]))
+            plain==(n.len()>0 && n@[0]!=b'\'' && forall|j:int|0<=j<i ==> standard(#[trigger] n@[j]))
     {
         let c=n[i];if c<32||c>126 {return None;}
         if !ordinary(c) {plain=false;}
     }
     Some(plain)
 }
+
+fn operator(c:u8)->(r:bool) ensures r==holtrace_spec::presentation::term::symbolic(c)
+{33<=c&&c<=126&&!ordinary(c)&&c!=b'"'&&c!=b'('&&c!=b')'&&c!=b'['&&c!=b']'&&c!=b'{'&&c!=b'}'&&c!=b':'&&c!=b';'}
 
 pub(super) uninterp spec fn unicode_type_name(n:Name)->Seq<char>;
 
@@ -130,22 +133,25 @@ impl Labels for RustLabels {
         proof {reveal(Arena::wf_names);}
         let name=&a.names[id as usize];let n=name.as_slice();
         assert(a.wire@ ==> holtrace_spec::spelling::printable_name(n@));
-        let mut plain=true;
+        let mut word=true;let mut symbol=true;
         for i in 0..n.len()
             invariant id<a.nv@.len(),n@==a.nv@[id as int],out@==old(out)@,
                 self.0@ ==> holtrace_spec::spelling::printable_name(n@),
                 forall|j:int| 0<=j<i ==> 32<=#[trigger] n@[j]<=126,
-                plain==(forall|j:int|0<=j<i ==> !(#[trigger] n@[j]==32||n@[j]==40||n@[j]==41||n@[j]==34))
+                word==(forall|j:int|0<=j<i ==> standard(#[trigger] n@[j]) || n@[j]==b'%'),
+                symbol==(forall|j:int|0<=j<i ==> holtrace_spec::presentation::term::symbolic(#[trigger] n@[j])),
         {
             let c=n[i];if c<32 || c>126 {put_term_unicode(n,out);return;}
-            if c==32||c==40||c==41||c==34 {plain=false;}
+            if !ordinary(c)&&c!=b'%' {word=false;}
+            if !operator(c) {symbol=false;}
         }
-        assert(plain==(!n@.contains(32)&&!n@.contains(40)&&!n@.contains(41)&&!n@.contains(34)));
+        let plain=n.len()>0&&!super::notation::equal(n,b"|-")&&(!(b'0'<=n[0]&&n[0]<=b'9')&&word||symbol);
+        assert(plain==holtrace_spec::presentation::term::plain(n@));
         ascii(n,plain,out);
     }
 }
 
-fn ascii(n:&[u8],plain:bool,out:&mut String)
+pub(super) fn ascii(n:&[u8],plain:bool,out:&mut String)
     ensures final(out)@==old(out)@+(if plain {n@.map_values(|b:u8|b as char)} else { seq!['"']+quote_body(n@)+seq!['"'] })
 {
         if !plain {out.push('"');}

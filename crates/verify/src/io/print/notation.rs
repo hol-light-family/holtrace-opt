@@ -56,6 +56,27 @@ pub(super) fn bound(a:&Arena,stack:&Vec<u32>,t:u32)->(r:bool)
     false
 }
 
+pub(super) fn shadowed(a:&Arena,stack:&Vec<u32>,n:u32)->(r:bool)
+    requires a.wf(),n<a.nv@.len(),
+        forall|i:int|0<=i<stack.len() ==> (#[trigger] stack@[i])<a.mv@.len()
+    ensures r==presentation::shadowed(stack@.map_values(|v:u32|a.mv@[v as int]),a.nv@[n as int])
+{
+    let ghost vs=stack@.map_values(|v:u32|a.mv@[v as int]);
+    for i in 0..stack.len()
+        invariant vs==stack@.map_values(|v:u32|a.mv@[v as int]),a.wf(),n<a.nv@.len(),
+            forall|j:int|0<=j<stack.len() ==> (#[trigger] stack@[j])<a.mv@.len(),
+            forall|j:int|0<=j<i ==> !(#[trigger] vs[j] matches Tm::Var(m,_) && m==a.nv@[n as int]),
+    {
+        let v=stack[i];
+        assert(vs[i as int]==a.mv@[v as int]);
+        if let TmNode::Var(m,_) = a.node(v) {
+            proof {a.inj_name(m as int,n as int);}
+            if m==n {return true;}
+        }
+    }
+    false
+}
+
 pub(super) open spec fn wanted(names:Seq<String>)->Seq<Name> {
     names.map_values(|s:String|vstd::utf8::encode_utf8(s@))
 }
