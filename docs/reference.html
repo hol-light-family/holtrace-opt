@@ -163,6 +163,7 @@ default build, <code>compact</code>, <code>validate</code> and
 <tr><td><code>the output says something else, or uses more axioms</code></td><td><code>compare</code> found a difference between the two files. Compared hypotheses must use the same bound-variable names. The axioms, relevant constant definitions and relevant type definitions must each retain their relative order.</td></tr>
 <tr><td><code>the output has no theorem named X</code></td><td><code>compare</code>: the output lacks a theorem that the input has, or that was asked for.</td></tr>
 <tr><td><code>no theorem has a name</code></td><td><code>validate</code> found no named theorem. The file may be incomplete, since the names are often at its end.</td></tr>
+<tr><td><code>warning: OUT.5c has every step written out and is larger than usual</code></td><td><code>compact</code> could not write its shorter form, for the reason in the line before. The output is valid and proves the same.</td></tr>
 <tr><td><code>built without the feature "verify"</code></td><td>Enable the default features or select <code>verify</code> explicitly to use <code>--verify</code>, <code>validate</code> and <code>compare</code>.</td></tr>
 </table></div>
 </main>

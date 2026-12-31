@@ -230,6 +230,21 @@ fn the_report_is_not_ambiguous() {
     assert!(shown.contains("\n  \"a: |- b\": |- (\\p:bool. (const p)) = (\\p:bool. (const p))\n"), "{shown}");
 }
 
+/// `compact` says so when it cannot use its shorter form.
+#[test]
+#[cfg(feature = "verify")]
+fn compact_reports_a_fallback() {
+    let dir = Dir::new("fallback");
+    // u: a hypothesis with a bound variable, (\p. p) = (\p. p)
+    let trace = "HOLTrace 1 noclaims\nb0 bool\nb2 0 0 fun\nd0 p\nf1 0 0\nb2 1 0 fun\nb2 1 2 fun\nc3 =\ne2 2 1\ne0 3 1\nU4\n/0 A\n";
+    let out = dir.path("a.5c");
+    let o = run(&["compact", &dir.write("a.50", trace), "-o", &out]);
+    let said = text(&o);
+    assert!(o.status.success() && said.contains("hypothesis with bound variables"), "{said}");
+    assert!(said.contains("warning: ") && said.contains("has every step written out"), "{said}");
+    let o = run(&["compact", &dir.write("b.50", &small("A")), "-o", &out]);
+    assert!(o.status.success() && !text(&o).contains("warning"), "{}", text(&o));
+}
 
 #[test]
 fn every_command_has_its_help() {

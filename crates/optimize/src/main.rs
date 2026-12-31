@@ -1079,11 +1079,21 @@ fn compact(args: &Args) -> End {
             Ok(bytes) => (Some(bytes), None),
             Err(e) => (None, Some(e)),
         };
-        compact::compact_bytes(&source, proposal).map_err(|e| match (e, detail) {
+        let proposed = proposal.clone();
+        let bytes = match (compact::compact_bytes(&source, proposal), &detail) {
+            (Ok(bytes), _) => bytes,
             // The ordinary reader can identify the duplicate name or malformed claim.
-            (compact::CanonicalError::Record(_, compact::ReadError::Syntax(_) | compact::ReadError::Inference), Some(detail)) => detail,
-            (reason, _) => format!("{}: {reason}", args.input).into(),
-        })?
+            (Err(compact::CanonicalError::Record(_, compact::ReadError::Syntax(_) | compact::ReadError::Inference)), Some(_)) => {
+                return Err(detail.unwrap().into());
+            }
+            (Err(reason), _) => return Err(format!("{}: {reason}", args.input).into()),
+        };
+        if proposed.is_none_or(|p| p != bytes) {
+            let why = detail.map_or("the checker did not accept the shorter file".to_string(), |e| e.to_string());
+            tell!("warning: {why}");
+            tell!("warning: {} has every step written out and is larger than usual", args.output);
+        }
+        bytes
     };
     #[cfg(not(feature = "verify"))]
     let bytes = candidate?;
