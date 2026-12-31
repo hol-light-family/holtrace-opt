@@ -1,4 +1,8 @@
-//! Construction of decoded trace syntax for terms of HOL.
+//! Completeness for decoded traces: every derivable sequent has a trace that proves
+//! it. This file builds the lines for types, terms and declarations.
+//! `derivations.rs` builds those for the proof. The main results are
+//! `decoded_complete` and, for names that a file can contain,
+//! `spelled_complete`.
 use crate::trace::*;
 use crate::hol::*;
 use crate::hol::Theory;

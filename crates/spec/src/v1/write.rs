@@ -1,4 +1,5 @@
-//! Absolute references in an ordinary trace have unbounded base-32 spellings.
+//! Writing HOLTrace 1 without claims, and proof that decoding returns the same lines.
+//! This writer uses absolute references only. The main result is `ordinary_file`.
 use crate::trace::{self, Line, Trace};
 use crate::v1::*;
 use crate::trace::state::St;

@@ -1,4 +1,6 @@
-//! HOL observations of a decoded trace and the declarations that justify them.
+//! The statements that a trace makes about HOL. `st_claims` reads the axioms,
+//! definitions and named theorems from the replay tables. `justifies` says that
+//! they are correct, and `same_theorems` that two traces have theorems in common.
 use crate::trace::state::*;
 use crate::trace::syntax::*;
 use vstd::prelude::*;

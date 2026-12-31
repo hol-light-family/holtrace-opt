@@ -1,4 +1,13 @@
-//! Replay and comparison of the statements denoted by decoded trace lines.
+//! The meaning of a trace after decoding. This is the semantics of HOLTrace 1.
+//!
+//! A `Line` is a trace line with its references resolved to absolute numbers.
+//! `step` gives its effect on the replay tables, and `replay` that of a whole
+//! `Trace`. An invalid line has no result. HOLTrace-c uses the same steps for its
+//! primitive inferences.
+//!
+//! The second part says what a trace establishes: its named theorems, all axioms,
+//! and the definitions that these refer to. `supports` compares two traces in
+//! this respect.
 use crate::trace::rules::*;
 use crate::trace::state::*;
 use crate::trace::syntax::*;
@@ -82,6 +91,7 @@ pub open spec fn inference_result(s: St, l: Line, r: Thm) -> bool {
     }
 }
 
+/// The effect of one line, or None if it is invalid
 pub open spec fn step(s: St, l: Line) -> Option<St> {
     match l {
         Line::TyVar(n) => Some(add_ty(s, Ty::Var(n))),
@@ -157,6 +167,7 @@ pub open spec fn run(s: St, t: Trace) -> Option<St>
         match run(s, t.drop_last()) { Some(m) => step(m, t.last()), None => None }
     }
 }
+/// The tables after a whole trace
 pub open spec fn replay(t: Trace) -> Option<St> { run(init(), t) }
 
 // ---------------------------------------------------------------- theories
@@ -164,8 +175,10 @@ pub open spec fn replay(t: Trace) -> Option<St> { run(init(), t) }
 /// binder names and the order of axioms, definitions and hypotheses count.
 pub struct Theory { pub axioms: Seq<Tm>, pub defs: Seq<(Name, Tm)>, pub tydefs: Seq<TyDefn>, pub named: Seq<(Name, Thm)> }
 
+/// A constant or a type operator
 pub enum Sym { Const(Name), Ty(Name) }
 
+/// The symbol x occurs in the type t.
 pub open spec fn ty_mentions(x: Sym, t: Ty) -> bool
     decreases t
 {
@@ -174,6 +187,7 @@ pub open spec fn ty_mentions(x: Sym, t: Ty) -> bool
         Ty::App(n, s) => x == Sym::Ty(n) || exists|i: int| 0 <= i < s.len() && ty_mentions(x, #[trigger] s[i]),
     }
 }
+/// The symbol x occurs in the term t.
 pub open spec fn mentions(x: Sym, t: Tm) -> bool
     decreases t
 {
@@ -184,14 +198,17 @@ pub open spec fn mentions(x: Sym, t: Tm) -> bool
         Tm::Abs(_, ty, b) => ty_mentions(x, ty) || mentions(x, *b),
     }
 }
+/// The symbol x occurs in the theorem t.
 pub open spec fn thm_mentions(x: Sym, t: Thm) -> bool {
     mentions(x, t.c) || exists|i: int| 0 <= i < t.hyps.len() && mentions(x, #[trigger] t.hyps[i])
 }
 /// Definition i of the state introduces the symbol x.
 pub open spec fn def_of(s: St, i: int, x: Sym) -> bool { 0 <= i < s.defs.len() && x == Sym::Const(s.defs[i].0) }
+/// Type definition i of the state introduces the symbol x.
 pub open spec fn tydef_of(s: St, i: int, x: Sym) -> bool {
     0 <= i < s.tydefs.len() && (x == Sym::Ty(s.tydefs[i].ty) || x == Sym::Const(s.tydefs[i].abs) || x == Sym::Const(s.tydefs[i].rep))
 }
+/// x occurs in an axiom or in a named theorem.
 pub open spec fn root(s: St, named: Seq<(Name, Thm)>, x: Sym) -> bool {
     ||| exists|i: int| 0 <= i < s.axioms.len() && mentions(x, #[trigger] s.axioms[i])
     ||| exists|i: int| 0 <= i < named.len() && thm_mentions(x, (#[trigger] named[i]).1)
@@ -205,8 +222,10 @@ pub open spec fn reach(s: St, named: Seq<(Name, Thm)>, n: nat, x: Sym) -> bool
     ||| n > 0 && exists|y: Sym, i: int| reach(s, named, (n - 1) as nat, y) && #[trigger] def_of(s, i, y) && mentions(x, s.defs[i].1)
     ||| n > 0 && exists|y: Sym, i: int| reach(s, named, (n - 1) as nat, y) && #[trigger] tydef_of(s, i, y) && thm_mentions(x, s.tydefs[i].rth)
 }
+/// x is needed to read the axioms and the named theorems.
 pub open spec fn reached(s: St, named: Seq<(Name, Thm)>, x: Sym) -> bool { exists|n: nat| reach(s, named, n, x) }
 
+/// All axioms, the needed definitions, and the named theorems
 pub open spec fn theory(s: St, named: Seq<(Name, Thm)>) -> Theory {
     Theory {
         axioms: s.axioms,
@@ -225,6 +244,7 @@ pub open spec fn select(s: St, ns: Seq<Name>, named: Seq<(Name, Thm)>) -> bool {
 pub open spec fn establishes(t: Trace, ns: Seq<Name>, th: Theory) -> bool {
     replay(t) matches Some(s) && holds(s, ns, th)
 }
+/// State s has theorems with the names ns, and establishes th for them.
 pub open spec fn holds(s: St, ns: Seq<Name>, th: Theory) -> bool { select(s, ns, th.named) && th == theory(s, th.named) }
 
 // ---------------------------------------------------------------- fewer assumptions
@@ -233,6 +253,7 @@ pub open spec fn part_by<A>(s: Seq<A>, t: Seq<A>, f: Seq<int>) -> bool {
     &&& f.len() == s.len() && forall|i: int| 0 <= i < f.len() ==> 0 <= #[trigger] f[i] < t.len() && s[i] == t[f[i]]
     &&& forall|i: int, j: int| 0 <= i < j < f.len() ==> #[trigger] f[i] < #[trigger] f[j]
 }
+/// s is t with some entries left out.
 pub open spec fn part<A>(s: Seq<A>, t: Seq<A>) -> bool { exists|f: Seq<int>| part_by(s, t, f) }
 /// The same named theorems, from axioms and definitions that b has too.
 pub open spec fn within(a: Theory, b: Theory) -> bool { a.named == b.named && part(a.axioms, b.axioms) && part(a.defs, b.defs) && part(a.tydefs, b.tydefs) }

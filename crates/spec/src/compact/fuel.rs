@@ -1,4 +1,6 @@
-//! Increasing fuel preserves a completed HOLTrace-c evaluation.
+//! Independence of fuel. The evaluation functions take a bound on the recursion
+//! depth, because Verus needs definitions that terminate. A larger bound gives the
+//! same result, so the bytes of a file determine what it proves.
 use super::{cursor, eval::*, file, goals::Goal, lemma, machine::*, terms, wire::*};
 use crate::trace::syntax::*;
 use vstd::prelude::*;

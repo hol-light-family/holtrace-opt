@@ -1,4 +1,6 @@
-//! Constructing decoded proof lines for a derivation in HOL.
+//! Trace lines for a derivation in HOL, by induction on the ten rules. The main
+//! result is `derive`. A HOL rule can need several lines, because the
+//! kernel's rules fix bound names and the order of hypotheses.
 use crate::trace::*;
 use crate::hol::Theory;
 use crate::trace::state::*;

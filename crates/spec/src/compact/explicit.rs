@@ -1,4 +1,5 @@
-//! Fully explicit terms and one-rule proof expressions in the compact surface language.
+//! Records written as HOLTrace-c commands in the plainest form: one rule for each
+//! line and all references absolute.
 use super::{Record, Proof};
 use crate::trace::state::St;
 use super::wire::{Command, File, Symbol, Symbols};

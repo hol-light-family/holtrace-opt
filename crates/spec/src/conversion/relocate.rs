@@ -1,4 +1,4 @@
-//! Relocating syntax references when a translation inserts type or term records.
+//! New numbers for references, when a conversion inserts type or term lines.
 use crate::trace::*;
 use crate::trace::state::*;
 use crate::trace::syntax::*;

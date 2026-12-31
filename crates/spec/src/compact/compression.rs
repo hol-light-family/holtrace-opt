@@ -1,12 +1,17 @@
-//! Ordered holes in the expression that a new pair macro replaces.
+//! Proof that macros preserve expressions. The writer replaces a frequent pair of
+//! symbols, or macro calls, by a new macro, and repeats this. Expanding the macros
+//! gives the original symbols.
 use super::wire::{Symbol, Symbols};
 use vstd::prelude::*;
 
 verus! {
 
+/// A symbol, or a place for an argument
 pub enum Token { Emit(Symbol), Operand }
+/// The body of a macro
 pub type Pattern = Seq<Token>;
 
+/// The number of arguments
 pub open spec fn arity(p: Pattern) -> nat
     decreases p.len()
 {
@@ -25,6 +30,7 @@ pub open spec fn expand(p: Pattern, args: Seq<Symbols>) -> Symbols
     }
 }
 
+/// The body for a macro `outer` whose argument `index` is a call of `inner`
 pub open spec fn factor(outer: Pattern, index: nat, inner: Pattern) -> Pattern
     decreases outer.len()
 {
@@ -45,6 +51,7 @@ pub open spec fn explicit(p: Pattern) -> Pattern
     if p.len()>0 && p.last() is Operand { explicit(p.drop_last()) } else { p }
 }
 
+/// The arguments, one after the other
 pub open spec fn flatten(args:Seq<Symbols>) -> Symbols
     decreases args.len()
 {

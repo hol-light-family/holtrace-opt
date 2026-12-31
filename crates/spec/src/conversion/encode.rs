@@ -1,4 +1,6 @@
-//! Representing ordinary trace records with the commands of the full compact evaluator.
+//! From HOLTrace 1 to HOLTrace-c: evaluation of the plainest HOLTrace-c file for a
+//! trace gives the same declarations and named theorems. The main result is
+//! `v1_has_full_compact_proof`.
 use crate::compact::{self, Record, Proof};
 use crate::compact::{cursor, derived, eval, file as full, goals, machine, terms, wire};
 use crate::compact::machine::*;

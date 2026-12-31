@@ -1,11 +1,13 @@
-//! Lookup among the registered theorem patterns.
+//! The choice of a lemma from the rule table for a goal.
 use super::*;
 use vstd::prelude::*;
 
 verus! {
 
+/// A node of a pattern, read from left to right
 pub enum Token { Var, Const(Name,Ty), Bound(nat), App, Lam }
 
+/// The nodes of a pattern. Variables all look the same.
 pub open spec fn path(p: Term) -> Seq<Token>
     decreases p
 {
@@ -24,6 +26,7 @@ pub open spec fn register(es: Seq<Entry>, e: Entry) -> Seq<Entry> {
     es.filter(|p:Entry| p.side != e.side || path(nameless(p.pattern)) != path(nameless(e.pattern))).push(e)
 }
 
+/// The term t is an instance of the pattern p, with these values for its variables.
 pub open spec fn fits(p: Tm, t: Tm, bound: Set<Tm>, vals: Map<Tm,Tm>) -> Option<Map<Tm,Tm>>
     decreases p
 {
@@ -50,6 +53,7 @@ pub open spec fn more_specific(p: Seq<Token>, q: Seq<Token>) -> bool
     else { q[0] is Var && !(p[0] is Var) }
 }
 
+/// The most specific pattern that fits t
 pub open spec fn select(es: Seq<Entry>, side: Side, t: Tm) -> Option<Entry>
     decreases es.len()
 {

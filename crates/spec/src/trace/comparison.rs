@@ -1,5 +1,6 @@
-//! Directional comparison of the axioms, named sequents and definitions in
-//! two replayed ordinary traces.
+//! Comparison of two HOLTrace 1 files, as `holtrace-opt compare` does it.
+//! `compares` requires the same named theorems, no new axioms, and the same
+//! definitions for everything that the output refers to.
 use super::{axioms::*,reach::*,sound::*,state::*,syntax::*,*};
 use super::Theory;
 use vstd::prelude::*;
@@ -124,16 +125,20 @@ pub proof fn agreement_supports(input:St,output:St,names:Seq<Name>,ds:Seq<Decl>)
     }
 }
 
+/// The names to compare: the requested ones, or else all names of the input
 pub open spec fn names_for(input:St,asked:Seq<Name>)->Seq<Name> {
     if asked.len()==0 {input.names.map_values(|n:(Name,Thm)|n.0)} else {asked}
 }
 
+/// The comparison on replayed traces. Without requested names, the output has
+/// exactly the names of the input.
 pub open spec fn accepts(input:St,output:St,asked:Seq<Name>)->bool {
     let ns=names_for(input,asked);
     &&& ns.len()>0 && agrees(input,output,ns)
     &&& asked.len()==0 ==> ns.to_set()==names_for(output,seq![]).to_set()
 }
 
+/// The comparison on the bytes of two files
 pub open spec fn compares(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>)->bool {
     exists|s:St,t:St| #[trigger] ordinary(input,s) && #[trigger] ordinary(output,t) && #[trigger] accepts(s,t,asked)
 }

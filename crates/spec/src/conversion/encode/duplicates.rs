@@ -1,3 +1,5 @@
+//! Repeated variables in a substitution. The first pair counts in both formats, and
+//! HOLTrace-c drops the others before it substitutes.
 use crate::compact::derived;
 use crate::trace::syntax::*;
 use crate::trace::refine::*;

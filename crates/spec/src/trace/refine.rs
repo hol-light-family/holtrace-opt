@@ -1,4 +1,6 @@
-//! Interpretation of named syntax in HOL and soundness lemmas for the ten Rust inference rules.
+//! Proof that each primitive rule on named terms is a rule of HOL. The translation
+//! `nameless` turns the kernel's operations, which rename bound variables, into
+//! those of `hol.rs`.
 use crate::trace::syntax_facts::*;
 use crate::hol::*;
 use crate::hol::Theory;

@@ -1,4 +1,6 @@
-//! Observable results of a lossless conversion between HOLTrace 1 and HOLTrace-c.
+//! The relation that the programs `compact` and `expand` are proved to meet.
+//! `converts` requires both files to be valid, with the same declarations and
+//! named theorems.
 use crate::{compact, hol::*, trace::{self, claims::*, sound::*, state::*}, v1};
 use vstd::prelude::*;
 

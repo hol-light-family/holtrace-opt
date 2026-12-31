@@ -1,4 +1,4 @@
-//! Definitions reachable from the axioms and selected theorems of a trace.
+//! Lemmas on the definitions that the axioms and the selected theorems need.
 use crate::trace::syntax::*;
 use crate::trace::state::*;
 use crate::trace::*;

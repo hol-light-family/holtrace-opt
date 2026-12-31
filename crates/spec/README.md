@@ -6,6 +6,7 @@ This crate specifies higher-order logic (HOL) and the HOLTrace file formats
 and their semantics in the specification language of Verus. It relates the
 sequents established by trace replay to derivability in HOL. Executable
 implementations can be verified against these abstract definitions.
+[Guide to the source files](src/README.md)
 
 ## Sequents and inference in HOL Light
 

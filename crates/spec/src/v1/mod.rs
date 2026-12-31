@@ -1,5 +1,11 @@
-//! HOLTrace 1 decoding. Positions and table indices are mathematical integers.
-//! The theorem references of a claimed file index its claim lines.
+//! The bytes of HOLTrace 1 files, with and without claims.
+//!
+//! `instruction` decodes one line and `decode` a file. The result is a sequence
+//! of `Line`s, whose meaning `trace/mod.rs` defines. `accepts_bytes` combines
+//! both: the file decodes, replays, and names the requested theorems.
+//!
+//! Positions and table indices are mathematical integers, so the specification has
+//! no size limits. In a file with claims, theorem references count the claims.
 use crate::trace::*;
 use crate::trace::state::St;
 use vstd::prelude::*;
@@ -13,6 +19,7 @@ pub mod write;
 
 verus! {
 
+/// The numbers of objects so far, which relative references need
 pub struct State {
     pub types: nat, pub terms: nat, pub inferences: nat, pub definitions: nat,
     /// None selects inference numbering. Some maps claim numbers to inferences.
@@ -24,11 +31,13 @@ pub open spec fn initial(claimed: bool) -> State {
             claims: if claimed { Some(Seq::empty()) } else { None } }
 }
 
+/// The distance that one of the characters `!@#$%^&*()` stands for
 pub open spec fn relative(c: u8) -> nat {
     match c { 33 => 1, 64 => 2, 35 => 3, 36 => 4, 37 => 5,
               94 => 6, 38 => 7, 42 => 8, 40 => 9, 41 => 10, _ => 0 }
 }
 
+/// A base-32 number and the blank after it, if there is one
 pub open spec fn digits(b: Seq<u8>, i: int, value: nat) -> Field
     decreases b.len() - i
 {
@@ -42,6 +51,8 @@ pub open spec fn digits(b: Seq<u8>, i: int, value: nat) -> Field
 pub open spec fn number(b: Seq<u8>, i: int) -> Field {
     if 0 <= i < b.len() && (digit(b[i]) >= 0 || b[i] == 32) { digits(b, i, 0) } else { invalid() }
 }
+/// A reference into a table with `count` entries: a character for 1 to 10 back,
+/// `-n` for n back, or an absolute number
 pub open spec fn reference(b: Seq<u8>, i: int, count: nat) -> Field {
     let k = if 0 <= i < b.len() { relative(b[i]) } else { 0 };
     if !(0 <= i < b.len()) { invalid() }
@@ -56,6 +67,7 @@ pub open spec fn reference(b: Seq<u8>, i: int, count: nat) -> Field {
         if f.value < count { f } else { invalid() }
     }
 }
+/// A theorem reference, as the number of its inference
 pub open spec fn theorem(b: Seq<u8>, i: int, s: State) -> Field {
     match s.claims {
         None => reference(b, i, s.inferences),
@@ -82,6 +94,7 @@ pub open spec fn claim_args(b: Seq<u8>, i: int, count: nat, acc: Seq<nat>) -> Op
         if i < f.end <= b.len() { claim_args(b, f.end, count, acc.push(f.value)) } else { None }
     }
 }
+/// Reads pairs of references to the end of the line.
 pub open spec fn pairs(b: Seq<u8>, i: int, count: nat, acc: Seq<(nat, nat)>) -> Option<Seq<(nat, nat)>>
     decreases b.len() - i
 {
@@ -175,6 +188,7 @@ pub open spec fn instruction(s: State, b: Seq<u8>) -> Option<Line> {
     } }
 }
 
+/// The numbers of objects after a line
 pub open spec fn after(s: State, l: Line) -> State {
     match l {
         Line::TyVar(..) | Line::TyApp(..) => State { types: s.types + 1, ..s },
@@ -207,11 +221,13 @@ pub proof fn headers_differ()
     }
 }
 
+/// Whether the first line announces claims, or None for any other first line
 pub open spec fn header(line: Seq<u8>) -> Option<bool> {
     if line == header_bytes(true) { Some(true) }
     else if line == header_bytes(false) { Some(false) }
     else { None }
 }
+/// Some(None) for the lines `;` and `,`, which have no effect
 pub open spec fn decode_line(s: State, line: Seq<u8>) -> Option<Option<Line>> {
     if !framed(line) || line.len() < 2 { None }
     else if line[0] == 59 || line[0] == 44 { Some(None) }
@@ -236,6 +252,7 @@ pub open spec fn decode(records: Seq<Seq<u8>>) -> Option<(State, Trace)>
         }
     }
 }
+/// The tables after replay, or None for an invalid file
 pub open spec fn validate(records: Seq<Seq<u8>>) -> Option<St> {
     match decode(records) { Some((_, t)) => replay(t), None => None }
 }
@@ -262,6 +279,7 @@ pub open spec fn names_in(t: Trace) -> Seq<Seq<u8>>
     }}
 }
 
+/// The file decodes, and these are its theorem names.
 pub open spec fn lists_names(data:Seq<u8>,names:Seq<Seq<u8>>)->bool {
     exists|t:Trace| #[trigger] decodes_bytes(data,t) && names==names_in(t)
 }

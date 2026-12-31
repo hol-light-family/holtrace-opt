@@ -1,12 +1,16 @@
+//! Terms in the report of `validate`, in HOL Light's notation. `form` chooses
+//! the notation for a term, and `render` writes it.
 use crate::trace::{state::*,syntax::*};
 use crate::presentation::*;
 use vstd::prelude::*;
 verus! {
 
+/// The name of a constant that needs no type annotation with `args` arguments
 pub open spec fn head(s:St,t:Tm,args:nat)->Option<Name>{
     match t {Tm::Const(n,_) if s.consts.dom().contains(n) && exposed(s.consts[n],args)=>Some(n),_=>None}
 }
 
+/// The value of a numeral's binary digits, of which at most `remaining` are read
 pub open spec fn bits(s:St,t:Tm,remaining:nat)->Option<nat>
     decreases t
 {
@@ -21,6 +25,7 @@ pub open spec fn bits(s:St,t:Tm,remaining:nat)->Option<nat>
     }
 }
 
+/// The value of `NUMERAL n`, for at most 128 binary digits
 pub open spec fn numeral(s:St,t:Tm)->Option<nat> {
     match t {
         Tm::Comb(f,x) if head(s,*f,1)==Some(b"NUMERAL"@)=>bits(s,*x,128),
@@ -28,6 +33,7 @@ pub open spec fn numeral(s:St,t:Tm)->Option<nat> {
     }
 }
 
+/// n in decimal
 pub open spec fn decimal(n:nat)->Seq<char>
     decreases n
 {
@@ -35,19 +41,23 @@ pub open spec fn decimal(n:nat)->Seq<char>
     else {decimal(n/10).push(((48+n%10) as u8) as char)}
 }
 
+/// The notation for a term
 pub enum Form {
     Variable(Name,Ty), Constant(Name,Ty), Number(nat),
     Binder(char,Name,Ty,Tm), Infix(Name,u8,bool,Tm,Tm), Neg(Tm), Apply(Tm,Tm),
 }
 
+/// Constants that are written as binders
 pub open spec fn quantifier(n:Name)->Option<char>{
     if n==b"!"@ {Some('!')} else if n==b"?"@ {Some('?')} else if n==b"@"@ {Some('@')} else {None}
 }
 
+/// Operators that stand in brackets if they have no arguments
 pub open spec fn bare_operator(n:Name)->bool {
     infix(n) is Some || quantifier(n) is Some || n==b"~"@
 }
 
+/// Chooses the notation from the outermost constant and its arguments
 pub open spec fn form(s:St,t:Tm)->Form {
     match t {
         Tm::Var(n,y)=>Form::Variable(n,y),
@@ -71,16 +81,21 @@ pub open spec fn form(s:St,t:Tm)->Form {
     }
 }
 
+/// A name in a term, in quotes if it has blanks, brackets or quotes
 pub open spec fn ascii_term_name(n:Name)->Seq<char>{
     if n.contains(b' ') || n.contains(b'(') || n.contains(b')') || n.contains(b'"') {
         seq!['"']+crate::presentation::text::quote_body(n)+seq!['"']
     } else {n.map_values(|b:u8|b as char)}
 }
 
+/// Appends the bracket c if needed
 pub open spec fn paren(s:Seq<char>,needed:bool,c:char)->Seq<char> {
     if needed {s.push(c)} else {s}
 }
 
+/// Appends the text of t to `out`. `outer` is the binding strength of the context,
+/// `args` the number of arguments that follow t, and `bound` the enclosing
+/// binders. Only free variables get a type.
 pub open spec fn render(s:St,t:Tm,outer:u8,args:nat,bound:Seq<Tm>,out:Seq<char>,
     term_name:text::NameText,type_name:text::NameText)->Seq<char>
     decreases size(t) via render_decreases
@@ -125,6 +140,7 @@ proof fn render_decreases(s:St,t:Tm,outer:u8,args:nat,bound:Seq<Tm>,out:Seq<char
     match t {Tm::Comb(f,x)=>{match (*f,*x) {_=>{}}},_=>{}}
 }
 
+/// The text of a whole term, with a remark if it passed the limit
 pub open spec fn statement(s:St,t:Tm,term_name:text::NameText,type_name:text::NameText)->Seq<char> {
     let bytes=render(s,t,0,0,seq![],seq![],term_name,type_name);
     if text::full(bytes) {bytes+" ... (too long)"@} else {bytes}

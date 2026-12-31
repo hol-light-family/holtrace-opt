@@ -1,14 +1,17 @@
-//! HOLTrace-c byte grammar. Expression lines contain a stream of symbols:
-//! the goal and macro environment determine where each expression ends.
+//! The bytes of HOLTrace-c files. `parses` relates a file to its `Command`s.
+//! For a line with an expression, this gives only the sequence of symbols. Goals and
+//! macros determine where each argument ends, so `eval.rs` groups them.
 use crate::spelling::read::{self, Field};
 use vstd::prelude::*;
 use vstd::string::*;
 
 verus! {
 
+/// A symbol of an expression, with its number if it has one
 pub struct Symbol { pub op: u8, pub number: nat }
 pub type Symbols = Seq<Symbol>;
 
+/// A line. The numbers are references, and expressions are not yet grouped.
 pub enum Command {
     TyVar(Seq<u8>), TyApp(Seq<u8>, Seq<nat>),
     Const(Seq<u8>, nat), Var(Seq<u8>, nat),
@@ -17,13 +20,16 @@ pub enum Command {
     Term(Symbols), Proof(Symbols), Macro(Symbols), Digits(Symbols), Mp(nat),
 }
 
+/// A file: the number in its first line, and the other lines
 pub struct File { pub recent: nat, pub commands: Seq<Command> }
 
+/// Symbols that are followed by a number
 pub open spec fn numbered(op: u8) -> bool {
     matches!(op, b'#' | b'-' | b's' | b'o' | b't' | b'a' | b'i' | b'j' | b'k' | b'l'
         | b'{' | b'}' | b'[' | b']' | b'%' | b'~' | b'$' | b'X' | b'Y' | b'&' | b'!')
 }
 
+/// Symbols without a number
 pub open spec fn unnumbered(op: u8) -> bool {
     matches!(op, b'.' | b'*' | b'_' | b'r' | b'u' | b'b' | b'e' | b'f' | b'v' | b'w'
         | b'p' | b'q' | b'z' | b'y' | b'h' | b'g' | b'x' | b'm' | b'n'

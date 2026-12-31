@@ -1,4 +1,5 @@
-//! Comparing an ordinary proof with an expansion of its compact conversion.
+//! Proof that a file and its conversion to HOLTrace-c and back pass the comparison of
+//! `trace/comparison.rs`, in both directions.
 use super::lossless::*;
 use super::file::*;
 use crate::{compact, trace::{self,comparison::*, state::*, syntax::*}, v1};

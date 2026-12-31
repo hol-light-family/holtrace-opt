@@ -1,4 +1,5 @@
-//! The reachable declarations shared by two traces justify their named theorems in HOL.
+//! Proof that comparison is meaningful in HOL: if two traces agree on the needed
+//! definitions, their named theorems have the same meaning.
 use crate::trace::claims::*;
 use crate::hol::*;
 use crate::hol::Theory;

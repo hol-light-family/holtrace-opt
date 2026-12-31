@@ -1,4 +1,6 @@
-//! Finite substitutions for HOL terms and sequents.
+//! Substitutions with finitely many entries. HOL's rules INST and INST_TYPE take a
+//! function on all variables, and a trace line has a list. The proofs give a list
+//! with the same effect on a given sequent.
 use crate::trace::*;
 use crate::hol::*;
 use crate::hol::Theory;

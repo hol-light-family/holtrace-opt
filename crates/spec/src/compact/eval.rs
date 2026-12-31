@@ -1,4 +1,6 @@
-//! Goal-directed evaluation of primitive and derived proof expressions.
+//! Evaluation of proof expressions. `ordinary` has a case for each symbol. It
+//! passes a goal to each argument and combines the results by a rule. Symbols that
+//! use a theorem as a rule are in `lemma.rs`.
 use super::derived;
 use super::goals::*;
 use super::machine::*;

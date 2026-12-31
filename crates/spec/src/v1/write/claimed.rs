@@ -1,4 +1,5 @@
-//! Insert a checked statement for each inference of a decoded ordinary proof.
+//! Writing HOLTrace 1 with claims. Each inference gets a claim, with lines for the
+//! terms that it needs. The main result is `claimed_file`.
 use super::*;
 use crate::conversion::relocate::*;
 use crate::trace::syntax::*;

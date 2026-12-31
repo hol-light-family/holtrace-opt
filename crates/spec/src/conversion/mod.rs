@@ -1,4 +1,7 @@
-//! Correspondence of ordinary replay with the fully explicit compact records.
+//! Conversion between HOLTrace 1 lines and HOLTrace-c records, before any bytes.
+//!
+//! `v1_has_compact_proof` and `compact_has_v1_proof` give the two directions.
+//! `compact_sound` shows that records prove only theorems of HOL.
 use crate::{compact, trace, v1};
 use crate::compact::*;
 use crate::trace::{Line, Trace};

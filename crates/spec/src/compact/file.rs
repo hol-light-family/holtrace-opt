@@ -1,4 +1,6 @@
-//! Declarations, references, and expression framing for a decoded compact file.
+//! Evaluation of a HOLTrace-c file, line by line. This is the starting point of its
+//! semantics: `validates` relates the bytes to the final replay tables, and
+//! `accepts_bytes` also asks for theorem names.
 use super::Record;
 use super::lemma;
 use super::cursor::*;

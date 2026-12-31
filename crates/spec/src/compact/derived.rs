@@ -1,4 +1,5 @@
-//! Each derived compact inference emits its primitive HOL inference sequence.
+//! Derived rules, such as `SYM`, modus ponens and cuts, as sequences of primitive
+//! records.
 use super::machine::*;
 use super::Proof;
 use crate::trace::syntax::*;

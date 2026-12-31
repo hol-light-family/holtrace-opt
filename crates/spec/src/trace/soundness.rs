@@ -1,4 +1,5 @@
-//! Soundness of abstract replay, including traces too large to execute.
+//! Soundness for decoded traces: every theorem that replay accepts is derivable
+//! from the declarations of the trace. The main result is `run_good`.
 use crate::trace::*;
 use crate::hol::*;
 use crate::trace::state::*;

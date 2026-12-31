@@ -1,4 +1,6 @@
-//! Replay after spelling the auxiliary variables of a HOL derivation.
+//! The same construction with printable variable names. A derivation can use any
+//! names for its auxiliary variables, and a file only printable ones, so they are
+//! renamed first.
 use super::*;
 use crate::trace::substitutions::*;
 

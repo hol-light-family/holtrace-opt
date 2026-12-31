@@ -1,4 +1,6 @@
-//! The ordinary replay of the primitive inferences emitted by compact evaluation.
+//! From HOLTrace-c to HOLTrace 1. `expand_file` gives the lines for a file, and
+//! `compact_file_has_v1_proof` shows that they prove the same named theorems, and
+//! that these are theorems of HOL.
 use crate::compact::file::*;
 use crate::compact::machine::*;
 use crate::compact::wire::*;

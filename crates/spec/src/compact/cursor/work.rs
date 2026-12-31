@@ -1,5 +1,6 @@
-//! The number of symbols left when every defined macro is expanded.
-//! Count the call itself as well as its body so an empty macro makes progress.
+//! The number of symbols left when all macros are expanded. It decreases with each
+//! symbol that is read, which shows that reading ends. A call counts as well, so
+//! that an empty macro makes progress.
 use super::*;
 use vstd::prelude::*;
 

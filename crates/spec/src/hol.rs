@@ -5,10 +5,28 @@
 //! section 2, with the ten rules in the same order. The paper does not spell out
 //! the definition of types; it follows HOL Light's fusion.ml.
 //!
+//! # Terms
+//!
 //! A bound variable is a number, not a name, so terms that differ only in the
 //! names of bound variables are equal, and substitution cannot capture.
-//! Hypotheses are a set. `#[trigger]`, `#![auto]`, `#[verifier::opaque]` and
-//! `decreases` are for the verifier; they do not change what is defined.
+//! `Term` also contains ill-typed terms. `has_type` selects the others.
+//!
+//! # Theorems
+//!
+//! A `Theory` has type operators, constants and axioms. `closed_under_rules`
+//! lists the axioms and the ten rules as conditions on a relation between
+//! hypotheses and conclusions. `proves` is the least such relation. Hypotheses
+//! are a set.
+//!
+//! # Axioms and definitions
+//!
+//! `allowed` says when a `Decl` can extend a theory, and `extend` gives the
+//! result. `theory_of` starts from `base` and applies a sequence of them.
+//!
+//! # Annotations
+//!
+//! `#[trigger]`, `#![auto]`, `#[verifier::opaque]` and `decreases` are for the
+//! verifier; they do not change what is defined.
 use vstd::prelude::*;
 verus! {
 
@@ -27,14 +45,18 @@ pub open spec fn cmp_name(a: Name, b: Name) -> int
     else { cmp_name(a.skip(1), b.skip(1)) }
 }
 
+/// A type variable, or a type operator applied to types
 pub enum Ty { Var(Name), App(Name, Seq<Ty>) }
 
 /// Bound(k) belongs to the k-th binder around it, counted from 0 at the
 /// innermost one: \x. \y. x is Lam(_, Lam(_, Bound(1))).
 pub enum Term { Free(Name, Ty), Bound(nat), Const(Name, Ty), App(Box<Term>, Box<Term>), Lam(Ty, Box<Term>) }
 
+/// The type bool
 pub open spec fn bool_ty() -> Ty { Ty::App(name("bool"), seq![]) }
+/// The type a -> b
 pub open spec fn fun_ty(a: Ty, b: Ty) -> Ty { Ty::App(name("fun"), seq![a, b]) }
+/// The application f x
 pub open spec fn app(f: Term, x: Term) -> Term { Term::App(Box::new(f), Box::new(x)) }
 /// l = r, for l and r of type a
 pub open spec fn eq(a: Ty, l: Term, r: Term) -> Term {
@@ -55,6 +77,7 @@ pub open spec fn bind(t: Term, k: nat, n: Name, a: Ty) -> Term
 }
 /// n:a is not free in t: there is nothing to bind.
 pub open spec fn not_free(n: Name, a: Ty, t: Term) -> bool { bind(t, 0, n, a) == t }
+/// t has no free variables.
 pub open spec fn closed(t: Term) -> bool { forall|n: Name, a: Ty| #[trigger] not_free(n, a, t) }
 
 // ------------------------------------------------------------------ substitution
@@ -91,6 +114,7 @@ pub open spec fn subst_tys(s: spec_fn(Name) -> Ty, t: Term) -> Term
         Term::Lam(a, u) => Term::Lam(subst_ty(s, a), Box::new(subst_tys(s, *u))),
     }
 }
+/// The type variable a occurs in t.
 pub open spec fn ty_has_var(a: Name, t: Ty) -> bool
     decreases t
 {
@@ -118,6 +142,7 @@ pub open spec fn tyvars_in(t: Term, a: Ty) -> bool {
     forall|v: Name| #[trigger] has_tyvar(v, t) ==> ty_has_var(v, a)
 }
 
+/// In increasing order, each name once
 pub open spec fn sorted_names(vars: Seq<Name>) -> bool {
     forall|i: int, j: int| 0 <= i < j < vars.len() ==> cmp_name(#[trigger] vars[i], #[trigger] vars[j]) < 0
 }
@@ -163,6 +188,7 @@ pub open spec fn typing(T: Theory, env: Seq<Ty>, t: Term) -> Option<Ty>
         },
     }
 }
+/// t is well formed, has no loose bound variable, and has type a.
 pub open spec fn has_type(T: Theory, t: Term, a: Ty) -> bool { typing(T, seq![], t) == Some(a) }
 
 // ------------------------------------------------------------------ provability
@@ -213,13 +239,16 @@ pub open spec fn proves(T: Theory, h: Set<Term>, p: Term) -> bool {
 }
 
 // ------------------------------------------------------------------ axioms and definitions
+/// A step that extends a theory
 pub enum Decl {
+    /// a new axiom
     Axiom(Term),
     /// a new constant n of type a, with n = t
     Const(Name, Ty, Term),
     /// a new type n(vars), in bijection with { x:a | p x } through the new constants abs and rep
     Type { n: Name, vars: Seq<Name>, abs: Name, rep: Name, a: Ty, p: Term },
 }
+/// The type operator n applied to its parameters
 pub open spec fn new_type(n: Name, vars: Seq<Name>) -> Ty { Ty::App(n, vars.map_values(|v: Name| Ty::Var(v))) }
 
 /// Can T be extended by d?

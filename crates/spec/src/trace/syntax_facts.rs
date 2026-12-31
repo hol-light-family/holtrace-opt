@@ -1,4 +1,5 @@
-//! Facts about the specification that the executable code relies on.
+//! Facts about `syntax.rs` alone, for example that a substitution for variables
+//! that do not occur changes nothing.
 use crate::trace::syntax::*;
 use vstd::prelude::*;
 verus! {

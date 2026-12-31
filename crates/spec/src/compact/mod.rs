@@ -1,7 +1,12 @@
-//! Fully explicit, decoded HOLTrace-c records. Each proof expression has one
-//! primitive rule at its root and refers to terms, types and premises by absolute
-//! number. The beta case here covers the primitive redex (λv. t) v.
-//! The full format also evaluates nested expressions, goals, recall and macros.
+//! HOLTrace-c after evaluation: a sequence of primitive records.
+//!
+//! A `Record` declares one object or applies one primitive rule, and refers to
+//! others by absolute number. `replay` gives its meaning through the steps of
+//! `trace/mod.rs`. Applications and abstractions have no type here.
+//!
+//! A file contains nested expressions instead. `wire.rs` defines its bytes, and
+//! `file.rs` evaluates it to such records. `encode` gives the records for a
+//! HOLTrace 1 trace.
 use crate::trace::{self, Line, Trace};
 use crate::trace::state::*;
 use crate::trace::syntax::*;

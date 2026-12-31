@@ -1,4 +1,7 @@
-//! Ordinary file validation and soundness of accepted record prefixes.
+//! Soundness for HOLTrace 1 files: every named theorem of an accepted file is
+//! derivable from the declarations in the file. The main result is
+//! `v1_bytes_sound`. The other lemmas show that the bytes determine the lines, so
+//! that a checker can read a file step by step.
 use crate::trace::soundness::*;
 use crate::trace::*;
 use crate::hol::*;

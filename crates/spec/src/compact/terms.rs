@@ -1,4 +1,4 @@
-//! Types, terms, and hypothesis numbers in compact expressions.
+//! Evaluation of term and type expressions, and the numbers of hypotheses.
 use super::machine::*;
 use super::wire::*;
 use crate::trace::syntax::*;

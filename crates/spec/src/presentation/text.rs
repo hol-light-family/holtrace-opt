@@ -1,18 +1,24 @@
+//! Names and types in the report of `validate`, and the limit on its length.
 use crate::hol::{Name,Ty};
 use crate::trace::syntax::*;
 use vstd::prelude::*;
 
 verus! {
 
+/// The limit for the text of one term, in bytes
 pub const LONGEST:usize=1<<20;
+/// The text for a name
 pub type NameText=spec_fn(Name)->Seq<char>;
 
+/// The text has passed the limit, so nothing is added to it.
 pub open spec fn full(s:Seq<char>)->bool {vstd::utf8::encode_utf8(s).len()>LONGEST}
 
+/// Characters that need no quotes in the name of a type
 pub open spec fn standard(c:u8)->bool {
     b'a'<=c<=b'z' || b'A'<=c<=b'Z' || b'0'<=c<=b'9' || c==b'_' || c==b'?' || c==b'\''
 }
 
+/// A name between quotes, with a backslash before `\` and `"`
 pub open spec fn quote_body(n:Name)->Seq<char>
     decreases n.len()
 {
@@ -23,12 +29,16 @@ pub open spec fn quote_body(n:Name)->Seq<char>
     }
 }
 
+/// The name of a type, in quotes if it has unusual characters
 pub open spec fn ascii_type_name(n:Name)->Seq<char> {
     if (n.len()==0 || n[0]!=b'\'') && forall|i:int|0<=i<n.len() ==> standard(#[trigger] n[i]) {
         n.map_values(|b:u8|b as char)
     } else { seq!['"']+quote_body(n)+seq!['"'] }
 }
 
+/// Appends the text of a type to `s`. A type variable gets a prime if a type
+/// operator in `declared` has the same name. `outer` is nonzero if a function type
+/// needs brackets.
 pub open spec fn ty(t:Ty,outer:u8,s:Seq<char>,declared:Set<Name>,label:NameText)->Seq<char>
     decreases t, 0nat
 {
@@ -46,6 +56,7 @@ pub open spec fn ty(t:Ty,outer:u8,s:Seq<char>,declared:Set<Name>,label:NameText)
     }
 }
 
+/// Appends `(` and the types `xs`, separated by commas
 pub open spec fn arguments(xs:Seq<Ty>,s:Seq<char>,declared:Set<Name>,label:NameText)->Seq<char>
     decreases xs, 1nat
 {

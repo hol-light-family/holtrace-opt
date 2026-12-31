@@ -1,4 +1,6 @@
-//! Theorem-as-rule instructions, explicit instantiations, and premise order.
+//! Theorems as rules: matching a lemma with a goal, the order of its premises, and
+//! the steps that instantiate it and remove the premises. `find` uses the rule
+//! table instead of a given lemma.
 use super::derived;
 use super::eval::{Run, RunFrom};
 use super::goals::*;

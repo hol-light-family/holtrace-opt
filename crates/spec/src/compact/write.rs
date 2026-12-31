@@ -1,4 +1,5 @@
-//! Canonical byte spellings of compact commands.
+//! The bytes of HOLTrace-c commands. `conversion/wire.rs` proves that reading them
+//! gives the same commands.
 use super::wire::*;
 use crate::spelling;
 use vstd::prelude::*;
@@ -6,6 +7,7 @@ use vstd::string::*;
 
 verus! {
 
+/// The bytes of an expression
 pub open spec fn tokens(xs: Symbols) -> Seq<u8>
     decreases xs.len()
 {
@@ -24,6 +26,7 @@ pub open spec fn writable_tokens(xs: Symbols) -> bool {
     })
 }
 
+/// The numbers and names of a command fit the format.
 pub open spec fn writable(c: Command) -> bool {
     let name = |n: Seq<u8>| n.len()>0 && spelling::printable_name(n);
     match c {
@@ -39,6 +42,7 @@ pub open spec fn writable(c: Command) -> bool {
     }
 }
 
+/// A line without its LF
 pub open spec fn body(c: Command) -> Seq<u8> {
     match c {
         Command::TyVar(n) => seq![b'a'] + n,
@@ -58,6 +62,7 @@ pub open spec fn body(c: Command) -> Seq<u8> {
     }
 }
 
+/// The lines of a file, with their LFs
 pub open spec fn lines(f: File) -> Seq<Seq<u8>> {
     let header = HEADER.spec_bytes() + spelling::base32(f.recent);
     seq![header.push(b'\n')] + f.commands.map_values(|c: Command| body(c).push(b'\n'))

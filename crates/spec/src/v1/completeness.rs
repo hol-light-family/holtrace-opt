@@ -1,4 +1,6 @@
-//! Provability from fixed declarations and acceptance of an ordinary trace file.
+//! Equivalence of HOL derivability and acceptance of a HOLTrace 1 file. The main
+//! result, `v1_complete`, states both directions for files with and without
+//! claims.
 use crate::trace::claims::*;
 use crate::v1;
 use crate::trace;

@@ -1,4 +1,5 @@
-//! Printable syntax and a change of free-variable names for ordinary trace files.
+//! Names that a HOLTrace 1 file can contain, and a renaming of all other variables to
+//! such names. The proofs show that the renaming preserves derivations.
 use crate::hol::*;
 use crate::trace::syntax::*;
 use crate::trace::hol_facts::*;

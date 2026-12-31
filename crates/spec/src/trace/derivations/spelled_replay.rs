@@ -1,4 +1,5 @@
-//! Ordinary claim records name the exact terms produced by replay, including their binders.
+//! Proof that replay keeps names printable, also where substitution renames a bound
+//! variable. The claims of a trace can therefore be written.
 use super::*;
 use crate::trace::reach::*;
 

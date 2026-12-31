@@ -1,8 +1,9 @@
-//! Byte fields and record framing shared by ordinary and compact files.
+//! Reading digits, delimited names and lines, for both formats.
 use vstd::prelude::*;
 
 verus! {
 
+/// The value of a base-32 digit, or -1 for any other byte
 pub open spec fn digit(c: u8) -> int {
     if 48 <= c <= 57 { c - 48 } else if 65 <= c <= 86 { c - 55 } else { -1 }
 }
@@ -27,6 +28,7 @@ pub open spec fn lf_record(line: Seq<u8>) -> bool {
         forall|i: int| 0 <= i < line.len() - 1 ==> #[trigger] line[i] != 10
 }
 
+/// A line of printable ASCII with its LF
 pub open spec fn framed(line: Seq<u8>) -> bool {
     line.len() > 0 && line.last() == 10 &&
         forall|i: int| 0 <= i < line.len() - 1 ==> 32 <= #[trigger] line[i] <= 126

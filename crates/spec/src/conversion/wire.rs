@@ -1,4 +1,5 @@
-//! The compact writer and reader agree for every encodable command.
+//! Proof that reading a written HOLTrace-c file gives the same commands. The writer
+//! is in `compact/write.rs` and the reader in `compact/wire.rs`.
 use crate::{compact, spelling, v1};
 use crate::compact::{wire as grammar, write};
 use crate::compact::wire::{Command, File, Symbol, Symbols};

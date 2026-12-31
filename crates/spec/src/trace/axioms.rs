@@ -1,4 +1,6 @@
-//! The definition conclusions that give one axiom its meaning.
+//! Comparison of the axioms of an output with those of its inputs. An axiom means
+//! the same in two traces if the definitions that it depends on are the same.
+//! `supplied` requires such an input for each axiom of the output.
 use super::{state::St, syntax::{Tm, Ty}, Sym};
 use vstd::prelude::*;
 
@@ -8,6 +10,7 @@ verus! {
 /// of a symbol follows the declaration that introduced it.
 pub enum Vertex { Term(Tm), Type(Ty), Symbol(Sym) }
 
+/// c is the conclusion of a definition that introduces x.
 pub open spec fn declares(s: St, x: Sym, c: Tm) -> bool {
     ||| exists|i:int| 0<=i<s.defs.len() && #[trigger] s.defs[i] == (x->Const_0,c) && x is Const
     ||| exists|i:int| 0<=i<s.tydefs.len() && {
@@ -17,6 +20,7 @@ pub open spec fn declares(s: St, x: Sym, c: Tm) -> bool {
     }
 }
 
+/// `from` refers directly to `to`.
 pub open spec fn edge(s: St, from: Vertex, to: Vertex) -> bool {
     match from {
         Vertex::Term(t) => match t {
@@ -61,10 +65,12 @@ pub open spec fn uses_definition(s: St, a: Tm, c: Tm) -> bool {
     exists|x:Sym| #[trigger] reachable(s,a,Vertex::Symbol(x)) && declares(s,x,c)
 }
 
+/// Axiom a depends on the same definitions in s and t.
 pub open spec fn same_ground(s: St, t: St, a: Tm) -> bool {
     forall|c:Tm| #[trigger] uses_definition(s,a,c) == #[trigger] uses_definition(t,a,c)
 }
 
+/// Some input has axiom a with the same meaning.
 pub open spec fn supplied_axiom(inputs:Seq<St>, output:St, a:Tm) -> bool {
     exists|j:int| 0<=j<inputs.len() && (#[trigger] inputs[j]).axioms.contains(a) && same_ground(output,inputs[j],a)
 }
@@ -80,6 +86,7 @@ pub open spec fn ordinary(data:Seq<u8>, s:St)->bool {
     crate::v1::replays_bytes(data,s)
 }
 
+/// `supplied`, for the bytes of HOLTrace 1 files
 pub open spec fn files(inputs:Seq<Seq<u8>>,out:Seq<u8>)->bool {
     exists|ss:Seq<St>,s:St| ss.len()==inputs.len() && #[trigger] ordinary(out,s) &&
         (forall|i:int| 0<=i<inputs.len() ==> ordinary(#[trigger] inputs[i],ss[i])) && #[trigger] supplied(ss,s)

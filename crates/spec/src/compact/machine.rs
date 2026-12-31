@@ -1,5 +1,6 @@
-//! Compact tables number only saved nodes. The primitive log also records
-//! the unnamed syntax and intermediate kernel inferences needed by an expression.
+//! The state of an evaluation: the numbered objects, recent theorems, macros, the
+//! remaining input, and the primitive records so far. An expression can add records
+//! for objects without a number.
 use crate::compact;
 use super::{Record, Proof};
 use super::cursor::*;
@@ -11,7 +12,9 @@ use vstd::prelude::*;
 
 verus! {
 
+/// The theorem of the line `M`, for modus ponens
 pub struct Mp { pub thm: nat, pub p: Tm, pub q: Tm, pub implies: Tm }
+/// A theorem in the rule table
 pub struct Entry { pub op: u8, pub count: nat, pub lemma: nat, pub side: Side, pub pattern: Tm }
 /// A computation can only construct a history by following its previous
 /// history. A failed primitive instruction contributes no record.
@@ -43,20 +46,26 @@ pub proof fn records_replay(h: History)
     }
 }
 
+/// `types`, `terms` and `thms` are the numbered objects. `thms`, `recent` and
+/// `history` refer to theorems by inference.
 pub struct State {
     pub history: History, pub types: Seq<Ty>, pub terms: Seq<Tm>, pub thms: Seq<nat>,
     pub recent: Seq<nat>, pub size: nat, pub scope: Seq<Tm>, pub macros: Macros,
     pub input: Cursor, pub digits: Option<(Tm,Tm,Tm)>, pub mp: Option<Mp>, pub rules: Seq<Entry>,
 }
 
+/// A new state and a result, or None for an invalid file
 pub type Out<A> = Option<(State,A)>;
 
+/// The state before the first line. `size` is the number of recent theorems.
 pub open spec fn initial(size: nat) -> State {
     State { history: History::Empty, types: seq![], terms: seq![], thms: seq![], recent: seq![], size,
         scope: seq![], macros: seq![], input: start(seq![]), digits: None, mp: None, rules: seq![] }
 }
 
+/// The replay tables for the records so far
 pub open spec fn kernel(s: State) -> St { compact::replay(records(s.history))->Some_0 }
+/// The conclusion of inference h
 pub open spec fn concl(s: State, h: nat) -> Tm { kernel(s).ths[h as int].c }
 
 pub open spec fn and_then<A,B>(r: Out<A>, f: spec_fn(State,A)->Out<B>) -> Out<B> {

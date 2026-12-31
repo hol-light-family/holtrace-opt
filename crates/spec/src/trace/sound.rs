@@ -1,4 +1,6 @@
-//! Legal HOL declarations and preservation of provability in the replay tables.
+//! The invariant for soundness. `good` says that every table entry is legal in the
+//! theory of some declarations. The lemmas show that axioms and definitions keep it.
+//! `soundness.rs` applies them to whole traces.
 use crate::trace::syntax_facts::*;
 use crate::hol::*;
 use crate::hol::Theory;
