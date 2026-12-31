@@ -66,7 +66,7 @@ HOLTrace checkers can replay independently.
 | Fundamental theorem of algebra | [`a7017473e947…`](examples/big-math/fta/results.md) | 9,806,520 | 2,158,541 | 107.2 MB | 29.9 MB | 8.7 MB | 25.0 MB | 10.0 MB | 4.2 MB |
 | abc conjecture | [`f8746b260a9b…`](examples/big-math/abc/results.md) | 22,916,590 | 8,471,246 | 312.7 MB | 139.5 MB | 29.8 MB | 73.5 MB | 40.6 MB | 14.4 MB |
 | Fermat's last theorem | [`fc940cb3f117…`](examples/big-math/fermat/results.md) | 31,743,086 | 11,925,642 | 421.3 MB | 187.4 MB | 40.5 MB | 101.0 MB | 55.9 MB | 19.7 MB |
-| Fermat's last theorem, shortened before by Josef Urban | [`0855db88317c…`](examples/big-math/fermat-certificate/results.md) | 52,629,114 | 25,469,700 | 698.4 MB | 392.0 MB | 99.5 MB | 200.6 MB | 140.0 MB | 49.6 MB |
+| Fermat's last theorem, shortened before by Josef Urban | [`0855db88317c…`](examples/big-math/fermat-certificate/results.md) | 52,629,114 | 25,412,791 | 698.4 MB | 390.3 MB | 99.5 MB | 200.6 MB | 139.5 MB | 49.6 MB |
 | Blowup for the forced Navier–Stokes equations | [`0b33eb3e2fc9…`](examples/big-math/navier-stokes/results.md) | 51,778,008 | 6,976,201 | 540.1 MB | 114.8 MB | 27.0 MB | 101.6 MB | 34.9 MB | 13.0 MB |
 | Poincaré conjecture | [`2589e858cc15…`](examples/big-math/poincare/results.md) | 167,794,071 | 30,465,644 | 1726.2 MB | 467.6 MB | 94.6 MB | 364.1 MB | 141.6 MB | 45.1 MB |
 
