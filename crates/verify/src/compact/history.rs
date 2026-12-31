@@ -22,6 +22,11 @@ impl Keys {
     pub(crate) open spec fn contains(self, k: u64) -> bool {
         self.first == k || self.second == Some(k)
     }
+
+    #[inline]
+    fn has(self, k: u64) -> (out: bool)
+        ensures out == self.contains(k)
+    { self.first == k || self.second == Some(k) }
 }
 
 #[derive(Clone, Copy)]
@@ -38,8 +43,12 @@ pub(crate) struct History {
     shapes: Shapes,
 }
 
+pub(crate) open spec fn valid_key(key: u64) -> bool {
+    key < 12_884_901_888u64
+}
+
 pub(super) fn code(side: Side, term: u32) -> (out: u64)
-    ensures out == proof::code(side.value(), term)
+    ensures out == proof::code(side.value(), term), valid_key(out)
 {
     let tag = match side { Side::Left => 0u64, Side::Right => 1, Side::Statement => 2 };
     tag * 4294967296 + term as u64
@@ -48,7 +57,8 @@ pub(super) fn code(side: Side, term: u32) -> (out: u64)
 fn keys(a: &Arena, c: u32) -> (out: (Keys,u16))
     requires a.wf(), c < a.mv@.len(), a.shapes_view() is Some,
     ensures proof::describes(out.0, a.mv@, a.mv@[c as int]), out.1 < 512,
-        out.1 == proof::shape(a.mv@[c as int])
+        out.1 == proof::shape(a.mv@[c as int]), valid_key(out.0.first),
+        out.0.second matches Some(k) ==> valid_key(k)
 {
     let (keys, part, left) = match a.dest_eq(c) {
         Some((l,r,_)) => {
@@ -163,7 +173,7 @@ impl History {
             if width is None { assert(old(self).entries().len() < usize::MAX); }
             else { self.index.window_bound(); }
         }
-        self.index.record(row);
+        self.index.record(row,len);
         proof {
             assert(self.signs() =~= prev.map_values(|e:Entry|e.shape).push(shape));
             let xs = self.entries();
@@ -209,11 +219,11 @@ impl History {
     { self.entry_at(i).theorem }
 
     pub(crate) fn latest(&self, key: u64) -> (out: Option<u32>)
-        requires self.valid()
+        requires self.valid(), valid_key(key)
         ensures out == if matching(self.entries(), key).len() == 0 { None }
             else { Some(matching(self.entries(), key).last()) }
     {
-        self.index.latest(key)
+        self.index.latest(&self.rows,key)
     }
 }
 

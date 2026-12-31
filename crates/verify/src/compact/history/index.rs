@@ -1,10 +1,15 @@
-//! For a bounded history, write new entries to the current index and keep
-//! one previous index. Position checks discard entries outside the window.
+//! Map exact keys to the latest numbered theorem or to a slot in the
+//! recent window. Reusing a slot leaves its old pointers in place, so
+//! lookup checks the key against the contents of the slot.
 #![allow(unexpected_cfgs)]
+mod slots;
+#[cfg(verus_keep_ghost)]
+mod proof;
+use slots::Slots;
 use super::Entry;
 #[cfg(verus_keep_ghost)]
-use super::matching;
-use std::collections::HashMap;
+use super::{matching,valid_key};
+use std::collections::{HashMap, VecDeque};
 use vstd::prelude::*;
 
 verus! {
@@ -14,12 +19,11 @@ broadcast use vstd::std_specs::hash::group_hash_axioms;
 type Position = (usize, u32);
 
 pub(super) struct Index {
-    current: HashMap<u64, Position>,
-    previous: HashMap<u64, Position>,
-    used: usize,
+    recent: Slots,
+    numbered: HashMap<u64, Position>,
+    next: u32,
     width: Option<u32>,
-    older: Ghost<Seq<Entry>>,
-    newer: Ghost<Seq<Entry>>,
+    rows: Ghost<Seq<Entry>>,
 }
 
 pub(super) open spec fn in_window(xs: Seq<Entry>, width: Option<u32>) -> Seq<Entry> {
@@ -74,35 +78,22 @@ fn append(m: &mut HashMap<u64, Position>, at: usize, e: Entry, Ghost(xs): Ghost<
     }
 }
 
-proof fn selects(xs: Seq<Entry>, k: u64, p: Option<Position>)
-    requires last_at(xs, k, p),
-    ensures match p {
-        Some((i, h)) => matching(xs, k).len() > 0 && matching(xs, k).last() == h,
-        None => matching(xs, k).len() == 0,
-    },
-    decreases xs.len(),
-{
-    if xs.len() > 0 {
-        let prefix = xs.drop_last();
-        let e = xs.last();
-        let keep = |row: Entry| row.keys.contains(k);
-        assert(xs =~= prefix.push(e));
-        prefix.lemma_filter_push(e, keep);
-        if keep(e) {
-            assert(p is Some);
-            if let Some((i, h)) = p { assert(i == xs.len()-1); }
-            assert(matching(xs,k) =~= matching(prefix,k).push(e.theorem));
-        } else {
-            assert(last_at(prefix, k, p)) by {
-                if let Some((i, h)) = p { assert(i < prefix.len()); }
-            }
-            selects(prefix,k,p);
-            assert(matching(xs,k) =~= matching(prefix,k));
-        }
-    } else {
-        reveal(Seq::filter);
-        assert(matching(xs,k) =~= seq![]);
-    }
+// When the window has filled, the next write replaces its oldest row.
+spec fn head(n: nat, width: u32, next: u32) -> int {
+    if n == width { next as int } else { 0 }
+}
+
+spec fn address(i: int, start: int, width: u32) -> int {
+    if i < width - start { start + i } else { i - (width - start) }
+}
+
+spec fn offset(at: u32, start: int, width: u32) -> int {
+    if at >= start { at - start } else { width - start + at }
+}
+
+spec fn newer_index(xs: Seq<Entry>, key: u64, i: int) -> bool {
+    0 <= i < xs.len() && xs[i].keys.contains(key)
+        && forall|j:int| i < j < xs.len() ==> !(#[trigger] xs[j]).keys.contains(key)
 }
 
 impl Index {
@@ -111,21 +102,22 @@ impl Index {
     #[inline]
     pub(super) fn limit(&self) -> (r: Option<u32>)
         ensures r == self.width()
-    {
-        self.width
-    }
+    { self.width }
 
-    pub(super) closed spec fn rows(&self) -> Seq<Entry> {
-        in_window(self.older@ + self.newer@, self.width)
-    }
+    pub(super) closed spec fn rows(&self) -> Seq<Entry> { self.rows@ }
+
     pub(super) closed spec fn valid(&self) -> bool {
-        &&& self.used == self.newer@.len()
-        &&& (match self.width {
-            Some(w) => self.used <= w && (self.older@.len() == 0 || self.older@.len() == w),
-            None => self.older@.len() == 0,
-        })
-        &&& indexes(&self.previous, self.older@)
-        &&& indexes(&self.current, self.newer@)
+        &&& self.recent.valid()
+        &&& match self.width {
+            Some(w) => {
+                &&& self.rows().len() <= w
+                &&& (self.next < w || w == 0 && self.next == 0)
+                &&& self.rows().len() < w ==> self.next == self.rows().len()
+                &&& forall|k:u64,i:int| valid_key(k) && #[trigger] newer_index(self.rows(),k,i) ==>
+                    self.recent.at(k) == Some(address(i,head(self.rows().len(),w,self.next),w) as u32)
+            }
+            None => indexes(&self.numbered,self.rows()),
+        }
     }
 
     pub(super) proof fn window_bound(&self)
@@ -134,99 +126,139 @@ impl Index {
     {}
 
     pub(super) fn new(width: Option<u32>) -> (r: Self)
-        ensures r.valid(),r.rows() == seq![], r.width() == width,
+        ensures r.valid(), r.rows() == seq![], r.width() == width,
     {
-        let previous = HashMap::new();
-        let current = HashMap::new();
-        proof { empty(&previous); empty(&current); }
-        let out = Self { previous, current, used: 0, width, older: Ghost(Seq::empty()), newer: Ghost(Seq::empty()) };
-        assert(out.rows() =~= seq![]);
-        out
+        let numbered = HashMap::new();
+        proof { empty(&numbered); }
+        Self { recent: Slots::new(), numbered, next: 0, width, rows: Ghost(Seq::empty()) }
     }
 
-    pub(super) fn latest(&self, key: u64) -> (r: Option<u32>)
-        requires self.valid(),
+    pub(super) fn latest(&self, rows: &VecDeque<Entry>, key: u64) -> (r: Option<u32>)
+        requires self.valid(), valid_key(key), rows@ == self.rows(),
         ensures r == if matching(self.rows(),key).len() > 0 {
             Some(matching(self.rows(),key).last())
         } else { None },
     {
-        let ghost xs = self.older@;
-        let ghost ys = self.newer@;
-        let ghost cut = xs.len()+ys.len()-self.rows().len();
-        proof {
-            assert(0 <= cut <= xs.len());
-            assert(self.rows() =~= xs.skip(cut) + ys);
-            assert(last_at(ys,key,get(self.current@,key)));
-        }
-        let a = self.current.get(&key);
-        let r = if let Some(p) = a {
-            let &(at, theorem) = p;
-            proof { assert(last_at(self.rows(),key,Some(((xs.len()-cut+at) as usize,theorem)))); }
-            Some(theorem)
-        } else if let Some(p) = self.previous.get(&key) {
-            let &(at, theorem) = p;
-            proof {
-                assert(last_at(xs,key,get(self.previous@,key)));
-                assert(get(self.previous@,key) == Some(*p));
-                assert(xs.len() > 0);
+        let p = match self.width {
+            Some(w) => self.lookup(rows,key,w),
+            None => {
+                let out = self.numbered.get(&key).copied();
+                assert(out == get(self.numbered@,key));
+                out
             }
+        };
+        proof { proof::selects(self.rows(),key,p); }
+        match p { Some((_,h)) => Some(h), None => None }
+    }
 
-            if at >= self.used {
-                assert(self.width is Some && xs.len() == self.width->Some_0 && cut == self.used);
-                assert(last_at(self.rows(),key,Some(((at-cut) as usize,theorem))));
-                Some(theorem)
-            } else {
-                assert(self.width is Some && xs.len() == self.width->Some_0 && cut == self.used);
-                assert(last_at(self.rows(),key,None));
+    #[inline]
+    fn lookup(&self, rows: &VecDeque<Entry>, key: u64, w: u32) -> (out: Option<Position>)
+        requires self.valid(), valid_key(key), rows@ == self.rows(), self.width() == Some(w),
+        ensures last_at(self.rows(),key,out),
+    {
+        let len = rows.len();
+        let start = if len == w as usize { self.next } else { 0 };
+        let p = self.recent.get(key);
+        let r = if let Some(at) = p {
+            if at >= w {
                 None
+            } else {
+                let i = if at >= start { at - start } else { w - start + at } as usize;
+                if i >= len {
+                    None
+                } else {
+                    let row = rows[i];
+                    if row.keys.has(key) { Some((i,row.theorem)) } else { None }
+                }
             }
         } else {
-            assert(last_at(xs,key,None));
-            assert(last_at(self.rows(),key,None));
             None
         };
         proof {
-            if let Some(h) = r {
-                let i = choose|i: usize| last_at(self.rows(),key,Some((i,h)));
-                selects(self.rows(),key,Some((i,h)));
-            } else {
-                selects(self.rows(),key,None);
-            }
+            let xs = self.rows();
+            vstd::std_specs::vecdeque::axiom_spec_len(rows);
+            assert forall|i:int| #[trigger] newer_index(xs,key,i) implies
+                p == Some(address(i,head(xs.len(),w,self.next),w) as u32) by {};
+            proof::lookup_at(xs,key,w,self.next,p,r);
         }
         r
     }
 
-    pub(super) fn record(&mut self, entry: Entry)
-        requires old(self).valid(), old(self).width() != Some(0),
-            old(self).rows().len() < usize::MAX,
+    pub(super) fn record(&mut self, entry: Entry, len: usize)
+        requires old(self).valid(), old(self).width() != Some(0), len == old(self).rows().len(),
+            len < usize::MAX, valid_key(entry.keys.first),
+            entry.keys.second matches Some(k) ==> valid_key(k),
         ensures final(self).valid(), final(self).width() == old(self).width(),
             final(self).rows() == in_window(old(self).rows().push(entry), old(self).width()),
     {
+        let ghost xs = self.rows();
+        let ghost ys = in_window(xs.push(entry),self.width);
         if let Some(w) = self.width {
-            if self.used == w as usize {
-                std::mem::swap(&mut self.previous,&mut self.current);
-                self.current.clear();
-                proof {
-                    empty(&self.current);
-                    assert(self.rows() =~= self.newer@);
-                }
-                self.older = self.newer;
-                self.newer = Ghost(Seq::empty());
-                self.used = 0;
-                assert(self.rows() =~= old(self).rows());
+            let at = self.next;
+            self.recent.put(entry.keys.first,at);
+            if let Some(k) = entry.keys.second {
+                self.recent.put(k,at);
             }
+            self.next += 1;
+            if self.next == w { self.next = 0; }
+            proof {
+                proof::advance(xs,entry,w,at,self.next);
+                let shift = if xs.len() == w { 1int } else { 0 };
+                assert forall|k:u64,i:int| valid_key(k) && #[trigger] newer_index(ys,k,i)
+                    implies self.recent.at(k) ==
+                        Some(address(i,head(ys.len(),w,self.next),w) as u32) by {
+                    if i == ys.len()-1 {
+                        assert(ys[i] == entry);
+                    } else {
+                        assert(!entry.keys.contains(k)) by { assert(ys.last() == entry); }
+                        assert(ys[i] == xs[i+shift]);
+                        assert(newer_index(xs,k,i+shift)) by {
+                            assert forall|j:int| i+shift < j < xs.len() implies
+                                !(#[trigger] xs[j]).keys.contains(k) by {
+                                assert(ys[j-shift] == xs[j]);
+                            }
+                        }
+                        assert(address(i,head(ys.len(),w,self.next),w) ==
+                            address(i+shift,head(xs.len(),w,at),w));
+                    }
+                }
+            }
+        } else {
+            append(&mut self.numbered,len,entry,self.rows);
         }
-        let ghost xs = self.older@;
-        let ghost ys = self.newer@;
-        assert(self.width is Some ==> self.used < self.width->Some_0);
-        assert(self.rows() == old(self).rows());
-        append(&mut self.current,self.used,entry,self.newer);
-        self.used += 1;
-        self.newer = Ghost(ys.push(entry));
-        proof {
-            assert(self.rows() =~= in_window(old(self).rows().push(entry), old(self).width()));
-        }
+        self.rows = Ghost(ys);
     }
 }
 
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::compact::history::Keys;
+
+    #[test]
+    fn rejects_a_pointer_to_a_reused_slot() {
+        let mut index = Index::new(Some(2));
+        let mut rows = VecDeque::new();
+        let mut push = |index: &mut Index, theorem, first, second| {
+            let len = rows.len();
+            if len == 2 {
+                rows.pop_front();
+            }
+            let row = Entry { theorem, keys: Keys { first, second }, shape: 0 };
+            rows.push_back(row);
+            index.record(row,len);
+            [
+                index.latest(&rows,0),
+                index.latest(&rows,4_294_967_297),
+                index.latest(&rows,8_589_934_594),
+            ]
+        };
+
+        assert_eq!(push(&mut index,1,0,Some(4_294_967_297)),[Some(1),Some(1),None]);
+        assert_eq!(push(&mut index,2,8_589_934_594,None),[Some(1),Some(1),Some(2)]);
+        assert_eq!(push(&mut index,3,8_589_934_594,None),[None,None,Some(3)]);
+        assert_eq!(push(&mut index,4,0,Some(4_294_967_297)),[Some(4),Some(4),Some(3)]);
+    }
 }
