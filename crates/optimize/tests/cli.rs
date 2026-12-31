@@ -211,6 +211,7 @@ fn validate_checks_one_trace() {
     stops(&run(&["validate", &dir.path("none")]), 2, "none: ");
     stops(&run(&["validate", &dir.write("text", "hello\n")]), 2, "not a HOLTrace 1 file");
     stops(&run(&["validate", &dir.write("no-names", &(start("v") + "R0\n"))]), 2, "no theorem has a name");
+    stops(&run(&["validate", &dir.write("no-names.5c", "HOLTrace-c 10000\nb0 bool\nd0 p\n=r%0\n")]), 2, "no theorem has a name");
 }
 
 /// The report distinguishes a constant from a variable with the same name, and

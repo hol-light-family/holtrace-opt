@@ -66,7 +66,8 @@ axioms, definitions, theorem table and named sequents. A semantic refusal
 excludes every abstract evaluation that contains the requested names.
 A capacity error reports the table and observed row count, or the
 memoization generation. Verus checks the reported count against the
-corresponding bound. With no names requested, a compact file can have zero named theorems.
+corresponding bound. With no names requested, this function accepts
+a compact file without named theorems. The command `validate` refuses it.
 [Compact validation contract](src/spec.rs) · [Compact file semantics](../spec/src/compact/file.rs)
 
 `File::start` recognizes exactly the two HOLTrace 1 headers. For each

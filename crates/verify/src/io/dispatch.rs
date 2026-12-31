@@ -72,7 +72,7 @@ pub fn validate_reader<R:std::io::BufRead>(mut trace:R,names:&[String])->(r:Resu
 }
 
 /// Check a buffered trace and report a diagnostic suitable for the command
-/// line. Use `validate_reader` for the structured reason for a refusal.
+/// line. A file in either format needs a named theorem here. Use `validate_reader` for the structured reason for a refusal.
 pub fn validate<R:std::io::BufRead>(trace:R,names:&[String])->(r:Result<Valid,crate::Refusal>)
     requires crate::io::validate::finite_reader(&trace)
     ensures r matches Ok(v) ==> validated_file(validate::reader_bytes(&trace),name_bytes(names@),v),
@@ -80,7 +80,10 @@ pub fn validate<R:std::io::BufRead>(trace:R,names:&[String])->(r:Result<Valid,cr
             rejected_inference(validate::reader_bytes(&trace),name_bytes(names@))
 {
     match validate_reader(trace,names) {
-        Ok(valid)=>Ok(valid),
+        // A cut-off compact file can lack its last lines, which name the theorems.
+        Ok(valid)=>if valid.tab.names.len()==0 {
+            Err(crate::Refusal::Unclear("no theorem has a name".to_string()))
+        } else {Ok(valid)},
         Err(e)=>{
             let differs=matches!(e,FileError::Ordinary(ValidationError::Record(_,crate::ReadError::Inference))
                 | FileError::Compact(compact::CompactValidationError::Checker(..)));

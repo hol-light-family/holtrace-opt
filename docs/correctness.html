@@ -119,8 +119,9 @@ input and output bytes. <code>can_spell_expansion</code> specifies when the
 source names fit the chosen dialect.
 <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/crates/verify/src/io">Executable contracts</a>.</p>
 <p>Both conversions cover traces with no named theorem. Ordinary validation
-requires a named theorem. Compact validation accepts an empty name table
-when the caller requests no names.</p>
+requires a named theorem. The function <code>validate_compact_bytes</code> accepts
+an empty name table when the caller requests no names, and the command
+<code>validate</code> refuses such a file.</p>
 <p>When <code>validate_compact_bytes</code> succeeds, the original bytes satisfy
 <code>compact::file::validates</code>. The signature, axioms, definitions,
 theorem table and named sequents returned by the checker agree with that

@@ -142,8 +142,7 @@ program skips the comments, which are lines that start with <code>,</code> or
 <li>The verified checkers require distinct theorem names. A command that
 prunes to selected theorems before replay checks the pruned trace.</li>
 <li><code>validate</code> and <code>compare</code> also take HOLTrace-c files.
-Ordinary validation requires at least one named theorem. Compact validation
-can accept a trace without named theorems when the command requests none.</li>
+Both require at least one named theorem.</li>
 <li id="hypotheses">Shortening, <code>merge</code> and <code>split</code> require
 selected theorems whose hypotheses contain no lambda abstractions. In the
 default build, <code>compact</code>, <code>validate</code> and
@@ -163,6 +162,7 @@ default build, <code>compact</code>, <code>validate</code> and
 <tr><td><code>internal error: the output says something else</code></td><td>The last comparison failed, and nothing was written. Please report it.</td></tr>
 <tr><td><code>the output says something else, or uses more axioms</code></td><td><code>compare</code> found a difference between the two files. Compared hypotheses must use the same bound-variable names. The axioms, relevant constant definitions and relevant type definitions must each retain their relative order.</td></tr>
 <tr><td><code>the output has no theorem named X</code></td><td><code>compare</code>: the output lacks a theorem that the input has, or that was asked for.</td></tr>
+<tr><td><code>no theorem has a name</code></td><td><code>validate</code> found no named theorem. The file may be incomplete, since the names are often at its end.</td></tr>
 <tr><td><code>built without the feature "verify"</code></td><td>Enable the default features or select <code>verify</code> explicitly to use <code>--verify</code>, <code>validate</code> and <code>compare</code>.</td></tr>
 </table></div>
 </main>

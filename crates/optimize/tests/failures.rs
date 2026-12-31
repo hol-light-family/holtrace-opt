@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{run, start, text, Dir};
+use common::{run, start, stops, text, Dir};
 use std::process::Output;
 
 /// Does it say why it fails, and leave no file `output` or part of one?
@@ -52,7 +52,7 @@ fn commands_distinguish_unnamed_traces() {
     if cfg!(feature = "verify") {
         assert!(converted.status.success(), "{}", text(&converted));
         assert!(run(&["expand", &short, "-o", &out]).status.success());
-        assert!(run(&["validate", &short, "--quiet"]).status.success());
+        stops(&run(&["validate", &short]), 2, "no theorem has a name");
     } else {
         assert!(!converted.status.success() && text(&converted).contains("no theorem has a name"));
     }
