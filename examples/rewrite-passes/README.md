@@ -19,7 +19,7 @@ of the [passes](../../docs/rewrites.html), with its recorded trace.
 | [`truth`](truth/README.md) | Conjunctions of long statements | 94 | 100 | 922 | 780 |
 | [`lift`](lift/README.md) | Two instances with the same values | 6 | 4 | 159 | 140 |
 | [`pick`](pick/README.md) | A statement with a cheaper derivation from known ones | 7 | 6 | 144 | 140 |
-| [`numerals`](numerals/README.md) | Multiplication of two numerals | 38,916 | 21,966 | 588,380 | 266,220 |
+| [`numerals`](numerals/README.md) | Multiplication of two numerals | 42,242 | 22,110 | 516,672 | 267,496 |
 | [`trivial`](trivial/README.md) | Reflexivity proved by `MK_COMB` | 3 | 1 | 102 | 100 |
 | [`binders`](binders/README.md) | A term with two different bound names | 15 | 13 | 232 | 200 |
 | [`group`](group/README.md) | Four substitutions with common pairs | 7 | 8 | 308 | 281 |

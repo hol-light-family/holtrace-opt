@@ -1,9 +1,9 @@
 HOLTrace 1 noclaims
 aA
+d!example_app_arg
+R!
 aB
 b2@!fun
-d#example_app_arg
-R!
 d!example_app_fun
 R!
 E!@
