@@ -19,49 +19,19 @@
 <main>
 <h1>HOLTrace-c: an experimental compact format for HOL Light proof traces</h1>
 <p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
-<p>HOLTrace-c is an experimental format for HOL Light proof traces. A checker
-can replay one record at a time and apply its inferences to the HOL kernel.
-Macro calls use previously declared bodies, and theorem references use
-earlier results. The file specifies the inferences, so a checker can replay
-the proof independently of the tactics that produced it.</p>
-<p><code>holtrace-opt compact</code> converts a recorded ordinary trace.
-<code>validate</code> checks compact records directly, and <code>expand</code>
-writes the primitive inferences as HOLTrace 1. Keep the original trace
-because the experimental format may change.</p>
-<p>HOLTrace-c was developed for <code>holtrace-opt</code> and builds on Daniel J.
-Bernstein's HOLTrace format. This reference assumes familiarity with HOL
-Light's terms, sequents and ten primitive rules.
-<a href="https://holtrace.cr.yp.to/">HOLTrace</a> ·
-<a href="holtrace-c-vs-1.html">Comparison with HOLTrace 1</a></p>
-<h2 id="traces-and-replay">Traces and replay</h2>
-<p>HOL Light accepts a theorem only as the result of a primitive rule, an axiom
-or a definition. A trace lists these steps in order, with the types and terms
-that they need. A <em>reader</em> starts with the primitive types and constants of
-HOL and carries out the steps with a kernel. This is a <em>replay</em>. It ends with a list of named theorems
-and with the axioms and definitions behind them.</p>
-<p>Declaration lines add types, terms, axioms and definitions.
-A proof line holds a <em>proof expression</em>, a program in prefix
-notation with one character for each rule. For example, <code>=vAB</code> stands for
-<code>TRANS A B</code> if <code>A</code> and <code>B</code> are expressions for the two premises.</p>
-<p>An expression can omit terms fixed by the surrounding rule. Before the reader evaluates a part of it,
-it often knows something about the result: after <code>A</code> has given <code>⊢ s = t</code>, the
-second premise of <code>TRANS</code> has to have the form <code>⊢ t = ..</code>. This knowledge is
-the <em>goal</em> of the part. <code>r</code>, the symbol for <code>REFL</code>, needs no argument if its
-goal is <code>⊢ t = ..</code>.</p>
-<p>Theorems used as rules, recall and macros also save space.</p>
-<ul>
-<li>A theorem can serve as a rule. Its premises follow, and matching finds most
-values of its variables.</li>
-<li><code>.</code> stands for a theorem that was proved before and that the goal
-identifies.</li>
-<li><em>Macros</em> name pieces of expressions that occur often.</li>
-</ul>
-<p>The checker applies the kernel rules during replay. The resulting sequents
-follow from the recorded declarations.</p>
-<h2 id="example-a-proof-of-t">A compact proof of <code>T</code></h2>
-<p>This complete file has 130 bytes and proves the theorem <code>⊢ T</code>.
-<code>holtrace-opt</code> wrote it from a recording of HOL Light. The column on the
-right is not part of the file.</p>
+<p>A HOLTrace-c file records HOL Light proofs, with the types, terms, axioms and
+definitions that they use. This document specifies the format, for authors of
+tools that read or write such files. It assumes familiarity with HOL Light's
+terms, sequents and ten primitive rules.</p>
+<p><code>holtrace-opt compact</code> converts a recorded ordinary trace. <code>validate</code> checks
+compact records directly, and <code>expand</code> writes the primitive inferences as
+HOLTrace 1. Keep the original trace because the experimental format may change.</p>
+<p>HOLTrace-c was developed for <code>holtrace-opt</code> and builds on Daniel J. Bernstein's
+HOLTrace format. By convention, file names end with <code>.5c</code>.
+<a href="https://holtrace.cr.yp.to/">HOLTrace</a> · <a href="holtrace-c-vs-1.html">Comparison with HOLTrace 1</a></p>
+<h2 id="a-complete-file">A complete file</h2>
+<p>This file has 130 bytes and proves the theorem <code>⊢ T</code>. <code>holtrace-opt</code> wrote it
+from a recording of HOL Light. The column on the right is not part of the file.</p>
 <pre><code>HOLTrace-c 10000         first line
 b0 bool                  type 0: bool
 b2 0 0 fun               type 1: bool-&gt;bool
@@ -76,8 +46,10 @@ d0 p                     term 3: the variable p of type bool
 C5 T                     theorem 0: |- T = ((\p. p) = (\p. p))
 =qy-1r                   theorem 1: |- T
 /1 Truth                 theorem 1 has the name Truth</code></pre>
-<p><code>b</code> declares a type operator with its arguments, <code>c</code> a constant, and <code>d</code> a
-variable. The line with <code>:</code> declares a term, in prefix notation:</p>
+<p>Most lines declare one object, and later lines refer to it by its number. Two
+lines have <em>expressions</em>, in prefix notation: a symbol of one character, and
+then its arguments.</p>
+<p>The line with <code>:</code> has a term expression:</p>
 <div class="scroll"><table>
 <tr><th>Text</th><th>Meaning</th></tr>
 <tr><td><code>@@%0%1</code></td><td><code>=</code> applied to <code>T</code>. <code>@</code> is application, and <code>%n</code> is term n</td></tr>
@@ -87,16 +59,19 @@ variable. The line with <code>:</code> declares a term, in prefix notation:</p>
 </table></div>
 <p>The whole term gets the next number, 5: <code>T = ((\p. p) = (\p. p))</code>. <code>C5 T</code>
 defines the constant <code>T</code> by it, and theorem 0 is the definition.</p>
-<p><code>=qy-1r</code> proves theorem 1. The reader works from left to right:</p>
+<p>The line with <code>=</code> has a proof expression. The reader works from left to right:</p>
 <div class="scroll"><table>
-<tr><th>Text</th><th>Goal</th><th>Result</th></tr>
-<tr><td><code>q</code></td><td>none</td><td><code>EQ_MP</code>, equation first. Both premises follow</td></tr>
-<tr><td><code>y</code></td><td>none</td><td><code>SYM</code> of the theorem that follows</td></tr>
-<tr><td><code>-1</code></td><td>none</td><td>The latest theorem: <code>⊢ T = ((\p. p) = (\p. p))</code></td></tr>
+<tr><th>Text</th><th>Known before</th><th>Result</th></tr>
+<tr><td><code>q</code></td><td></td><td><code>EQ_MP</code>, equation first. Both premises follow</td></tr>
+<tr><td><code>y</code></td><td></td><td><code>SYM</code> of the theorem that follows</td></tr>
+<tr><td><code>-1</code></td><td></td><td>The latest theorem: <code>⊢ T = ((\p. p) = (\p. p))</code></td></tr>
 <tr><td></td><td></td><td><code>y</code> gives <code>⊢ ((\p. p) = (\p. p)) = T</code></td></tr>
-<tr><td><code>r</code></td><td><code>⊢ (\p. p) = (\p. p)</code></td><td><code>REFL (\p. p)</code>. The goal is the left side of the equation, so no term is written</td></tr>
+<tr><td><code>r</code></td><td><code>⊢ (\p. p) = (\p. p)</code></td><td><code>REFL (\p. p)</code></td></tr>
 <tr><td></td><td></td><td><code>q</code> gives <code>⊢ T</code></td></tr>
 </table></div>
+<p>At <code>r</code>, the reader has the equation and therefore knows what the other premise
+of <code>EQ_MP</code> has to say. So <code>r</code> needs no term. Such knowledge is called a <em>goal</em>,
+and <a href="#goals">Goals</a> defines it for every symbol.</p>
 <h2 id="file-structure">File structure</h2>
 <p>A file is a sequence of lines. Each line ends with LF (byte 10), also the last
 one. Empty lines are not allowed.</p>
@@ -106,121 +81,273 @@ recent results that the symbol <code>.</code> searches, see <a href="#recall">Re
 <div class="scroll"><table>
 <tr><th>Line</th><th>Effect</th></tr>
 <tr><td><code>a&lt;name&gt;</code></td><td>Declares a type variable</td></tr>
-<tr><td><code>b&lt;n&gt; &lt;type&gt; .. &lt;type&gt; &lt;name&gt;</code></td><td>Declares the type operator <code>name</code> applied to n types</td></tr>
-<tr><td><code>c&lt;type&gt; &lt;name&gt;</code></td><td>Declares a constant of this type</td></tr>
-<tr><td><code>d&lt;type&gt; &lt;name&gt;</code></td><td>Declares a variable of this type</td></tr>
-<tr><td><code>:T</code></td><td>Declares the term that the term expression T describes</td></tr>
+<tr><td><code>b&lt;n&gt; &lt;type&gt; .. &lt;type&gt; &lt;name&gt;</code></td><td>Declares a type operator applied to n types</td></tr>
+<tr><td><code>c&lt;type&gt; &lt;name&gt;</code></td><td>Declares a constant</td></tr>
+<tr><td><code>d&lt;type&gt; &lt;name&gt;</code></td><td>Declares a variable</td></tr>
+<tr><td><code>:&lt;expression&gt;</code></td><td>Declares the term that a term expression describes</td></tr>
 <tr><td><code>X&lt;term&gt;</code></td><td>Axiom</td></tr>
 <tr><td><code>C&lt;term&gt; &lt;name&gt;</code></td><td>Definition of a constant</td></tr>
 <tr><td><code>A&lt;type&gt; &lt;term&gt; &lt;theorem&gt; &lt;names&gt;</code></td><td>Definition of a type</td></tr>
-<tr><td><code>D&lt;n&gt;</code></td><td>Second theorem of type definition n</td></tr>
-<tr><td><code>=E</code></td><td>Declares the theorem that the proof expression E proves</td></tr>
+<tr><td><code>D&lt;n&gt;</code></td><td>Second theorem of a type definition</td></tr>
+<tr><td><code>=&lt;expression&gt;</code></td><td>Declares the theorem that a proof expression proves</td></tr>
 <tr><td><code>/&lt;theorem&gt; &lt;name&gt;</code></td><td>Gives a theorem a name</td></tr>
-<tr><td><code>!B</code></td><td>Declares a macro</td></tr>
+<tr><td><code>!&lt;symbols&gt;</code></td><td>Declares a macro</td></tr>
 <tr><td><code>M#&lt;theorem&gt;</code></td><td>Declares the implication for modus ponens</td></tr>
-<tr><td><code>NTTT</code></td><td>Declares the functions for binary digits</td></tr>
+<tr><td><code>N&lt;expression&gt;&lt;expression&gt;&lt;expression&gt;</code></td><td>Declares the functions for binary digits</td></tr>
 </table></div>
 <h3 id="numbers">Numbers</h3>
 <p>All numbers are nonnegative integers below 2³², written in base 32 with the
-digits <code>0</code> to <code>9</code> and <code>A</code> to <code>V</code>. For example, <code>V</code> is 31, <code>10</code> is 32, and
-<code>10000</code> is 1,048,576. A number has at least one digit. It ends before the
-first character that is not a digit, so <code>%0%1</code> needs no separator.</p>
+digits <code>0</code> to <code>9</code> and <code>A</code> to <code>V</code>. For example:</p>
+<ul>
+<li><code>9</code> means 9, <code>A</code> means 10, and <code>V</code> means 31.</li>
+<li><code>10</code> means 32, and <code>VV</code> means 1023.</li>
+<li><code>10000</code> means 1,048,576.</li>
+</ul>
+<p>A number has at least one digit. It ends before the first character that is not
+a digit, so <code>%0%1</code> needs no separator.</p>
 <p>In the lines <code>a</code> to <code>d</code>, <code>X</code>, <code>C</code>, <code>A</code>, <code>D</code> and <code>/</code>, a single blank after a
 number belongs to the number and is skipped. A writer puts it there if
 another number or a name follows. The other lines contain no blanks.</p>
 <h3 id="names">Names</h3>
 <p>Name fields follow ordinary HOLTrace. A name at the end of a line contains one
 or more printable ASCII bytes (32 to 126), including blanks. In <code>d0 x</code>, the
-blank belongs to the number and the name is <code>x</code>. Type definitions separate
-their names with <code>]</code>. Each theorem name occurs at most once.</p>
+blank belongs to the number and the name is <code>x</code>.</p>
 <h3 id="counters">Counters</h3>
 <p>Types, terms, theorems, type definitions and macros each have a counter that
 starts at 0. A declaration gets the present value of its counter, which then
 increases by 1. The first line <code>b0 bool</code> declares type 0, and the first line
-that declares a term declares term 0, whatever stands between them.</p>
-<p>Inside expressions, <code>*</code> also declares a term or theorem, see
-<a href="#existing-theorems">Existing theorems</a> and <a href="#terms-and-types">Terms and types</a>.</p>
+that declares a term declares term 0, whatever stands between them. Inside
+expressions, <code>*</code> also declares a term or theorem.</p>
 <p>A reference names a declaration that comes before it. Two declarations may
 declare the same object. They get different numbers, but the objects are
 equal.</p>
-<h2 id="declarations">Declarations</h2>
-<h3 id="types-and-atoms">Types and atoms</h3>
+<h2 id="declaration-lines">Declaration lines</h2>
 <p>At the start, the type operators <code>bool</code> and <code>ind</code> without arguments and <code>fun</code>
 with two arguments exist, and the constants <code>=</code> of type <code>A-&gt;A-&gt;bool</code> and <code>@</code> of
 type <code>(A-&gt;bool)-&gt;A</code>. They still need lines <code>b</code> and <code>c</code> to get numbers.</p>
+<h3 id="types-constants-and-variables">Types, constants and variables</h3>
 <ul>
-<li><code>b</code> requires an existing operator with this number of arguments.</li>
-<li><code>c</code> requires an existing constant, and a type that is an instance of its
-general type.</li>
-<li><code>a</code> declares a type variable by name.</li>
-<li><code>d</code> requires a previously declared type. Variables with the same name and
-different types are different.</li>
+<li><code>a</code> <em>name</em>: The type variable <em>name</em>. For example, <code>aA</code> declares the type
+variable <code>A</code>.</li>
+<li><code>b</code> <em>n</em> <em>type</em> .. <em>type</em> <em>name</em>: The type operator <em>name</em> applied to the <em>n</em>
+types. The operator is required to exist and to have <em>n</em> arguments. For
+example, if type 0 is <code>bool</code>, <code>b2 0 0 fun</code> declares the type <code>bool-&gt;bool</code>.</li>
+<li><code>c</code> <em>type</em> <em>name</em>: The constant <em>name</em> of the given type. The constant is
+required to exist, and the type to be an instance of its general type. For
+example, if type 2 is <code>bool-&gt;bool-&gt;bool</code>, <code>c2 =</code> declares equality of
+propositions.</li>
+<li><code>d</code> <em>type</em> <em>name</em>: The variable <em>name</em> of the given type. For example, if type
+0 is <code>bool</code>, <code>d0 p</code> declares the variable <code>p</code> of type <code>bool</code>. Variables with
+the same name and different types are different.</li>
+<li><code>:</code> <em>T</em>: The term that the <a href="#term-expressions">term expression</a> <em>T</em> describes.
+For example, <code>:@%0%1</code> declares term 0 applied to term 1.</li>
 </ul>
 <h3 id="axioms-and-definitions">Axioms and definitions</h3>
-<p><code>X&lt;term&gt;</code> asserts a term p of type <code>bool</code> and declares <code>⊢ p</code>.</p>
-<p><code>C&lt;term&gt; &lt;name&gt;</code> takes a term <code>v = t</code>, where v is a variable called <code>name</code>. No
-constant <code>name</code> may exist, t must have no free variables, and every type
-variable in t must occur in the type of v. The line creates the constant c
-with this name and type, and declares the theorem <code>⊢ c = t</code>.</p>
-<p><code>A&lt;type&gt; &lt;term&gt; &lt;theorem&gt; &lt;names&gt;</code> defines a type by a nonempty predicate. The
-term P has no free variables. The theorem is <code>⊢ P w</code>, without hypotheses,
-where w has the given type. <code>names</code> has the form</p>
-<pre><code>]TYPE]ABS]REP]A1]..]An]</code></pre>
-<p><code>TYPE</code> is a new type operator, <code>ABS</code> and <code>REP</code> are two different new
-constants, and <code>A1</code> to <code>An</code> are the names of the type variables in P, sorted
-by bytes. With ty for the given type and T for the type <code>TYPE</code> applied to these
-variables, the line creates <code>ABS : ty-&gt;T</code> and <code>REP : T-&gt;ty</code>. It declares the
-theorem <code>⊢ ABS (REP a) = a</code> for a variable a of type T.</p>
-<p><code>D&lt;n&gt;</code> declares the second theorem of type definition n:
-<code>⊢ P r = (REP (ABS r) = r)</code> for a variable r of type ty.</p>
-<p><code>/&lt;theorem&gt; &lt;name&gt;</code> names a theorem. A theorem may have several names, but one
-name must not stand for two theorems. The named theorems, the axioms and the
-definitions are the result of a replay.</p>
-<h3 id="implication-for-modus-ponens">Implication for modus ponens</h3>
-<p>HOL Light defines <code>==&gt;</code>, so its kernel has no rule for it. <code>M#n</code> tells the
-reader about it: theorem n has the form</p>
-<pre><code>[p] |- (p OP q) = q</code></pre>
-<p>for a constant OP and two different variables p and q of type <code>bool</code>, with p
-as the only hypothesis. From then on, <em>the implication</em> is OP. The derived
-rules below use theorem n to prove</p>
-<pre><code>MP:  from G |- a OP b and H |- a, conclude G, H |- b</code></pre>
-<p>A file has at most one line <code>M</code>. It precedes every step that needs an
-implication.</p>
-<h3 id="binary-digits">Binary digits</h3>
-<p><code>NTTT</code> has three term expressions: a function for the digit 0, a function for
-the digit 1, and the empty numeral. In HOL Light these are <code>BIT0</code>, <code>BIT1</code> and
-<code>_0</code>. A file has at most one line <code>N</code>, before the first numeral.</p>
-<h2 id="terms-and-types">Terms and types</h2>
-<p>A term expression describes a term in prefix notation. T stands for a term
-expression.</p>
-<div class="scroll"><table>
-<tr><th>Symbol</th><th>Term</th></tr>
-<tr><td><code>%n</code></td><td>Term n</td></tr>
-<tr><td><code>~n</code></td><td>The term n places back; <code>~1</code> is the latest one</td></tr>
-<tr><td><code>@TT</code></td><td>Application of the first term to the second. The types must fit</td></tr>
-<tr><td><code>\TT</code></td><td>Abstraction. The first term must be a variable</td></tr>
-<tr><td><code>*T</code></td><td>T, which also gets the next number</td></tr>
-<tr><td><code>$n</code></td><td>An assumption in scope, see <a href="#assumptions-in-scope">Assumptions</a></td></tr>
-<tr><td><code>Xn</code></td><td>The numeral n</td></tr>
-<tr><td><code>YnT</code></td><td>30 binary digits in front of the numeral T</td></tr>
-</table></div>
-<p><code>*T</code> gets its number after T is complete, so inner terms come first. Numbers
-that <code>*</code> gives count for all later references, also in the same line.</p>
-<p><code>Xn</code> writes n in binary and applies a digit function for each digit. The lowest
-digit is outermost: <code>X6</code> is <code>BIT0 (BIT1 (BIT1 _0))</code>, and <code>X0</code> is <code>_0</code>. <code>YnT</code>
-puts the 30 lowest digits of a larger numeral in front of T, for n below 2³⁰.
-It always applies 30 functions, also for leading zeros.</p>
-<p>A type inside an expression is <code>&amp;n</code>, type n.</p>
+<p>These lines declare a term or type as part of the theory, and a theorem about
+it. Their arguments are numbers of types, terms and theorems.</p>
+<ul>
+<li><code>X</code> <em>term</em>: HOL Light's <code>new_axiom</code>. The term p is required to have type
+<code>bool</code>. This declares the theorem <code>⊢ p</code>.</li>
+<li><code>C</code> <em>term</em> <em>name</em>: HOL Light's <code>new_basic_definition</code>. The term is required to
+have the form <code>v = t</code>, where v is a variable called <em>name</em>. No constant
+<em>name</em> may exist, t must have no free variables, and every type variable in t
+must occur in the type of v. This creates the constant c with this name and
+type, and declares the theorem <code>⊢ c = t</code>. For example, if term 5 is
+<code>T = ((\p. p) = (\p. p))</code> for a variable <code>T</code>, <code>C5 T</code> defines the constant <code>T</code>.</li>
+<li><p><code>A</code> <em>type</em> <em>term</em> <em>theorem</em> <em>names</em>: HOL Light's <code>new_basic_type_definition</code>,
+which defines a type by a nonempty predicate. The term P is required to have
+no free variables. The theorem is required to be <code>⊢ P w</code> without hypotheses,
+where w has the given type ty. The <em>names</em> have the form
+<code>]TYPE]ABS]REP]A1]..]An]</code>: a new type operator, two different new constants,
+and the names of the type variables in P, sorted by bytes.</p>
+<p>With T for the type <code>TYPE</code> applied to these variables, this creates
+<code>ABS : ty-&gt;T</code> and <code>REP : T-&gt;ty</code>, and declares the theorem
+<code>⊢ ABS (REP a) = a</code> for a variable a of type T.</p>
+<p>For example, let type 49 be <code>A-&gt;B-&gt;bool</code>, let term 191 be the set of functions
+that stand for a pair, and let theorem 64 say that this set is not empty. Then
+<code>A1H 5V 20 ]prod]ABS_prod]REP_prod]A]B]</code> defines the type <code>prod</code> of pairs.</p></li>
+<li><code>D</code> <em>n</em>: The other theorem of type definition <em>n</em>: <code>⊢ P r = (REP (ABS r) = r)</code>
+for a variable r of type ty. For example, <code>D0</code> belongs to the first line <code>A</code>.</li>
+</ul>
+<h3 id="theorems-and-names">Theorems and names</h3>
+<ul>
+<li><code>=</code> <em>E</em>: The theorem that the <a href="#proof-expressions">proof expression</a> <em>E</em>
+proves.</li>
+<li><code>/</code> <em>theorem</em> <em>name</em>: The theorem gets the name. A theorem may have several
+names, but one name must not stand for two theorems. For example, <code>/1 Truth</code>
+gives theorem 1 the name <code>Truth</code>.</li>
+</ul>
+<p>The named theorems, the axioms and the definitions are the result of a replay.</p>
+<h3 id="declarations-for-other-symbols">Declarations for other symbols</h3>
+<ul>
+<li><code>!</code> <em>symbols</em>: A <a href="#macros">macro</a>, which can stand for these symbols in later
+expressions.</li>
+<li><code>M#</code> <em>theorem</em>: The implication for modus ponens. HOL Light defines <code>==&gt;</code>, so
+its kernel has no rule for it. The theorem is required to have the form
+<code>[p] ⊢ (p OP q) = q</code> for a constant OP and two different variables p and q of
+type <code>bool</code>, with p as the only hypothesis. From then on, <em>the implication</em> is
+OP. A reader uses the theorem to derive the rule <code>MP</code>: from <code>G ⊢ a OP b</code> and
+<code>H ⊢ a</code>, conclude <code>G ∪ H ⊢ b</code>. A file has at most one line <code>M</code>. It precedes
+every step that needs an implication.</li>
+<li><code>N</code> <em>T</em> <em>T</em> <em>T</em>: The functions for binary digits. The three term expressions
+are a function for the digit 0, a function for the digit 1, and the empty
+numeral. In HOL Light these are <code>BIT0</code>, <code>BIT1</code> and <code>_0</code>. A file has at most
+one line <code>N</code>, before the first numeral.</li>
+</ul>
+<h2 id="term-expressions">Term expressions</h2>
+<p>A term expression is one of the following. <em>T</em> stands for a term expression.</p>
+<ul>
+<li><code>%</code> <em>n</em>: Term <em>n</em>.</li>
+<li><code>~</code> <em>n</em>: The term <em>n</em> places back. <code>~1</code> is the latest term.</li>
+<li><code>@</code> <em>T</em> <em>T</em>: Application of the first term to the second. The types are
+required to fit. For example, <code>@@%0%3%3</code> is <code>p = p</code> if term 0 is <code>=</code> and term
+3 is <code>p</code>.</li>
+<li><code>\</code> <em>T</em> <em>T</em>: Abstraction. The first term is required to be a variable. For
+example, <code>\%3%3</code> is <code>\p. p</code>.</li>
+<li><code>*</code> <em>T</em>: The term <em>T</em>, which also gets the next number. The number is given
+after <em>T</em> is complete, so inner terms come first. It counts for all later
+references, also in the same line. For example, <code>@@%2*\%3%3~1</code> is
+<code>(\p. p) = (\p. p)</code>, and <code>\p. p</code> has a number from then on.</li>
+<li><code>X</code> <em>n</em>: The numeral <em>n</em>. The reader writes <em>n</em> in binary and applies a digit
+function for each digit, with the lowest digit outermost. For example, <code>X6</code> is
+<code>BIT0 (BIT1 (BIT1 _0))</code>, and <code>X0</code> is <code>_0</code>.</li>
+<li><code>Y</code> <em>n</em> <em>T</em>: The 30 binary digits of <em>n</em> in front of the numeral <em>T</em>, as its
+lowest digits. <em>n</em> is required to be below 2³⁰. This always applies 30
+functions, also for leading zeros.</li>
+<li><code>$</code> <em>n</em>: An assumption, see <a href="#assumptions-in-scope">Assumptions in scope</a>.</li>
+</ul>
+<p>A type inside an expression is <code>&amp;</code> <em>n</em>: type <em>n</em>.</p>
 <h2 id="proof-expressions">Proof expressions</h2>
 <p>A proof expression is a symbol, for some symbols a number, and then the
-arguments. No brackets are needed, because the symbol and the goal determine
-the arguments that follow. These symbols, and no others, have a number:</p>
+arguments. No brackets are needed. These symbols, and no others, have a number:</p>
 <pre><code># - s o t a i j k l { } [ ] % ~ $ X Y &amp; !</code></pre>
-<p>The reader evaluates an expression from left to right, and each part before
-the next one. The order matters, because results of one part appear in the
-goals of later parts, <code>*</code> gives out numbers, and <code>.</code> finds recent results.</p>
-<h3 id="goals">Goals</h3>
-<p>Every proof expression is evaluated with a goal:</p>
+<p>The reader evaluates an expression from left to right, and each part before the
+next one. The order matters, because <code>*</code> gives out numbers, and <code>.</code> finds recent
+results.</p>
+<p>The entries below give each symbol with <strong>all its arguments</strong>. <em>E</em>, <em>A</em> and <em>B</em>
+stand for proof expressions, <em>T</em> and <em>v</em> for term expressions, and <em>Y</em> for a
+type. This is the form to use directly after <code>=</code>. Within another expression, a
+goal can determine some of the arguments. These are then left out, and the
+order of premises can change, as <a href="#goals">Goals</a> describes.</p>
+<p>The examples continue the <a href="#a-complete-file">file above</a> with these lines:</p>
+<pre><code>c0 T                     term 6: the constant T
+aA                       type 5: the type variable A
+d5 x                     term 7: the variable x of type A
+d0 y                     term 8: the variable y of type bool
+!q#0?                    macro 0</code></pre>
+<p>Remember that term 3 is the variable <code>p</code>, term 4 is <code>\p. p</code>, theorem 0 is
+<code>⊢ T = ((\p. p) = (\p. p))</code>, and theorem 1 is <code>⊢ T</code>.</p>
+<h3 id="existing-theorems">Existing theorems</h3>
+<ul>
+<li><code>#</code> <em>n</em>: Theorem <em>n</em>.</li>
+<li><code>-</code> <em>n</em>: The theorem <em>n</em> places back. <code>-1</code> is the latest theorem.</li>
+<li><code>.</code>: An earlier theorem that the goal identifies, see <a href="#recall">Recall</a>.</li>
+<li><code>*</code> <em>E</em>: The theorem that <em>E</em> proves, which also gets the next theorem number.
+For example, <code>=y*y#0</code> declares two theorems: first the one of <code>y#0</code>, then the
+one of the whole line.</li>
+<li><code>_</code> <em>E</em>: The theorem that <em>E</em> proves, evaluated without a goal. All arguments
+of the first symbol in <em>E</em> are then written.</li>
+</ul>
+<h3 id="primitive-rules">Primitive rules</h3>
+<p>"The same" means the same up to the names of bound variables. A <em>merged</em> set of
+hypotheses contains those of both premises.</p>
+<ul>
+<li><code>r</code> <em>T</em>: HOL Light's <code>REFL</code>. This concludes <code>⊢ T = T</code>.
+For example, <code>=r%4</code> proves <code>⊢ (\p. p) = (\p. p)</code>.</li>
+<li><code>u</code> <em>T</em>: HOL Light's <code>ASSUME</code>. The term is required to have type <code>bool</code>. This
+concludes <code>T ⊢ T</code>. For example, <code>=u%3</code> proves <code>p ⊢ p</code>.</li>
+<li><p><code>b</code> <em>T</em>: Beta conversion. The term is required to have the form <code>(\v. s) x</code>.
+This concludes <code>⊢ (\v. s) x = s[x/v]</code>. For example, <code>=b@%4%6</code> proves
+<code>⊢ (\p. p) T = T</code>.</p>
+<p>HOL Light's <code>BETA</code> accepts only <code>x = v</code>. The reader proves this case,
+<code>(\v. s) v = s</code>, and instantiates v with x. If x is v, it leaves out the
+instantiation.</p></li>
+<li><code>e</code> <em>A</em> <em>B</em>: HOL Light's <code>MK_COMB</code>. <em>A</em> and <em>B</em> are required to prove <code>f = g</code>
+and <code>x = y</code>, where f can be applied to x. This concludes <code>f x = g y</code> from the
+merged hypotheses. For example, <code>=er%4#0</code> proves
+<code>⊢ (\p. p) T = (\p. p) ((\p. p) = (\p. p))</code>.</li>
+<li><code>f</code> <em>v</em> <em>E</em>: HOL Light's <code>ABS</code>. <em>E</em> is required to prove <code>s = t</code>, and <em>v</em> to be
+a variable that is not free in a hypothesis. This concludes
+<code>(\v. s) = (\v. t)</code> from the same hypotheses. For example, <code>=f%3r%3</code> proves
+<code>⊢ (\p. p) = (\p. p)</code>.</li>
+<li><code>v</code> <em>A</em> <em>B</em>: HOL Light's <code>TRANS</code>. <em>A</em> and <em>B</em> are required to prove <code>s = m</code> and
+<code>n = t</code>, where m and n are the same. This concludes <code>s = t</code> from the merged
+hypotheses. For example, <code>=v#0y#0</code> proves <code>⊢ T = T</code>.</li>
+<li><code>w</code> <em>B</em> <em>A</em>: The same rule with the premises in the other order: first <code>n = t</code>,
+then <code>s = m</code>. For example, <code>=wy#0#0</code> proves <code>⊢ T = T</code>.</li>
+<li><code>p</code> <em>B</em> <em>A</em>: HOL Light's <code>EQ_MP</code>. <em>B</em> and <em>A</em> are required to prove <code>m</code> and
+<code>n = t</code>, where m and n are the same. This concludes <code>t</code> from the merged
+hypotheses. For example, <code>=p#1#0</code> proves <code>⊢ (\p. p) = (\p. p)</code>.</li>
+<li><code>q</code> <em>A</em> <em>B</em>: The same rule with the equation first. For example, <code>=q#0#1</code>
+proves <code>⊢ (\p. p) = (\p. p)</code>.</li>
+<li><code>z</code> <em>A</em> <em>B</em>: HOL Light's <code>DEDUCT_ANTISYM_RULE</code>. If <em>A</em> proves <code>G ⊢ a</code> and <em>B</em>
+proves <code>H ⊢ b</code>, this concludes <code>a = b</code>. The hypotheses are those of G without
+b, and those of H without a. For example, <code>=zu%3#1</code> proves <code>p ⊢ p = T</code>.</li>
+<li><p><code>s</code> <em>n</em> <em>E</em> <em>v</em> <em>T</em> .. <em>v</em> <em>T</em>: HOL Light's <code>INST</code>, with <em>n</em> pairs of a
+variable and its replacement, which are required to have the same type. This
+replaces the variables in the hypotheses and in the conclusion of <em>E</em>. For
+example, <code>=s1u%3%3%6</code> proves <code>T ⊢ T</code>: it replaces <code>p</code> by <code>T</code> in <code>p ⊢ p</code>.</p>
+<p>If a variable occurs in several pairs, the first one counts, and the others
+have no effect.</p></li>
+<li><code>o</code> <em>n</em> <em>E</em> <em>v</em> <em>T</em> .. <em>v</em> <em>T</em>: The same, but later pairs for a variable can
+affect the names of bound variables, as in HOLTrace 1. The two differ only if
+a variable occurs twice. For example, take <code>\y. y = p</code> and the pairs
+<code>p := T, p := y</code>. With <code>s</code>, <code>=s2r\%8@@%0%8%3%3%6%3%8</code> proves
+<code>⊢ (\y. y = T) = (\y. y = T)</code>. With <code>o</code>, <code>=o2r\%8@@%0%8%3%3%6%3%8</code> proves
+<code>⊢ (\y'. y' = T) = (\y'. y' = T)</code>, because the second pair mentions <code>y</code>.</li>
+<li><code>t</code> <em>n</em> <em>E</em> <em>Y</em> <em>Y</em> .. <em>Y</em> <em>Y</em>: HOL Light's <code>INST_TYPE</code>, with <em>n</em> pairs of a
+type variable and its replacement. The first pair for a type variable counts.
+For example, <code>=t1r%7&amp;5&amp;0</code> proves <code>⊢ x = x</code> for a variable <code>x</code> of type <code>bool</code>.</li>
+</ul>
+<h3 id="derived-rules">Derived rules</h3>
+<p>These symbols stand for a few primitive steps. The reader may take any steps
+that give the same conclusion, with the same bound names, and the same
+hypotheses.</p>
+<ul>
+<li><code>y</code> <em>E</em>: <code>SYM</code>. <em>E</em> is required to prove <code>s = t</code>. This concludes <code>t = s</code>. For
+example, <code>=y#0</code> proves <code>⊢ ((\p. p) = (\p. p)) = T</code>.</li>
+<li><code>x</code> <em>C</em> <em>D</em> <em>E</em>: Turns an equation over at both ends. The three proof
+expressions are required to prove <code>a = b</code>, <code>a = r</code> and <code>r = s</code>. This concludes
+<code>b = s</code>. For example, <code>=x#0#0y#0</code> proves <code>⊢ ((\p. p) = (\p. p)) = T</code>.</li>
+<li><code>h</code> <em>A</em> <em>B</em>: <code>PROVE_HYP</code>. If <em>A</em> proves <code>G ⊢ a</code> and <em>B</em> proves <code>H ⊢ b</code>, this
+concludes <code>b</code>. The hypotheses are G, and those of H without a. If a is no
+hypothesis of <em>B</em>, the hypotheses G are added all the same. For example,
+<code>=h#1u%6</code> proves <code>⊢ T</code>.</li>
+<li><code>g</code> <em>B</em> <code>$</code> <em>n</em> <em>A</em>: The same rule with <em>B</em> first. <em>A</em> proves hypothesis <em>n</em> of
+<em>B</em>, counted from 0 in the <a href="#order-of-hypotheses">order of hypotheses</a>. Here
+<code>$</code> <em>n</em> is a number and no term. For example, <code>=gu%6$0#1</code> proves <code>⊢ T</code>.</li>
+<li><code>m</code> <em>A</em> <em>B</em>: Modus ponens, with the implication OP that <code>M</code> declares. <em>A</em> and
+<em>B</em> are required to prove <code>a</code> and <code>a OP b</code>. This concludes <code>b</code> from the merged
+hypotheses.</li>
+<li><code>n</code> <em>A</em> <em>B</em>: The same rule. It differs from <code>m</code> only within other expressions,
+see <a href="#goals">Goals</a>.</li>
+<li><code>a</code> <em>n</em> <em>E</em> <em>A</em> .. <em>A</em>: Modus ponens with <em>n</em> premises, one after the other.
+<em>E</em> is required to prove <code>a1 OP a2 OP .. b</code>, and the <em>A</em> to prove a1, a2 and so
+on. For example, if theorem 5 is <code>⊢ a ==&gt; b ==&gt; c</code>, <code>a2#5#6#7</code> proves c from
+theorems 6 and 7, which prove a and b.</li>
+</ul>
+<p><a href="#theorems-as-rules">Theorems as rules</a> describes the remaining symbols, which
+use an earlier theorem as a rule.</p>
+<h3 id="assumptions-in-scope">Assumptions in scope</h3>
+<p><code>$n</code> in a term expression is a term that the surrounding rules supply, so that
+<code>ASSUME</code> of a large statement does not have to write it. The reader keeps these
+terms on a stack, and <code>$0</code> is the innermost one.</p>
+<ul>
+<li><code>h</code>: while <em>B</em> is evaluated, the conclusion of <em>A</em> is on the stack.</li>
+<li><code>z</code>: while <em>B</em> is evaluated, the conclusion of <em>A</em> is on the stack. If the goal
+is <em>whole l = r</em>, r is on the stack while <em>A</em> is evaluated.</li>
+</ul>
+<p>For example, in <code>=h#1u$0</code>, the conclusion of <code>#1</code> is <code>T</code>, so <code>u$0</code> means <code>u%6</code>.
+The line <code>=h#1u$0</code> proves <code>⊢ T</code>.</p>
+<p>The evaluation of a lemma or a premise inside <em>A</em> or <em>B</em> sees the same stack. At
+the start of a line, the stack is empty.</p>
+<h2 id="goals">Goals</h2>
+<p>Before the reader evaluates a part of an expression, it often knows something
+about the result. For example, after the first premise of <code>TRANS</code> has given
+<code>⊢ s = m</code>, the left side of the second premise has to be m. In <code>=v#0r</code>, <code>r</code>
+therefore stands for <code>REFL</code> of the right side of theorem 0, and no term follows
+it: <code>=v#0r</code> proves <code>⊢ T = ((\p. p) = (\p. p))</code>.</p>
+<p>This knowledge is the <em>goal</em> of the part:</p>
 <div class="scroll"><table>
 <tr><th>Goal</th><th>Knowledge about the theorem</th></tr>
 <tr><td><em>none</em></td><td>Nothing</td></tr>
@@ -229,7 +356,9 @@ goals of later parts, <code>*</code> gives out numbers, and <code>.</code> finds
 <tr><td><em>whole t</em></td><td>The conclusion is t</td></tr>
 <tr><td><em>shape t</em></td><td>The conclusion is t, except for names of bound variables</td></tr>
 </table></div>
-<p>The expression after <code>=</code> has the goal <em>none</em>.</p>
+<p>The expression after <code>=</code> has the goal <em>none</em>. For all other parts, the tables
+below give the goal. The goal decides which arguments are written, so a writer
+has no choice: an argument that the goal determines must be left out.</p>
 <p>Except in <em>shape</em>, the term t has the bound names of the theorem. <em>shape</em>
 arises only from hypotheses, because kernels may forget the bound names there.
 Only <code>.</code> uses such a goal, and <code>*</code>, macros and <code>u</code> as a premise pass it on.
@@ -237,38 +366,24 @@ Only <code>.</code> uses such a goal, and <code>*</code>, macros and <code>u</co
 <p>A goal is a hint. The reader does not compare the result with it. If the
 result is another theorem, a later rule usually fails. If none does, the file
 proves something else than its author wanted.</p>
-<h3 id="primitive-rules">Primitive rules</h3>
-<p>In the tables, E stands for a proof expression, T for a term expression and Y
-for a type. <em>Equation</em> means the constant <code>=</code> applied to two terms. The column
-on the right gives the arguments in the order in which they stand in the file,
-each with its goal.</p>
+<h3 id="terms-determined-by-goals">Terms determined by goals</h3>
+<p><em>Equation</em> means the constant <code>=</code> applied to two terms.</p>
 <div class="scroll"><table>
-<tr><th>Symbol</th><th>Result</th><th>Arguments</th></tr>
-<tr><td><code>r</code></td><td><code>REFL t</code></td><td>Goal <em>left t</em> or <em>right t</em>: nothing. <em>whole l = r</em>: nothing, and t is l. Otherwise T for t</td></tr>
-<tr><td><code>u</code></td><td><code>ASSUME t</code></td><td>Goal <em>whole t</em>: nothing. Otherwise T for t</td></tr>
-<tr><td><code>b</code></td><td><code>⊢ (\v. s) x = s[x/v]</code></td><td>Goal <em>left t</em>: nothing; t is the left side. <em>whole l = r</em>: nothing; l is the left side. Otherwise T for the left side</td></tr>
-<tr><td><code>e</code></td><td><code>MK_COMB</code></td><td>E for the functions, E for the arguments, see below</td></tr>
-<tr><td><code>f</code></td><td><code>ABS</code></td><td>E for the bodies, see below</td></tr>
-<tr><td><code>v</code></td><td><code>TRANS A B</code></td><td>E for A and E for B, see below</td></tr>
-<tr><td><code>w</code></td><td><code>TRANS A B</code></td><td>E for B, then E for A, see below</td></tr>
-<tr><td><code>p</code></td><td><code>EQ_MP A B</code></td><td>See below. With goal <em>whole</em>, A comes first</td></tr>
-<tr><td><code>q</code></td><td><code>EQ_MP A B</code></td><td>See below. With goal <em>whole</em>, B comes first</td></tr>
-<tr><td><code>z</code></td><td><code>DEDUCT_ANTISYM_RULE A B</code></td><td>E for A, then E for B, see below</td></tr>
-<tr><td><code>s&lt;n&gt;</code></td><td><code>INST</code></td><td>E with goal <em>none</em>, then n pairs <code>TT</code>: a variable and its value</td></tr>
-<tr><td><code>o&lt;n&gt;</code></td><td>HOLTrace 1 <code>INST</code></td><td>Same operands as <code>s&lt;n&gt;</code>, retaining all pairs for binder renaming</td></tr>
-<tr><td><code>t&lt;n&gt;</code></td><td><code>INST_TYPE</code></td><td>E with goal <em>none</em>, then n pairs <code>YY</code>: a type variable and its value</td></tr>
+<tr><th>Symbol</th><th>Goal</th><th>Term</th></tr>
+<tr><td><code>r</code></td><td><em>left t</em>, <em>right t</em></td><td>Left out: t</td></tr>
+<tr><td></td><td><em>whole l = r</em></td><td>Left out: l</td></tr>
+<tr><td></td><td><em>none</em></td><td>Written</td></tr>
+<tr><td><code>u</code></td><td><em>whole t</em></td><td>Left out: t</td></tr>
+<tr><td></td><td>any other</td><td>Written</td></tr>
+<tr><td><code>b</code></td><td><em>left t</em></td><td>Left out: t</td></tr>
+<tr><td></td><td><em>whole l = r</em></td><td>Left out: l</td></tr>
+<tr><td></td><td><em>none</em>, <em>right t</em></td><td>Written</td></tr>
 </table></div>
-<p><code>b</code> allows any argument x, as <code>BETA_CONV</code> does. The reader proves the primitive
-case <code>(\v. s) v = s</code> and instantiates v with x. If x is v, it leaves out the
-instantiation.</p>
-<p>Each pair in <code>s</code> or <code>o</code> gives a variable and a replacement of the same
-type. Each pair in <code>t</code> gives a type variable and a replacement type.
-The first pair for a variable determines its replacement. When choosing a
-fresh binder name, <code>o</code> also examines later pairs, as HOLTrace 1 does. For example, under <code>\y. y = x</code>, the
-pairs <code>x := z, x := y</code> give <code>\y. y = z</code> with <code>s</code> and <code>\y'. y' = z</code> with
-<code>o</code>. A later exact-goal lookup can distinguish these binder names.</p>
-<p>The other rules hand parts of their goal to their premises. m always stands
-for the middle term, taken from the premise that has just been proved.</p>
+<h3 id="goals-of-premises">Goals of premises</h3>
+<p>The table gives the arguments in the order in which they stand in the file, each
+with its goal. m always stands for the middle term, taken from the premise that
+has just been proved. For <code>v</code>, <code>w</code>, <code>p</code> and <code>q</code>, A is the first premise of the
+HOL Light rule and B the second one: <code>TRANS A B</code> and <code>EQ_MP A B</code>.</p>
 <div class="scroll"><table>
 <tr><th>Symbol</th><th>Goal</th><th>Arguments with their goals</th></tr>
 <tr><td><code>e</code></td><td><em>left f x</em></td><td><em>left f</em>, then <em>left x</em></td></tr>
@@ -297,65 +412,40 @@ for the middle term, taken from the premise that has just been proved.</p>
 <p>If the goal does not have the form that the table shows, for example <em>left t</em>
 for <code>e</code> where t is no application, the file is invalid. The bound variable of
 the abstraction that <code>f</code> proves is always v.</p>
-<h3 id="derived-rules">Derived rules</h3>
-<p>These symbols stand for a few primitive steps. The reader may take any steps
-that give the same conclusion, with the same bound names, and the same
-hypotheses.</p>
-<p><code>y</code> is <code>SYM</code>. It has one argument, E. The goals <em>left t</em>, <em>right t</em> and
-<em>whole l = r</em> become <em>right t</em>, <em>left t</em> and <em>whole r = l</em>.</p>
-<p><code>x</code> turns an equation over at both ends. From C: <code>⊢ a = b</code>, T: <code>⊢ a = r</code> and
-D: <code>⊢ r = s</code> it concludes <code>⊢ b = s</code>.</p>
+<p>The remaining premises and symbols have these goals:</p>
+<ul>
+<li><code>s</code>, <code>o</code> and <code>t</code>: <em>none</em> for the theorem.</li>
+<li><code>y</code>: <em>left t</em>, <em>right t</em> and <em>whole l = r</em> become <em>right t</em>, <em>left t</em> and
+<em>whole r = l</em>.</li>
+<li><code>*</code> passes its goal on, and <code>_</code> replaces it by <em>none</em>.</li>
+</ul>
+<p>For <code>x</code>, the arguments are called C: <code>⊢ a = b</code>, D: <code>⊢ a = r</code> and E: <code>⊢ r = s</code>:</p>
 <div class="scroll"><table>
 <tr><th>Goal</th><th>Arguments with their goals</th></tr>
-<tr><td><em>left b</em></td><td>C: <em>right b</em>, then T: <em>left a</em>, then D: <em>left r</em></td></tr>
-<tr><td><em>whole b = s</em></td><td>C: <em>right b</em>, then T: <em>left a</em>, then D: <em>whole r = s</em></td></tr>
-<tr><td><em>right s</em></td><td>D: <em>right s</em>, then T: <em>right r</em>, then C: <em>left a</em></td></tr>
-<tr><td><em>none</em></td><td>C: <em>none</em>, then T: <em>left a</em>, then D: <em>left r</em></td></tr>
+<tr><td><em>left b</em></td><td>C: <em>right b</em>, then D: <em>left a</em>, then E: <em>left r</em></td></tr>
+<tr><td><em>whole b = s</em></td><td>C: <em>right b</em>, then D: <em>left a</em>, then E: <em>whole r = s</em></td></tr>
+<tr><td><em>right s</em></td><td>E: <em>right s</em>, then D: <em>right r</em>, then C: <em>left a</em></td></tr>
+<tr><td><em>none</em></td><td>C: <em>none</em>, then D: <em>left a</em>, then E: <em>left r</em></td></tr>
 </table></div>
-<p>After the first theorem, a is the left side of C (or of T for <em>right s</em>), and r
-is the right side of T (or the left side of D for <em>right s</em>).</p>
-<p><code>h</code> and <code>g</code> are <code>PROVE_HYP A B</code>: from <code>G ⊢ p</code> and <code>H ⊢ q</code> they conclude
-<code>G ∪ (H − p) ⊢ q</code>. If p is no hypothesis of B, the hypotheses G are added all
-the same.</p>
+<p>After the first theorem, a is the left side of C (or of D for <em>right s</em>), and r
+is the right side of D (or the left side of E for <em>right s</em>).</p>
+<p>The other derived rules have these goals:</p>
 <div class="scroll"><table>
 <tr><th>Symbol</th><th>Arguments with their goals</th></tr>
 <tr><td><code>h</code></td><td>A: <em>none</em>, then B: the goal of <code>h</code></td></tr>
-<tr><td><code>g</code></td><td>B: the goal of <code>g</code>, then <code>$n</code>, then A. A proves hypothesis n of B</td></tr>
-</table></div>
-<p><code>$n</code> in <code>g</code> is a number and no term. It counts the hypotheses of B from 0 in the
-<a href="#order-of-hypotheses">order of hypotheses</a>. The goal for A is <em>whole t</em> if
-this hypothesis t contains no abstraction, and <em>shape t</em> if it does.</p>
-<p><code>a</code>, <code>m</code> and <code>n</code> are modus ponens with the implication OP that <code>M</code> declares.</p>
-<div class="scroll"><table>
-<tr><th>Symbol</th><th>Arguments with their goals</th></tr>
+<tr><td><code>g</code></td><td>B: the goal of <code>g</code>, then <code>$n</code>, then A: <em>whole t</em> if hypothesis t contains no abstraction, and <em>shape t</em> if it does</td></tr>
+<tr><td><code>m</code></td><td>A: <em>none</em>, then B: <em>none</em></td></tr>
+<tr><td><code>n</code></td><td>A: <em>none</em>, giving <code>⊢ a</code>; then B: <em>whole a OP t</em> if the goal is <em>whole t</em>, else <em>none</em></td></tr>
 <tr><td><code>a&lt;n&gt;</code></td><td>E: <em>none</em>. Then n times: from <code>⊢ p OP q</code>, the argument for p with goal <em>whole p</em>, and MP</td></tr>
-<tr><td><code>m</code></td><td>The premise <code>⊢ p</code>: <em>none</em>. Then <code>⊢ p OP q</code>: <em>none</em></td></tr>
-<tr><td><code>n</code></td><td>The premise <code>⊢ p</code>: <em>none</em>. Then <code>⊢ p OP q</code>: <em>whole p OP t</em> if the goal is <em>whole t</em>, else <em>none</em></td></tr>
 </table></div>
-<h3 id="existing-theorems">Existing theorems</h3>
-<div class="scroll"><table>
-<tr><th>Symbol</th><th>Result</th></tr>
-<tr><td><code>#n</code></td><td>Theorem n</td></tr>
-<tr><td><code>-n</code></td><td>The theorem n places back; <code>-1</code> is the latest one</td></tr>
-<tr><td><code>.</code></td><td>A theorem that the goal identifies, see <a href="#recall">Recall</a></td></tr>
-<tr><td><code>*E</code></td><td>E, evaluated with the same goal. It also becomes the next theorem</td></tr>
-<tr><td><code>_E</code></td><td>E, evaluated with the goal <em>none</em></td></tr>
-</table></div>
-<h3 id="assumptions-in-scope">Assumptions in scope</h3>
-<p><code>$n</code> in a term expression is a term that the surrounding rules supply, so that
-<code>ASSUME</code> of a large statement does not have to write it. The reader keeps these
-terms on a stack, and <code>$0</code> is the innermost one.</p>
-<ul>
-<li><code>h</code>: while B is evaluated, the conclusion of A is on the stack.</li>
-<li><code>z</code>: while B is evaluated, the conclusion of A is on the stack. If the goal
-is <em>whole l = r</em>, r is on the stack while A is evaluated.</li>
-</ul>
-<p>The evaluation of a lemma or a premise inside A or B sees the same stack. At
-the start of a line, the stack is empty.</p>
-<h3 id="recall">Recall</h3>
-<p><code>.</code> finds a theorem by its conclusion. The <em>keys</em> of a theorem are both sides
-of its conclusion if this is an equation, and otherwise the whole conclusion. A
-left side, a right side and a whole statement are different kinds of keys.</p>
+<h2 id="recall">Recall</h2>
+<p><code>.</code> finds an earlier theorem by its conclusion, so that no number is needed. For
+example, in <code>=q#0.</code>, the equation is <code>T = ((\p. p) = (\p. p))</code>. The other premise
+has to be <code>T</code>, and <code>.</code> finds theorem 1. The line <code>=q#0.</code> proves
+<code>⊢ (\p. p) = (\p. p)</code>, like <code>=q#0#1</code>.</p>
+<p>The <em>keys</em> of a theorem are both sides of its conclusion if this is an
+equation, and otherwise the whole conclusion. A left side, a right side and a
+whole statement are different kinds of keys.</p>
 <p>The reader records theorems in two places:</p>
 <ul>
 <li><p><em>Recent results.</em> When one of the symbols</p>
@@ -381,9 +471,12 @@ goes on to older theorems with the same key.</p>
 <p>Terms are compared exactly, with their bound names. For the goal <em>shape t</em>, both
 the key and the goal are compared up to the names of bound variables.</p>
 <h2 id="theorems-as-rules">Theorems as rules</h2>
-<p><code>i&lt;n&gt;</code> and seven related symbols use a theorem L, the <em>lemma</em>, as a rule with n
-premises. The reader finds the variables of L by matching and removes the
-premises by cuts.</p>
+<p>A theorem can be used as a rule, called a <em>lemma</em> here. For example, theorem 0,
+<code>⊢ T = ((\p. p) = (\p. p))</code>, turns a proof of <code>T</code> into one of its right side:
+<code>=}1#0#1</code> proves <code>⊢ (\p. p) = (\p. p)</code>. In <code>}1#0#1</code>, the number 1 counts the
+premises, <code>#0</code> is the lemma, and <code>#1</code> its premise.</p>
+<p><code>i&lt;n&gt;</code> and seven related symbols use a lemma L with n premises. The reader finds
+the variables of L by matching and removes the premises by cuts.</p>
 <p>For example, let L be the theorem</p>
 <pre><code>|- m &lt;= n ==&gt; n &lt;= p ==&gt; m &lt;= p</code></pre>
 <p>Then <code>j2LAB</code> with the goal <em>whole a &lt;= b</em> is a use of L with two premises. The
@@ -502,12 +595,15 @@ function before argument. At the first place where one has a free variable and
 the other has a constant, an application, an abstraction or a bound variable,
 the other one wins. If no pattern fits, the file is invalid.</p>
 <h2 id="macros">Macros</h2>
+<p>A macro stands for a piece of an expression that occurs often. For example,
+macro 0 above has the body <code>q#0?</code>, and <code>?</code> stands for an argument. So <code>=!0#1</code>
+means <code>=q#0#1</code>, and <code>=!0#1</code> proves <code>⊢ (\p. p) = (\p. p)</code>.</p>
 <p><code>!B</code> declares a macro. B is a sequence of symbols, each with its number if it
 has one. It does not have to be a complete expression. In any expression, <code>!n</code>
 stands for the body of macro n.</p>
 <p><code>?</code> in a body stands for an argument. The arguments follow the call, in the
-order of the <code>?</code> in the body. For example, let macro 0 have the body <code>py?#7</code>.
-Then <code>!0E</code> stands for <code>pyE#7</code>.</p>
+order of the <code>?</code> in the body. For example, if macro 1 has the body <code>py?#7</code>,
+<code>!1E</code> stands for <code>pyE#7</code>.</p>
 <p>A <code>?</code> stands for one complete proof expression, term expression or type. It can
 also stand for <code>$n</code> in <code>g</code>, for a premise of a lemma, or for the use of a lemma
 after <code>;</code>. The goal at the place of the <code>?</code> applies. A body can end in the
@@ -520,7 +616,7 @@ at the position below, and continues in the body.</p>
 <p>A body may call macros that are declared later, but at the time of a call the
 macros it reaches must exist. No macro may reach itself through calls in
 bodies. A macro may be called in its own argument, as in <code>!0!0E</code>.</p>
-<h2 id="example-a-use-of-lemmas">A proof using lemmas</h2>
+<h2 id="a-proof-using-lemmas">A proof using lemmas</h2>
 <p>This line proves <code>⊢ (!) P ==&gt; P x</code>, the lemma behind HOL Light's <code>SPEC</code>. It comes
 from a file with some lemmas of <code>bool.ml</code>:</p>
 <pre><code>=}1-Oz}1#J-1@%V%O!0</code></pre>

@@ -17,8 +17,9 @@ holtrace-opt compact pruned.50 -o pruned.5c
 `holtrace-opt`, and other versions may not read existing files. Keep the
 original traces.
 
-The format has a prose reference and a Verus specification. A test compares
-the text of the Markdown and HTML references.
+The format has a prose reference and a Verus specification. A test replays the
+examples of the reference, and [generates](tests/spec.rs) its HTML page from the
+Markdown file.
 [Markdown reference](holtrace-c.md) · [HTML reference](../../docs/holtrace-c.html) · [Verus file semantics](../spec/src/compact/file.rs) · [Comparison with HOLTrace 1](../../docs/holtrace-c-vs-1.html)
 
 ## Contracts and implementations

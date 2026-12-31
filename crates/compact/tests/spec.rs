@@ -1,63 +1,183 @@
-//! The specification exists twice: `holtrace-c.md` next to the code, and
-//! `docs/holtrace-c.html` in the manual. Both have to say the same.
+//! Checks the format reference `holtrace-c.md`: the examples prove what the
+//! text says, and `docs/holtrace-c.html` in the manual is the same page.
+//!
+//! After a change of the Markdown file, write the HTML file with
+//!
+//! ```sh
+//! UPDATE_DOCS=1 cargo test -p compact --test spec
+//! ```
+#![cfg(feature = "convert")]
 
-/// The text between the tags of `html`.
-fn without_tags(html: &str) -> String {
-    let mut text = String::new();
-    for part in html.split('<') {
-        // tags inside a word, as in `<code>x</code>s`, leave no gap
-        let (tag, rest) = part.split_once('>').unwrap_or(("", part));
-        let name = tag.trim_start_matches('/').split(' ').next().unwrap();
-        if !["", "a", "code", "em", "strong"].contains(&name) {
-            text.push(' ');
-        }
-        text.push_str(rest);
-    }
-    text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")
+use compact::replay::inspect_proof;
+
+const SPEC: &str = include_str!("../holtrace-c.md");
+
+/// The lines of code block `n`, without the explanations on the right.
+fn block(n: usize) -> String {
+    let text = SPEC.split("```").nth(2 * n + 1).unwrap().strip_prefix("text\n").unwrap();
+    text.lines().map(|l| l.split("  ").next().unwrap().to_owned() + "\n").collect()
 }
 
-/// The text of `md` without Markdown's markup. Code stays exactly as it is.
-fn without_markup(md: &str) -> String {
-    let mut fenced = false;
-    let mut text = String::new();
-    for line in md.lines() {
-        if line.trim_start().starts_with("```") {
-            fenced = !fenced;
-        } else if fenced {
-            text.push_str(line);
-        } else {
-            let item = line.trim_start().split_once(". ").filter(|(n, _)| n.parse::<u32>().is_ok());
-            let line = item.map_or(line, |(_, rest)| rest).trim_start_matches(['#', '-', ' ']);
-            // a line between the head and the body of a table
-            let line = if line.chars().all(|c| "|- ".contains(c)) { "" } else { line };
-            for (k, part) in line.split('`').enumerate() {
-                text.push_str(&if k % 2 == 1 { part.into() } else { without_targets(part).replace(['*', '['], "").replace('|', " ") });
-            }
-        }
-        text.push('\n');
-    }
-    text
+/// A sequent without types and brackets, which the page and the program write
+/// in different ways.
+fn plain(sequent: &str) -> String {
+    let text = sequent.replace(":bool", "").replace(['(', ')', '[', ']'], "").replace("|-", "⊢");
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// The text of `md` without the targets of its links.
-fn without_targets(md: &str) -> String {
-    let mut parts = md.split("](");
-    let mut text = parts.next().unwrap().to_string();
-    for part in parts {
-        text.push_str(part.split_once(')').unwrap().1);
-    }
-    text
+/// What `file` proves under the name `X`.
+fn proved(file: &str) -> String {
+    let r = inspect_proof(file.as_bytes()).unwrap_or_else(|e| panic!("{e}\n{file}"));
+    let th = r.named.iter().find(|n| n.1 == "X").unwrap().0;
+    plain(&r.proof.show_thm(th, 1000))
 }
 
 #[test]
-fn both_copies_of_the_specification_say_the_same() {
-    let md = include_str!("../holtrace-c.md");
-    let html = include_str!("../../../docs/holtrace-c.html");
-    let main = html.split_once("<main>").unwrap().1.split_once("</main>").unwrap().0;
-    let (md, html) = (without_markup(md), without_tags(main));
-    let (md, html): (Vec<_>, Vec<_>) = (md.split_whitespace().collect(), html.split_whitespace().collect());
-    if let Some(i) = (0..md.len().max(html.len())).find(|&i| md.get(i) != html.get(i)) {
-        let near = |w: &[&str]| w[i.saturating_sub(8).min(w.len())..(i + 8).min(w.len())].join(" ");
-        panic!("holtrace-c.md:   {}\nholtrace-c.html: {}", near(&md), near(&html));
+fn the_examples_prove_what_the_page_says() {
+    let first = block(0);
+    assert_eq!(first.len(), 130);
+    assert_eq!(proved(&first.replace("Truth", "X")), "⊢ T");
+    // the lines that the examples need are the block after the one with the symbols
+    let context = first + &block(2);
+    // "`=LINE` proves `SEQUENT`"; all these lines declare theorem 2
+    let words = SPEC.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut count = 0;
+    for (before, after) in words.match_indices("` proves `").map(|(i, m)| (&words[..i], &words[i + m.len()..])) {
+        let line = before.rsplit('`').next().unwrap();
+        if line.starts_with('=') {
+            assert_eq!(proved(&format!("{context}{line}\n/2 X\n")), plain(after.split('`').next().unwrap()), "{line}");
+            count += 1;
+        }
+    }
+    assert!(count >= 20, "{count} examples");
+}
+
+// ---- the page in the manual ----
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// Code, links, `**strong**` and `*emphasis*`.
+fn inline(text: &str) -> String {
+    let split = |start: &str, end: &str| {
+        let (before, rest) = text.split_once(start)?;
+        let (inside, after) = rest.split_once(end)?;
+        Some((before, inside, after))
+    };
+    // code first: it can contain the other marks
+    if let Some((before, code, after)) = split("`", "`") {
+        // a link or emphasis around code
+        let open = before.rfind('[').filter(|&i| !before[i..].contains("]("));
+        if let Some((i, (label, rest))) = open.and_then(|i| Some((i, text[i + 1..].split_once("](")?))) {
+            let (target, rest) = rest.split_once(')').unwrap();
+            return format!("{}<a href=\"{}\">{}</a>{}", inline(&text[..i]), link(target), inline(label), inline(rest));
+        }
+        if before.matches("**").count() % 2 == 1 {
+            let (before, rest) = text.split_once("**").unwrap();
+            let (inside, after) = rest.split_once("**").unwrap();
+            return format!("{}<strong>{}</strong>{}", inline(before), inline(inside), inline(after));
+        }
+        return format!("{}<code>{}</code>{}", inline(before), escape(code), inline(after));
+    }
+    if let Some((before, rest)) = text.split_once('[').filter(|p| p.1.contains("](")) {
+        let (label, rest) = rest.split_once("](").unwrap();
+        let (target, after) = rest.split_once(')').unwrap();
+        return format!("{}<a href=\"{}\">{}</a>{}", inline(before), link(target), inline(label), inline(after));
+    }
+    for (mark, tag) in [("**", "strong"), ("*", "em")] {
+        if let Some((before, inside, after)) = split(mark, mark) {
+            return format!("{}<{tag}>{}</{tag}>{}", inline(before), inline(inside), inline(after));
+        }
+    }
+    escape(text)
+}
+
+/// The page is in another directory than the Markdown file.
+fn link(target: &str) -> &str {
+    target.strip_prefix("../../docs/").unwrap_or(target)
+}
+
+/// The anchor that GitHub gives a heading.
+fn anchor(heading: &str) -> String {
+    let text = heading.to_lowercase().replace(' ', "-");
+    text.chars().filter(|&c| c.is_alphanumeric() || c == '-' || c == '_').collect()
+}
+
+/// The number of characters before the text of a list item, and the kind of list.
+fn item(line: &str) -> Option<(usize, &'static str)> {
+    if line.starts_with("- ") {
+        return Some((2, "ul"));
+    }
+    let (number, _) = line.split_once(". ")?;
+    number.parse::<u32>().ok().map(|_| (number.len() + 2, "ol"))
+}
+
+fn row(line: &str, tag: &str) -> String {
+    let cells = line.trim_matches('|').split('|');
+    let cells: String = cells.map(|c| format!("<{tag}>{}</{tag}>", inline(c.trim()))).collect();
+    format!("<tr>{cells}</tr>\n")
+}
+
+fn html(lines: &[&str]) -> String {
+    let mut out = String::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let start = i;
+        let line = lines[i];
+        i += 1;
+        if line.is_empty() {
+        } else if line.starts_with("```") {
+            i += lines[i..].iter().position(|l| *l == "```").unwrap() + 1;
+            out += &format!("<pre><code>{}</code></pre>\n", escape(&lines[start + 1..i - 1].join("\n")));
+        } else if line.starts_with('#') {
+            let (level, text) = line.split_once(' ').unwrap();
+            let level = level.len();
+            let id = if level == 1 { String::new() } else { format!(" id=\"{}\"", anchor(text)) };
+            out += &format!("<h{level}{id}>{}</h{level}>\n", inline(text));
+        } else if line.starts_with('|') {
+            i += lines[i..].iter().take_while(|l| l.starts_with('|')).count();
+            let body: String = lines[start + 2..i].iter().map(|l| row(l, "td")).collect();
+            out += &format!("<div class=\"scroll\"><table>\n{}{body}</table></div>\n", row(line, "th"));
+        } else if let Some((_, list)) = item(line) {
+            out += &format!("<{list}>\n");
+            i = start;
+            while let Some((indent, _)) = lines.get(i).and_then(|l| item(l)) {
+                let mut part = vec![&lines[i][indent..]];
+                i += 1;
+                while i < lines.len()
+                    && (lines[i].starts_with(&" ".repeat(indent))
+                        || lines[i].is_empty() && lines.get(i + 1).is_some_and(|l| l.starts_with("  ")))
+                {
+                    part.push(lines[i].get(indent..).unwrap_or(""));
+                    i += 1;
+                }
+                let text = html(&part);
+                // an item of one paragraph needs no tag for it
+                let one = text.matches("<p>").count() == 1 && text.ends_with("</p>\n");
+                let text = if one { text.replace("<p>", "").replace("</p>\n", "") } else { text.trim_end().to_owned() };
+                out += &format!("<li>{text}</li>\n");
+            }
+            out += &format!("</{list}>\n");
+        } else {
+            let more = |l: &&&str| !l.is_empty() && !l.starts_with("```") && item(l).is_none();
+            i += lines[i..].iter().take_while(more).count();
+            out += &format!("<p>{}</p>\n", inline(&lines[start..i].join("\n")));
+        }
+    }
+    out
+}
+
+#[test]
+fn the_page_in_the_manual_is_the_same() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/holtrace-c.html");
+    let old = std::fs::read_to_string(path).unwrap();
+    let (head, rest) = old.split_once("<main>\n").unwrap();
+    let foot = rest.split_once("</main>").unwrap().1;
+    let new = format!("{head}<main>\n{}</main>{foot}", html(&SPEC.lines().collect::<Vec<_>>()));
+    if std::env::var_os("UPDATE_DOCS").is_some() {
+        std::fs::write(path, new).unwrap();
+    } else {
+        assert!(old == new, "docs/holtrace-c.html is out of date; run UPDATE_DOCS=1 cargo test -p compact --test spec");
     }
 }
