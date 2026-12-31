@@ -1,64 +1,103 @@
-# Source files of the HOL and HOLTrace specification
+# HOL and HOLTrace specification modules
 
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
-`holtrace-spec` defines the theorems of higher-order logic (HOL) and the valid
-files of the two HOLTrace formats, and proves how they relate. This page lists
-the files with the main definitions and theorems.
+HOLTrace 1 and HOLTrace-c record declarations and inferences from HOL
+Light. The Verus definitions specify replay for both formats. The
+soundness proofs establish that each named sequent in a successful replay
+is derivable in higher-order logic (HOL) from the file’s declarations.
+[Specification overview](../README.md)
 
-## Definitions
+## HOL derivability
 
-A format has a *syntax*, the bytes of a file, and a *semantics*, the theorems
-that the file proves.
+`proves` defines derivability of a sequent `Γ ⊢ p` from a theory’s axioms
+by the ten primitive inference rules. `legal` requires each declaration
+to be allowed in the theory built by the preceding declarations.
+`theory_of` gives the available type operators, constants and axioms.
+[HOL definitions](hol.rs)
 
-| Subject | File | Main definitions |
-| --- | --- | --- |
-| HOL | [hol.rs](hol.rs) | `proves`, `theory_of`, `legal` |
-| HOLTrace 1, syntax | [v1/mod.rs](v1/mod.rs) | `instruction`, `decode` |
-| HOLTrace 1, semantics | [trace/mod.rs](trace/mod.rs), [trace/rules.rs](trace/rules.rs) | `step`, `replay` |
-| HOLTrace 1, valid files | [v1/mod.rs](v1/mod.rs) | `accepts_bytes` |
-| HOLTrace-c, syntax | [compact/wire.rs](compact/wire.rs) | `parses` |
-| HOLTrace-c, semantics | [compact/file.rs](compact/file.rs), [compact/eval.rs](compact/eval.rs) | `evaluate`, `dispatch` |
-| HOLTrace-c, valid files | [compact/file.rs](compact/file.rs) | `accepts_bytes` |
-| Meaning of a replayed trace in HOL | [trace/claims.rs](trace/claims.rs) | `justifies`, `st_claims` |
-| Comparison of two HOLTrace 1 files | [trace/comparison.rs](trace/comparison.rs) | `compares` |
-| Conversion between the formats | [conversion/lossless.rs](conversion/lossless.rs) | `converts` |
-| Report of `holtrace-opt validate` | [presentation/report.rs](presentation/report.rs) | `wire_report` |
+## File syntax and replay
 
-Both formats end in the same semantics: evaluation of a HOLTrace-c file gives
-primitive records, and these use `step` from `trace/mod.rs`.
+`step` applies one decoded instruction to the replay tables. `replay`
+starts with the built-in HOL symbols and applies the instructions in
+order. Both formats use these steps for primitive inference.
+[Decoded instructions](trace/mod.rs) · [Replay tables](trace/state.rs) · [Primitive rules](trace/rules.rs)
 
-## Theorems
+### HOLTrace 1
 
-| Statement | File | Theorem |
-| --- | --- | --- |
-| A sequent is derivable in HOL if and only if a valid HOLTrace 1 file proves it | [v1/completeness.rs](v1/completeness.rs) | `v1_complete` |
-| Valid HOLTrace 1 files prove only theorems of HOL | [v1/soundness.rs](v1/soundness.rs) | `v1_bytes_sound` |
-| Valid HOLTrace-c files prove only theorems of HOL, and HOLTrace 1 lines prove the same | [conversion/file.rs](conversion/file.rs) | `compact_file_has_v1_proof` |
-| A HOLTrace-c file proves the same as a given HOLTrace 1 file, if its names and numbers fit | [conversion/encode.rs](conversion/encode.rs) | `v1_has_full_compact_proof` |
-| The bytes of a HOLTrace-c file determine its result | [compact/fuel.rs](compact/fuel.rs) | `unique` |
+`decode` reads the records of either dialect, with or without claims,
+and resolves references to absolute indices. `accepts_bytes` requires
+successful replay, at least one named theorem and every requested name.
+[HOLTrace 1 syntax and acceptance](v1/mod.rs)
 
-The first theorem fixes the axioms and definitions and requires names that a file
-can contain. Most of its proof is about decoded lines and is in `trace/`:
-[soundness.rs](trace/soundness.rs) for one direction, and
-[completeness.rs](trace/completeness.rs) and
-[derivations.rs](trace/derivations.rs) for the other.
+### HOLTrace-c
 
-## File names
+`parses` reads the bytes as commands and leaves proof expressions as
+sequences of symbols. `evaluate` processes the commands in order and
+uses `dispatch` to interpret each proof symbol under its current goal.
+[Compact syntax](compact/wire.rs) · [File evaluation](compact/file.rs) · [Proof expression evaluation](compact/eval.rs)
 
-Some names occur in several directories. They have the same role in each:
+`validates` relates the bytes to the final replay tables. `accepts_bytes`
+also requires every requested theorem name. [Compact validation](compact/file.rs)
 
-| Name | Role |
-| --- | --- |
-| `mod.rs` | The main definitions of the directory |
-| `write.rs` | The bytes for given lines |
-| `wire.rs` | Bytes of a file: the HOLTrace-c syntax in `compact/`, the proof that writing and reading agree in `conversion/`, and derivations with printable names in `trace/derivations/` |
-| `file.rs` | Whole HOLTrace-c files: their evaluation in `compact/`, and their conversion to HOLTrace 1 in `conversion/` |
-| `spelling.rs` | Names and numbers that a file can contain |
-| `soundness.rs` | What is accepted is derivable: for lines in `trace/`, and for bytes in `v1/` |
-| `completeness.rs` | What is derivable is accepted, in the same two steps |
-| `comparison.rs` | Comparison of two files in `trace/`, and its result for converted files in `conversion/` |
-| `*_facts.rs` | Lemmas about one file with definitions |
+## Soundness and completeness
 
-A directory next to a file of the same name, such as `presentation/` and
-`presentation.rs`, contains the parts of that file.
+`st_claims` reads the axioms, definitions and named sequents from the
+replay tables. `justifies` requires legal declarations and derivability
+of each named sequent from those declarations.
+[Interpretation in HOL](trace/claims.rs)
+
+- `v1_bytes_sound` proves that the named sequents of an accepted
+  HOLTrace 1 file follow from its listed declarations. [Ordinary soundness](v1/soundness.rs)
+- `compact_file_has_v1_proof` gives ordinary instructions that replay
+  with the same declarations and named sequents as a valid HOLTrace-c
+  file. Each named sequent is derivable from those declarations.
+  [Compact soundness](conversion/file.rs)
+- `v1_complete` applies to either HOLTrace 1 dialect when the legal
+  declarations, sequent and theorem name fit its spelling rules. The
+  sequent is derivable from those declarations exactly when an accepted
+  file lists them and names the sequent. [Ordinary completeness](v1/completeness.rs)
+
+The decoded soundness proof establishes derivability after each
+instruction. The decoded completeness proof constructs a trace from a
+HOL derivation. Its construction renames auxiliary variables when
+writing the proof requires spellable names.
+[Replay soundness](trace/soundness.rs) · [Decoded completeness](trace/completeness.rs) · [Derivation construction](trace/derivations.rs) · [Spellable derivations](trace/derivations/wire.rs)
+
+## Conversion between formats
+
+`converts` relates replayable files with the same declared symbols,
+axioms, definitions and exact named sequents. The named sequents
+retain their bound-variable names and hypothesis order.
+[Lossless byte conversion](conversion/lossless.rs)
+
+For compaction, `encode` maps ordinary instructions to compact records.
+For a replayable ordinary file, `v1_has_full_compact_proof` shows that
+the explicit compact encoding preserves declarations and named sequents.
+The compact writer produces valid bytes when the encoding meets
+`writable_file`.
+[Record encoding](compact/mod.rs) · [Encoding proof](conversion/encode.rs) · [Compact writer](compact/write.rs) · [Compact decoding round trip](conversion/wire.rs)
+
+For expansion, `expand_file` extracts ordinary instructions from
+a successful compact evaluation. `expand_file_preserves` proves that replay of those
+instructions preserves declarations and named sequents.
+[Expansion and preservation](conversion/file.rs)
+
+The ordinary writers serialize writable instructions with or without
+inference claims. The spelling modules define the shared encodings for
+numbers and names and the spelling conditions for ordinary traces.
+[Writer without claims](v1/write.rs) · [Writer with claims](v1/write/claimed.rs) · [Shared spelling](spelling.rs) · [Ordinary spelling](v1/spelling.rs)
+
+## Comparison and validation reports
+
+`compares` relates two ordinary files that agree on the selected named
+sequents and their required definitions. The input must supply the
+output’s axioms, and the definitions used by those axioms must also
+agree. [Ordinary comparison](trace/comparison.rs)
+
+`round_trip_compares` proves that a lossless round trip through
+HOLTrace-c passes ordinary comparison in both directions. The source
+must have at least one named theorem. [Round-trip comparison](conversion/comparison.rs)
+
+`wire_report` renders the axioms, definitions, named sequents and counts
+from the replay tables. [Validation report specification](presentation/report.rs)

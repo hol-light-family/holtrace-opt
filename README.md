@@ -43,9 +43,8 @@ To shorten another trace:
 holtrace-opt INPUT.50 -o OUTPUT.50 --verify
 ```
 
-The guide describes the [recording](https://hol-light-family.github.io/holtrace-opt/guide.html#record) of a proof.
-[More examples](examples/README.md) show single simplification passes, and shorten the
-proofs of large theorems, such as the Jordan curve theorem.
+The examples show individual rewrite passes and shortening runs on large
+proofs. [Recording a HOL Light trace](https://hol-light-family.github.io/holtrace-opt/guide.html#record) · [Rewrite and shortening examples](examples/README.md)
 
 ## Verification
 
@@ -77,19 +76,16 @@ sizes after `zstd -19 --long=27`. Each hash identifies the published input.
 
 ## Documentation
 
-The [manual](https://hol-light-family.github.io/holtrace-opt/) is available online. To read the version in a checkout, open
-`docs/index.html` in a browser.
+Open `docs/index.html` to read the manual from a checkout.
+[Online manual](https://hol-light-family.github.io/holtrace-opt/)
 
-- [Overview](https://hol-light-family.github.io/holtrace-opt/): the parts of the program, and a first example
-- [Shortening and converting traces](https://hol-light-family.github.io/holtrace-opt/guide.html): recording a proof,
-  presets, limits, merged and split traces
-- [Rewrites](https://hol-light-family.github.io/holtrace-opt/rewrites.html): the simplification opportunity that
-  each pass looks for
-- [Correctness](https://hol-light-family.github.io/holtrace-opt/correctness.html): checks, proofs, and trusted code
+- [Recording, shortening and converting traces](https://hol-light-family.github.io/holtrace-opt/guide.html)
+- [Proof rewrite passes](https://hol-light-family.github.io/holtrace-opt/rewrites.html)
+- [Validation guarantees and trusted code](https://hol-light-family.github.io/holtrace-opt/correctness.html)
 - [Command and configuration reference](https://hol-light-family.github.io/holtrace-opt/reference.html)
-- [HOLTrace-c](crates/compact/holtrace-c.md), an experimental compact format, and its
-  [comparison with HOLTrace 1](https://hol-light-family.github.io/holtrace-opt/holtrace-c-vs-1.html)
-- [Crates](crates/README.md): structure of the source code
+- [HOLTrace-c format reference](crates/compact/holtrace-c.md)
+- [Comparison of HOLTrace 1 and HOLTrace-c](https://hol-light-family.github.io/holtrace-opt/holtrace-c-vs-1.html)
+- [Crate structure and verification](crates/README.md)
 
 ## TODO
 

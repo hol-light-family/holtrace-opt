@@ -17,10 +17,14 @@ holtrace-opt compact pruned.50 -o pruned.5c
 `holtrace-opt`, and other versions may not read existing files. Keep the
 original traces.
 
-The format has a prose reference and a Verus specification. A test replays the
-examples of the reference, and [generates](tests/spec.rs) its HTML page from the
-Markdown file.
-[Markdown reference](holtrace-c.md) · [HTML reference](../../docs/holtrace-c.html) · [Verus file semantics](../spec/src/compact/file.rs) · [Comparison with HOLTrace 1](../../docs/holtrace-c-vs-1.html)
+The format reference describes the syntax and replay of HOLTrace-c files.
+The Verus specification relates the file bytes to the final replay tables.
+[Format reference](holtrace-c.md) · [HTML reference](../../docs/holtrace-c.html) · [Verus file semantics](../spec/src/compact/file.rs) · [Comparison with HOLTrace 1](../../docs/holtrace-c-vs-1.html)
+
+The reference tests check the sample file and the proof expressions
+paired with expected sequents. They compare the generated HTML with the
+copy in the manual. Set `UPDATE_DOCS=1` when running the tests to
+regenerate the page. [Reference tests](tests/spec.rs)
 
 ## Contracts and implementations
 
