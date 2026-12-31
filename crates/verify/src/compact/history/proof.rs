@@ -29,22 +29,24 @@ pub(crate) open spec fn describes(keys: Keys, terms: Seq<Tm>, c: Tm) -> bool {
     }
 }
 
-pub(crate) proof fn distinct_keys(keys: Keys, terms: Seq<Tm>, c: Tm)
-    requires describes(keys,terms,c)
-    ensures keys.second != Some(keys.first)
+pub(crate) open spec fn shape(c: Tm) -> u16 {
+    let t = if is_eq(c) { eq_l(c) } else { c };
+    super::shapes::signature(crate::kernel::form_hash::form_hash(nameless(t)), is_eq(c))
+}
+
+pub(crate) proof fn shape_match(c: Tm, side: Side, t: Tm)
+    requires side != Side::Right, model::matches_key(c,side,t,true),
+    ensures shape(c) == super::shapes::signature(
+        crate::kernel::form_hash::form_hash(nameless(t)),side is Left),
 {
-    if is_eq(c) {
-        let (l,r) = choose|l: u32,r: u32| l < terms.len() && r < terms.len()
-            && terms[l as int] == eq_l(c) && terms[r as int] == eq_r(c)
-            && keys.first == code(Side::Left,l) && keys.second == Some(code(Side::Right,r));
-        code_inj(Side::Left,l,Side::Right,r);
-    }
+    match side { _ => {} }
 }
 
 pub(crate) open spec fn interpreted(rows: Seq<Entry>, terms: Seq<Tm>, ths: Seq<Thm>) -> bool {
     forall|i: int| 0<=i<rows.len() ==> {
         let row = #[trigger] rows[i];
         row.theorem < ths.len() && describes(row.keys, terms, ths[row.theorem as int].c)
+            && row.shape == shape(ths[row.theorem as int].c)
     }
 }
 
@@ -57,6 +59,7 @@ pub(crate) proof fn extend(rows: Seq<Entry>, terms: Seq<Tm>, more_terms: Seq<Tm>
     assert forall|i: int| 0<=i<rows.len() implies {
         let row = #[trigger] rows[i];
         row.theorem < more_ths.len() && describes(row.keys, more_terms, more_ths[row.theorem as int].c)
+            && row.shape == shape(more_ths[row.theorem as int].c)
     } by {
         let row = rows[i];
         let c = ths[row.theorem as int].c;

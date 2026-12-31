@@ -6,7 +6,7 @@ use vstd::prelude::*;
 
 verus! {
 
-pub struct Macros { pub rows:Vec<Vec<Symbol>>, pub certified:bool }
+pub struct Macros { pub rows:Vec<Vec<WireSymbol>>, pub certified:bool }
 
 impl Macros {
     pub open spec fn valid(&self)->bool { self.certified ==> cursor::acyclic(bodies(&self.rows)) }
@@ -14,7 +14,7 @@ impl Macros {
     pub fn new()->(r:Self) ensures r.valid(), r.rows@==seq![] {
         Macros { rows: Vec::new(), certified:false }
     }
-    pub fn define(&mut self,body:Vec<Symbol>)
+    pub fn define(&mut self,body:Vec<WireSymbol>)
         ensures final(self).valid(), final(self).rows@==old(self).rows@.push(body)
     {
         self.rows.push(body);
@@ -119,7 +119,7 @@ proof fn ranked(ms:cursor::Macros,r:Seq<usize>,order:usize)
 }
 
 #[verifier::spinoff_prover]
-fn rank(ms:&Vec<Vec<Symbol>>,body:usize,ranks:&mut Vec<usize>,active:&mut Vec<bool>,order:&mut usize,depth:usize,Ghost(witness):Ghost<Seq<nat>>)->(ok:bool)
+fn rank(ms:&Vec<Vec<WireSymbol>>,body:usize,ranks:&mut Vec<usize>,active:&mut Vec<bool>,order:&mut usize,depth:usize,Ghost(witness):Ghost<Seq<nat>>)->(ok:bool)
     requires body<ms.len(),old(ranks).len()==ms.len(),old(active).len()==ms.len(),
         progresses(bodies(ms),old(ranks)@,*old(order)),
         depth==empty_count(old(active)@,false),
@@ -143,16 +143,16 @@ fn rank(ms:&Vec<Vec<Symbol>>,body:usize,ranks:&mut Vec<usize>,active:&mut Vec<bo
         invariant body<ms.len(),j<=ms@[body as int].len(),depth>0,active@==act,act==old(active)@.update(body as int,true),empty_count(act,false)==depth-1,
             progresses(bodies(ms),ranks@,*order),ranks.len()==ms.len(),active.len()==ms.len(),
             forall|i:int| 0<=i<ms.len() && #[trigger] old(ranks)@[i]>0 ==> ranks@[i]==old(ranks)@[i],
-            forall|i:int| 0<=i<j && (#[trigger] ms@[body as int]@[i]).op==b'!' && ms@[body as int]@[i].number<ms.len() ==> ranks@[ms@[body as int]@[i].number as int]>0,
+            forall|i:int| 0<=i<j && (#[trigger] ms@[body as int]@[i]).op as u8==b'!' && ms@[body as int]@[i].number<ms.len() ==> ranks@[ms@[body as int]@[i].number as int]>0,
             cursor::acyclic(bodies(ms)) ==> witness.len()==ms.len() && (forall|a:nat,b:nat| #[trigger] cursor::calls(bodies(ms),a,b) ==> witness[a as int]>witness[b as int])
                 && (forall|i:int|0<=i<ms.len() && #[trigger] old(active)@[i] ==> witness[body as int]<witness[i])
         decreases ms@[body as int].len()-j
     {
         let s=ms[body][j];
         let b=s.number as usize;
-        if s.op==b'!' && b<ms.len() {
+        if s.op.letter()==b'!' && b<ms.len() {
             proof {
-                assert(bodies(ms)[body as int][j as int]==s.value());
+                assert(bodies(ms)[body as int][j as int]==s.view());
                 assert(cursor::calls(bodies(ms),body as nat,b as nat));
             }
             if !rank(ms,b,ranks,active,order,depth-1,Ghost(witness)){return false;}
@@ -169,7 +169,7 @@ fn rank(ms:&Vec<Vec<Symbol>>,body:usize,ranks:&mut Vec<usize>,active:&mut Vec<bo
         assert forall|i:nat,z:nat| #[trigger] cursor::calls(bodies(ms),i,z) && ranks@[i as int]>0 implies 0<ranks@[z as int]<ranks@[i as int] by {
             if i==body {
                 let ix=choose|ix:int|0<=ix<bodies(ms)[i as int].len() && #[trigger] bodies(ms)[i as int][ix]==holtrace_spec::compact::wire::Symbol{op:b'!',number:z};
-                assert(ms@[body as int]@[ix].op==b'!' && ms@[body as int]@[ix].number==z);
+                assert(ms@[body as int]@[ix].op as u8==b'!' && ms@[body as int]@[ix].number==z);
                 assert(before[z as int]>0);
             }
         }

@@ -1,6 +1,10 @@
 //! The line and macro frames consumed by compact expressions.
+#![allow(unexpected_cfgs)]
 use holtrace_spec::compact::{cursor,wire};
 use super::macros::Macros;
+pub use crate::compact_wire::{format::Symbol as WireSymbol,reader::Token};
+#[cfg(verus_keep_ghost)]
+pub use crate::compact_wire::reader::symbols;
 use vstd::prelude::*;
 
 verus! {
@@ -10,11 +14,18 @@ pub struct Symbol { pub op:u8, pub number:u32 }
 
 impl Symbol {
     pub open spec fn value(self)->wire::Symbol { wire::Symbol { op:self.op, number:self.number as nat } }
+
+    #[inline]
+    fn from_wire(s:WireSymbol)->(r:Self)
+        ensures r.value()==s.view()
+    { Self { op:s.op.letter(), number:s.number } }
 }
 
-pub open spec fn symbols(xs: Seq<Symbol>)->wire::Symbols { xs.map_values(|s:Symbol| s.value()) }
-pub open spec fn bodies(ms:&Vec<Vec<Symbol>>)->cursor::Macros {
-    ms@.map_values(|xs:Vec<Symbol>| symbols(xs@))
+pub open spec fn macro_symbols(xs:Seq<WireSymbol>)->wire::Symbols {
+    xs.map_values(|s:WireSymbol| s.view())
+}
+pub open spec fn bodies(ms:&Vec<Vec<WireSymbol>>)->cursor::Macros {
+    ms@.map_values(|xs:Vec<WireSymbol>| macro_symbols(xs@))
 }
 
 proof fn rest_resume(ms:cursor::Macros,k:cursor::Cursor)
@@ -33,32 +44,32 @@ proof fn rest_resume(ms:cursor::Macros,k:cursor::Cursor)
 pub struct Frame { pub body:usize, pub offset:usize }
 
 impl Frame {
-    pub open spec fn remaining(self,ms:&Vec<Vec<Symbol>>)->nat {cursor::work::frame(bodies(ms),self.value())}
+    pub open spec fn remaining(self,ms:&Vec<Vec<WireSymbol>>)->nat {cursor::work::frame(bodies(ms),self.value())}
     pub open spec fn value(self)->cursor::Frame { cursor::Frame {body:self.body as nat,offset:self.offset as nat} }
 }
 
-pub struct Input<'a> { line:&'a [Symbol], offset:usize, frames:Vec<Frame> }
+pub struct Input<'a> { line:&'a [Token], offset:usize, frames:Vec<Frame> }
 
 impl<'a> Input<'a> {
-    pub open spec fn remaining(&self,ms:&Vec<Vec<Symbol>>)->nat {cursor::work::remaining(bodies(ms),self.value())}
+    pub open spec fn remaining(&self,ms:&Vec<Vec<WireSymbol>>)->nat {cursor::work::remaining(bodies(ms),self.value())}
     pub closed spec fn value(&self)->cursor::Cursor {
         cursor::Cursor {
             rest:symbols(self.line@).skip(self.offset as int),
             stack:self.frames@.map_values(|f:Frame| f.value()),
         }
     }
-    pub closed spec fn valid(&self,ms:&Vec<Vec<Symbol>>)->bool {
+    pub closed spec fn valid(&self,ms:&Vec<Vec<WireSymbol>>)->bool {
         self.offset<=self.line.len() && forall|i:int| 0<=i<self.frames.len() ==> (#[trigger] self.frames@[i]).body<ms.len()
     }
-    pub fn new(line:&'a [Symbol])->(r:Self)
-        ensures r.value()==cursor::start(symbols(line@)), forall|ms:&Vec<Vec<Symbol>>| #[trigger] r.valid(ms)
+    pub fn new(line:&'a [Token])->(r:Self)
+        ensures r.value()==cursor::start(symbols(line@)), forall|ms:&Vec<Vec<WireSymbol>>| #[trigger] r.valid(ms)
     {
         let r=Input { line, offset:0, frames:Vec::new() };
         assert(r.value().rest =~= symbols(line@));
         assert(r.value().stack =~= seq![]);
         r
     }
-    fn resume(&mut self,ms:&Vec<Vec<Symbol>>)
+    fn resume(&mut self,ms:&Vec<Vec<WireSymbol>>)
         requires old(self).valid(ms)
         ensures final(self).valid(ms), final(self).value()==cursor::resume(bodies(ms),old(self).value()),
             final(self).frames@.len()>0 ==> final(self).frames@.last().offset<ms@[final(self).frames@.last().body as int].len()
@@ -74,7 +85,7 @@ impl<'a> Input<'a> {
             assert(self.value().stack =~= k.stack.drop_last());
         }
     }
-    fn get(&mut self,ms:&Vec<Vec<Symbol>>)->(out:Option<Symbol>)
+    fn get(&mut self,ms:&Vec<Vec<WireSymbol>>)->(out:Option<Symbol>)
         requires old(self).valid(ms)
         ensures final(self).valid(ms),
             match out {
@@ -87,12 +98,12 @@ impl<'a> Input<'a> {
         if self.frames.len()>0 {
             let last=self.frames.len()-1;
             let f=self.frames[last];
-            let x=ms[f.body][f.offset];
+            let x=Symbol::from_wire(ms[f.body][f.offset]);
             self.frames[last].offset+=1;
             assert(self.value().stack =~= k.stack.drop_last().push(cursor::Frame{offset:f.offset as nat+1,..f.value()}));
             Some(x)
         } else if self.offset<self.line.len(){
-            let x=self.line[self.offset];
+            let x=Symbol::from_wire(self.line[self.offset].symbol);
             self.offset+=1;
             assert(self.value().rest =~= k.rest.skip(1));
             Some(x)
@@ -147,7 +158,7 @@ impl<'a> Input<'a> {
             proof { calls=calls+1; }
         }
     }
-    pub fn leave(&mut self,ms:&Vec<Vec<Symbol>>)->(out:Option<Frame>)
+    pub fn leave(&mut self,ms:&Vec<Vec<WireSymbol>>)->(out:Option<Frame>)
         requires old(self).valid(ms)
         ensures final(self).valid(ms), match out {
             Some(f)=>f.body<ms.len() && old(self).remaining(ms)==final(self).remaining(ms)+f.remaining(ms) && cursor::leave(old(self).value())==Some((f.value(),final(self).value())),
@@ -159,7 +170,7 @@ impl<'a> Input<'a> {
         proof {if let Some(f)=out {cursor::work::left(bodies(ms),old(self).value(),f.value(),self.value());}}
         out
     }
-    pub fn restore(&mut self,ms:&Vec<Vec<Symbol>>,f:Frame)
+    pub fn restore(&mut self,ms:&Vec<Vec<WireSymbol>>,f:Frame)
         requires old(self).valid(ms), f.body<ms.len()
         ensures final(self).valid(ms), final(self).value()==cursor::restore(bodies(ms),old(self).value(),f.value()),
             final(self).remaining(ms)==old(self).remaining(ms)+f.remaining(ms)
@@ -170,7 +181,7 @@ impl<'a> Input<'a> {
         assert(self.value().stack =~= k.stack.push(f.value()));
         proof {cursor::work::restored(bodies(ms),old(self).value(),f.value());}
     }
-    pub fn finished(&mut self,ms:&Vec<Vec<Symbol>>)->(r:bool)
+    pub fn finished(&mut self,ms:&Vec<Vec<WireSymbol>>)->(r:bool)
         requires old(self).valid(ms)
         ensures r==cursor::finished(bodies(ms),old(self).value()), final(self).valid(ms)
     {self.resume(ms);assert(self.value().rest==old(self).value().rest) by {rest_resume(bodies(ms),old(self).value());}

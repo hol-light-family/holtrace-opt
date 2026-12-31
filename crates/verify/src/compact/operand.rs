@@ -90,7 +90,7 @@ verus! {
 /// This branch is complete for both forms of theorem reference and recall.
 pub(crate) fn select(a:&Arena,ths:&Vec<crate::kernel::rules::XThm>,recent:&History,numbered:&History,
     x:Symbol,g:Goal,Ghost(s):Ghost<machine::State>)->(out:Option<u32>)
-    requires a.wf(),g.valid(a),valid_thms(a,ths),x.op==b'#'||x.op==b'-'||x.op==b'.',
+    requires a.wf(),a.shapes_view() is Some,g.valid(a),valid_thms(a,ths),x.op==b'#'||x.op==b'-'||x.op==b'.',
         s.thms==indices(numbered),s.recent==indices(recent),machine::kernel(s).ths==statements(a,ths),
         recent.represents(a,statements(a,ths),indices(recent)), numbered.represents(a,statements(a,ths),indices(numbered))
     ensures out matches Some(i) ==> i<ths.len() || (x.op!=b'.' && numbered.ids().contains(i)),

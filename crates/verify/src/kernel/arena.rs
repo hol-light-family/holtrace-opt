@@ -2,6 +2,7 @@
 //! mathematical object tv[i] / mv[i], and different numbers stand for
 //! different objects.
 use crate::kernel::index::*;
+use crate::kernel::term_index::TermIndex;
 use holtrace_spec::trace::syntax::*;
 use vstd::prelude::*;
 verus! {
@@ -18,9 +19,10 @@ pub enum TmNode { Var(u32, u32), Const(u32, u32), Comb(u32, u32), Abs(u32, u32) 
 pub struct Arena {
     pub names: Vec<Vec<u8>>, pub nix: Index,
     pub tys: Vec<TyNode>, pub tix: Index,
-    pub tms: Vec<TmNode>, pub mix: Index,
+    pub tms: Vec<TmNode>, pub mix: TermIndex,
     pub tty: Vec<u32>,      // type of each term
     pub vb: Vec<u64>,       // filter over the free variables: bit clear implies not free
+    pub form_hashes: Option<Vec<u64>>,
     pub htv: Vec<bool>,     // false implies no type variable
     pub tyv: Vec<bool>,     // the same for types
     pub fun_id: u32, pub eq_id: u32, pub bool_id: u32,   // names fun, =; type bool
@@ -107,11 +109,10 @@ impl Arena {
     }
     #[verifier::opaque]
     pub open spec fn wf_tms(&self) -> bool {
-        &&& self.mix.wf() && self.tms.len() == self.mv@.len() && self.mix.hashes().len() == self.mv@.len()
+        &&& self.mix.wf() && self.tms.len() == self.mv@.len() && self.mix.terms() == self.tms@
         &&& self.tty.len() == self.mv@.len() && self.vb.len() == self.mv@.len() && self.htv.len() == self.mv@.len()
         &&& distinct(self.mv@)
         &&& forall|i: int| 0 <= i < self.mv@.len() ==> tm_ok(self.nv@, self.tv@, self.mv@, #[trigger] self.tms@[i], i) && self.mv@[i] == tm_val(self.nv@, self.tv@, self.mv@, self.tms@[i])
-        &&& forall|i: int| 0 <= i < self.mv@.len() ==> #[trigger] self.mix.hashes()[i] == tm_hash(self.tms@[i])
         &&& forall|i: int| 0 <= i < self.mv@.len() ==> (#[trigger] self.tty@[i]) < self.tv@.len() && self.tv@[self.tty@[i] as int] == type_of(self.mv@[i])
         &&& forall|i: int, a: Name| 0 <= i < self.mv@.len() && !self.htv@[i] ==> !#[trigger] tm_has_tyvar(a, self.mv@[i])
     }
@@ -127,11 +128,12 @@ impl Arena {
         &&& self.bool_id < self.tv@.len() && self.tv@[self.bool_id as int] == bool_ty()
     }
     pub open spec fn wf(&self) -> bool { self.wf_base() && self.wf0() }
-    pub open spec fn wf0(&self) -> bool { self.wf_names() && self.wf_tys() && self.wf_tms() && self.wf_vb() }
+    pub open spec fn wf0(&self) -> bool { self.wf_names() && self.wf_tys() && self.wf_tms() && self.wf_vb() && self.wf_shapes() }
 
     /// `self` is an extension of `o`: all old numbers keep their meaning.
     pub open spec fn ext(&self, o: &Arena) -> bool {
         &&& self.wire==o.wire
+        &&& (self.shapes_view() is Some) == (o.shapes_view() is Some)
         &&& o.nv@.len() <= self.nv@.len() && o.tv@.len() <= self.tv@.len() && o.mv@.len() <= self.mv@.len()
         &&& forall|i: int| 0 <= i < o.nv@.len() ==> #[trigger] self.nv@[i] == o.nv@[i]
         &&& forall|i: int| 0 <= i < o.tv@.len() ==> #[trigger] self.tv@[i] == o.tv@[i]
@@ -145,10 +147,10 @@ impl Arena {
     pub fn with_names(Ghost(wire):Ghost<bool>) -> (r: Option<Arena>)
         ensures r matches Some(a) && a.wf() && a.wire@==wire && a.nv@.len() <= 3 && a.tv@.len() <= 1 && a.mv@.len() == 0
     {
-        let mut r = Arena { names: Vec::new(), nix: Index::new(), tys: Vec::new(), tix: Index::new(), tms: Vec::new(), mix: Index::new(),
-            tty: Vec::new(), vb: Vec::new(), htv: Vec::new(), tyv: Vec::new(), fun_id: 0, eq_id: 0, bool_id: 0,
+        let mut r = Arena { names: Vec::new(), nix: Index::new(), tys: Vec::new(), tix: Index::new(), tms: Vec::new(), mix: TermIndex::new(),
+            tty: Vec::new(), vb: Vec::new(), form_hashes: None, htv: Vec::new(), tyv: Vec::new(), fun_id: 0, eq_id: 0, bool_id: 0,
             wire:Ghost(wire), nv: Ghost(Seq::empty()), tv: Ghost(Seq::empty()), mv: Ghost(Seq::empty()) };
-        proof { reveal(Arena::wf_names); reveal(Arena::wf_tys); reveal(Arena::wf_tms); reveal(Arena::wf_vb); assert(r.wf0()); }
+        proof { reveal(Arena::wf_names); reveal(Arena::wf_tys); reveal(Arena::wf_tms); reveal(Arena::wf_vb); reveal(Arena::wf_shapes); assert(r.wf0()); }
         let s1 = vec![102u8, 117, 110]; let s2 = vec![61u8]; let s3 = vec![98u8, 111, 111, 108];
         proof { holtrace_spec::trace::syntax_facts::names(); assert(s1@ =~= n_fun()); assert(s2@ =~= n_eq()); assert(s3@ =~= n_bool()); }
         proof {ascii_bytes(s1@); ascii_bytes(s2@); ascii_bytes(s3@);}
@@ -161,7 +163,7 @@ impl Arena {
         proof { assert(nil@.map_values(|k: u32| r3.tv@[k as int]) =~= seq![]); }
         let t = match r.mk_ty(n) { Some(x) => x, None => return None };
         r.fun_id = f; r.eq_id = e; r.bool_id = t;
-        proof { reveal(Arena::wf_base); reveal(Arena::wf_names); reveal(Arena::wf_tys); reveal(Arena::wf_tms); reveal(Arena::wf_vb); assert(r.wf_base()); assert(r.wf0()); }
+        proof { reveal(Arena::wf_base); reveal(Arena::wf_names); reveal(Arena::wf_tys); reveal(Arena::wf_tms); reveal(Arena::wf_vb); reveal(Arena::wf_shapes); assert(r.wf_base()); assert(r.wf0()); }
         Some(r)
     }
 
@@ -236,6 +238,7 @@ impl Arena {
             assert(self.wf_tys());
             assert(self.wf_tms());
         }
+        proof { reveal(Arena::wf_shapes); }
         Some(n)
     }
 
@@ -298,8 +301,10 @@ impl Arena {
             self.tv@ == o.tv@.push(val), self.tys@ == o.tys@.push(n), self.tyv@ == o.tyv@.push(f),
             self.wire == o.wire, self.nv == o.nv, self.mv == o.mv, self.names == o.names, self.nix == o.nix, self.tms == o.tms, self.mix == o.mix, self.tty == o.tty, self.vb == o.vb, self.htv == o.htv,
             !f ==> (n matches TyNode::App(_, a) && forall|k: int| 0 <= k < a.len() ==> !o.tyv@[#[trigger] a@[k] as int]),
+            self.form_hashes == o.form_hashes,
         ensures self.wf0()
     {
+        reveal(Arena::wf_shapes);
         reveal(Arena::wf_names); reveal(Arena::wf_tys); reveal(Arena::wf_tms); reveal(Arena::wf_vb);
         let id = o.tv@.len() as int;
         assert(distinct(self.tv@)) by { assert forall|i: int, j: int| 0 <= i < j < self.tv@.len() implies #[trigger] self.tv@[i] != #[trigger] self.tv@[j] by { if j == id { assert(o.tv@[i] != val); } else { assert(o.tv@[i] != o.tv@[j]); } } }
@@ -389,7 +394,7 @@ impl Arena {
     }
 
     // ------------------------------------------------------------ terms
-    fn hash_tm(n: &TmNode) -> (h: u64) ensures h == tm_hash(*n) {
+    pub(super) fn hash_tm(n: &TmNode) -> (h: u64) ensures h == tm_hash(*n) {
         match n {
             TmNode::Var(a, b) => mix(mix(1, *a as u64), *b as u64),
             TmNode::Const(a, b) => mix(mix(2, *a as u64), *b as u64),
@@ -397,7 +402,7 @@ impl Arena {
             TmNode::Abs(a, b) => mix(mix(4, *a as u64), *b as u64),
         }
     }
-    fn eq_tm(a: TmNode, b: TmNode) -> (r: bool) ensures r == (a == b) {
+    pub(super) fn eq_tm(a: TmNode, b: TmNode) -> (r: bool) ensures r == (a == b) {
         match (a, b) {
             (TmNode::Var(a, b), TmNode::Var(c, d)) => a == c && b == d,
             (TmNode::Const(a, b), TmNode::Const(c, d)) => a == c && b == d,
@@ -436,35 +441,24 @@ impl Arena {
     fn find_tm(&self, n: TmNode, h: u64) -> (r: Option<u32>)
         requires self.wf(), tm_ok(self.nv@, self.tv@, self.mv@, n, self.mv@.len() as int), h == tm_hash(n)
         ensures match r { Some(i) => i < self.mv@.len() && self.mv@[i as int] == tm_val(self.nv@, self.tv@, self.mv@, n),
-                          None => !self.mv@.contains(tm_val(self.nv@, self.tv@, self.mv@, n)) }
+                          None => !self.mv@.contains(tm_val(self.nv@, self.tv@, self.mv@, n))
+                              && !self.tms@.contains(n) }
     {
-        let ghost val = tm_val(self.nv@, self.tv@, self.mv@, n);
-        proof { assert(self.mix.wf() && self.mix.hashes().len() == self.mv@.len() && self.tms.len() == self.mv@.len()) by { reveal(Arena::wf_tms); } }
-        let mut p = self.mix.first(h);
+        proof { reveal(Arena::wf_tms); }
+        let result=self.mix.find(h,&self.tms,n);
         proof {
-            assert forall|i: int| 0 <= i < self.mv@.len() implies self.mv@[i] != val || #[trigger] self.mix.cand(p, i) by {
-                if self.mv@[i] == val { self.tm_node_inj(i, n); assert(self.mix.hashes()[i] == tm_hash(self.tms@[i])) by { reveal(Arena::wf_tms); } }
+            let val=tm_val(self.nv@,self.tv@,self.mv@,n);
+            if result is None && self.mv@.contains(val) {
+                let i=choose|i:int| 0<=i<self.mv@.len() && self.mv@[i]==val;
+                self.tm_node_inj(i,n);
+                assert(self.tms@.contains(n));
             }
         }
-        while p != NONE
-            invariant self.wf(), tm_ok(self.nv@, self.tv@, self.mv@, n, self.mv@.len() as int), p == NONE || p < self.mv@.len(), val == tm_val(self.nv@, self.tv@, self.mv@, n),
-                self.mix.wf(), self.mix.hashes().len() == self.mv@.len(), self.tms.len() == self.mv@.len(),
-                forall|i: int| 0 <= i < self.mv@.len() ==> self.mv@[i] != val || #[trigger] self.mix.cand(p, i)
-            decreases (if p == NONE { 0int } else { p + 1 })
-        {
-            if Self::eq_tm(self.tms[p as usize], n) {
-                proof { reveal(Arena::wf_tms); assert(self.mv@[p as int] == tm_val(self.nv@, self.tv@, self.mv@, self.tms@[p as int])); }
-                return Some(p);
-            }
-            let q = self.mix.next(p);
-            proof { assert forall|i: int| 0 <= i < self.mv@.len() implies self.mv@[i] != val || #[trigger] self.mix.cand(q, i) by {
-                if i == p { if self.mv@[i] == val { self.tm_node_inj(i, n); } } else { assert(self.mv@[i] != val || self.mix.cand(p, i)); } } }
-            p = q;
-        }
-        proof { assert forall|i: int| 0 <= i < self.mv@.len() implies self.mv@[i] != val by { self.mix.no_cand(i); assert(self.mv@[i] != val || self.mix.cand(NONE, i)); } }
-        None
+        result
     }
     /// Intern node n, whose type is number ty.
+    #[verifier::spinoff_prover]
+    #[verifier::rlimit(20)]
     pub fn mk_tm(&mut self, n: TmNode, ty: u32) -> (r: Option<u32>)
         requires old(self).wf(), tm_ok(old(self).nv@, old(self).tv@, old(self).mv@, n, old(self).mv@.len() as int),
             ty < old(self).tv@.len(), old(self).tv@[ty as int] == type_of(tm_val(old(self).nv@, old(self).tv@, old(self).mv@, n))
@@ -475,37 +469,40 @@ impl Arena {
         let h = Self::hash_tm(&n);
         if let Some(p) = self.find_tm(n, h) { return Some(p); }
         let ghost val = tm_val(self.nv@, self.tv@, self.mv@, n);
-        proof { assert(self.tms.len() == self.mv@.len() && self.vb.len() == self.mv@.len() && self.htv.len() == self.mv@.len() && self.mix.wf() && self.mix.hashes().len() == self.mv@.len()) by { reveal(Arena::wf_tms); }
+        proof { assert(self.tms.len() == self.mv@.len() && self.vb.len() == self.mv@.len() && self.htv.len() == self.mv@.len() && self.mix.wf() && self.mix.terms() == self.tms@) by { reveal(Arena::wf_tms); }
             assert(self.tyv.len() == self.tv@.len()) by { reveal(Arena::wf_tys); } }
         if self.tms.len() >= 0xffff_fff0 { return None; }
         let id = self.tms.len() as u32;
         let (f, tvf) = self.flags(n, id);
-        self.mix.push(h);
+        let form = self.new_form_hash(n);
+        if let Some(words) = &mut self.form_hashes {
+            words.push(form.unwrap());
+        }
+        self.mix.push(h,&self.tms,n);
         self.tms.push(n);
         self.tty.push(ty);
         self.vb.push(f);
         self.htv.push(tvf);
         self.mv = Ghost(self.mv@.push(val));
-        proof { self.tm_push(old(self), n, val, f, tvf, h, ty); }
+        proof { self.form_hash_pushed(old(self), val); self.tm_push(old(self), n, val, f, tvf, h, ty); }
         Some(id)
     }
     proof fn tm_push(&self, o: &Arena, n: TmNode, val: Tm, f: u64, tvf: bool, h: u64, ty: u32)
         requires o.wf(), tm_ok(o.nv@, o.tv@, o.mv@, n, o.mv@.len() as int), val == tm_val(o.nv@, o.tv@, o.mv@, n), !o.mv@.contains(val),
             ty < o.tv@.len(), o.tv@[ty as int] == type_of(val), o.mv@.len() < 0xffff_fff0, h == tm_hash(n),
-            self.mix.wf(), self.mix.hashes() == o.mix.hashes().push(h),
+            self.mix.wf(), self.mix.terms() == o.tms@.push(n),
             self.mv@ == o.mv@.push(val), self.vb@ == o.vb@.push(f), self.tms@ == o.tms@.push(n), self.tty@ == o.tty@.push(ty), self.htv@ == o.htv@.push(tvf),
             self.wire == o.wire, self.nv == o.nv, self.tv == o.tv, self.names == o.names, self.nix == o.nix, self.tys == o.tys, self.tix == o.tix, self.tyv == o.tyv,
             f == (match n { TmNode::Var(..) => bit(o.mv@.len() as u32), TmNode::Const(..) => 0u64,
                 TmNode::Comb(a, b) => o.vb@[a as int] | o.vb@[b as int], TmNode::Abs(a, b) => o.vb@[b as int] }),
             tvf == (match n { TmNode::Var(_, y) => o.tyv@[y as int], TmNode::Const(_, y) => o.tyv@[y as int],
                 TmNode::Comb(a, b) => o.htv@[a as int] || o.htv@[b as int], TmNode::Abs(a, b) => o.htv@[a as int] || o.htv@[b as int] }),
-            self.fun_id == o.fun_id, self.eq_id == o.eq_id, self.bool_id == o.bool_id,
+            self.fun_id == o.fun_id, self.eq_id == o.eq_id, self.bool_id == o.bool_id, self.wf_shapes(),
         ensures self.wf()
     {
         reveal(Arena::wf_tys); reveal(Arena::wf_tms); reveal(Arena::wf_base);
         let id = o.mv@.len() as int;
         assert(distinct(self.mv@)) by { assert forall|i: int, j: int| 0 <= i < j < self.mv@.len() implies #[trigger] self.mv@[i] != #[trigger] self.mv@[j] by { if j == id { assert(o.mv@[i] != val); } else { assert(o.mv@[i] != o.mv@[j]); } } }
-        assert forall|i: int| 0 <= i < self.mv@.len() implies #[trigger] self.mix.hashes()[i] == tm_hash(self.tms@[i]) by { if i < id { assert(o.mix.hashes()[i] == tm_hash(o.tms@[i])); } }
         assert forall|i: int| 0 <= i < self.mv@.len() implies (#[trigger] self.tty@[i]) < self.tv@.len() && self.tv@[self.tty@[i] as int] == type_of(self.mv@[i]) by { if i < id { assert(o.tty@[i] < o.tv@.len()); } }
             assert forall|i: int| 0 <= i < self.mv@.len() implies tm_ok(self.nv@, self.tv@, self.mv@, #[trigger] self.tms@[i], i) && self.mv@[i] == tm_val(self.nv@, self.tv@, self.mv@, self.tms@[i]) by {
                 if i < id { assert(tm_ok(o.nv@, o.tv@, o.mv@, o.tms@[i], i)); }

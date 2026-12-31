@@ -469,7 +469,7 @@ impl Tab {
         proof { e.ar.inj_name(x as int, x2 as int); }
         if x != x2 { return None; }
         if find2(&self.consts, x).is_some() { return None; }
-        if !e.ar.is_closed(&mut e.fm, r) { return None; }
+        if !e.ar.is_closed(&mut e.fm, &mut e.m, r) { return None; }
         let (vs, _) = match e.ar.tyvars(&mut e.m, r) { Some(v) => v, None => return None };
         proof {
             assert(eq_r(tm)==o.mv@[r as int] && eq_l(tm)==Tm::Var(n@,o.tv@[y as int]));
@@ -527,7 +527,7 @@ impl Tab {
         let (q, w) = match e.ar.node(c) { TmNode::Comb(q, w) => (q, w), _ => return None };
         proof { e.ar.inj(q as int, p as int); }
         if q != p { return None; }
-        if !e.ar.is_closed(&mut e.fm, p) { return None; }
+        if !e.ar.is_closed(&mut e.fm, &mut e.m, p) { return None; }
         let (vs, vt) = match e.ar.tyvars(&mut e.m, p) { Some(v) => v, None => return None };
         let ghost N = nmv(o.nv@, vs@);
         let ghost L=Line::TyDef(y0 as nat,p0 as nat,a0 as nat,ty@,an@,rn@,names_of(tv@));

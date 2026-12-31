@@ -86,7 +86,7 @@ impl Checker {
     }
 
     #[verifier::spinoff_prover]
-    fn term_record(&mut self, xs:&[Symbol], digits:bool)->(r:(bool,Ghost<nat>))
+    fn term_record(&mut self, xs:&[Token], digits:bool)->(r:(bool,Ghost<nat>))
         requires old(self).wf()
         ensures final(self).recording() == old(self).recording(),
             final(self).engine_wf(),
@@ -127,19 +127,19 @@ impl Checker {
     }
 
     #[verifier::spinoff_prover]
-    pub(crate) fn step(&mut self,command:Command<'_>,xs:&[Symbol])->(r:Result<(),&'static str>)
-        requires old(self).wf(), crate::proof::spelling::compact_fields(command.value(symbols(xs@)))
+    pub(crate) fn step(&mut self,command:Command<'_>,xs:&[Token])->(r:Result<(),&'static str>)
+        requires old(self).wf(), crate::proof::spelling::compact_fields(command.view(xs@))
         ensures final(self).recording() == old(self).recording(),
             final(self).engine_wf(),
             r is Err && !final(self).limited() ==> exists|w:nat|
-                #[trigger] refused(old(self).state(),command.value(symbols(xs@)),w),
+                #[trigger] refused(old(self).state(),command.view(xs@),w),
             r is Ok ==> final(self).wf() && exists|w:nat|
-            #[trigger] step_from(old(self).state(),command.value(symbols(xs@)),final(self).state(),w),
+            #[trigger] step_from(old(self).state(),command.view(xs@),final(self).state(),w),
             command is Mp ==> forall|f:nat|
-                (#[trigger] step_at(old(self).state(),command.value(symbols(xs@)),f) is Some) == (r is Ok)
+                (#[trigger] step_at(old(self).state(),command.view(xs@),f) is Some) == (r is Ok)
     {
         let ghost before=self.state();
-        let ghost c=command.value(symbols(xs@));
+        let ghost c=command.view(xs@);
         let ghost mut w=0nat;
         match command {
             Command::Plain(p)=>{
@@ -184,7 +184,7 @@ impl Checker {
                 self.p.macros.define(body);
                 proof {
                     self.k.model=Ghost(machine::State{macros:bodies(&self.p.macros.rows),..before});
-                    assert(bodies(&self.p.macros.rows) =~= before.macros.push(symbols(body@)));
+                    assert(bodies(&self.p.macros.rows) =~= before.macros.push(macro_symbols(body@)));
                 }
             }
             Command::Mp(i)=>{

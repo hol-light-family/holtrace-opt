@@ -156,6 +156,7 @@ spec fn result(s:State,r:Record,k:Output)->Option<State> {
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(30)]
 fn prepare(k:&mut Kernel,p:&Proofs,l:Plain) -> (r:Option<(Declaration,Output)>)
     requires ready(old(k),p)
     ensures final(k).recording() == old(k).recording(),
@@ -167,6 +168,7 @@ fn prepare(k:&mut Kernel,p:&Proofs,l:Plain) -> (r:Option<(Declaration,Output)>)
         r matches Some((d,o)) ==> forall|run:eval::Run,f:nat| #[trigger] file::line(old(k).state(),l.view(),run,f) == result(final(k).state(),d.source(),o)
 {
     hide(append); hide(kernel); hide(file::declaration);
+    hide(Kernel::histories);
     hide(file::save_numbered_term); hide(file::save_numbered_type);
     hide(save_term); hide(save_type); hide(save_types);
     let ghost start=k.state();

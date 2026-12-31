@@ -40,7 +40,7 @@ proof fn digits_command(s:machine::State,xs:wire::Symbols,s1:machine::State,s2:m
 {}
 
 #[verifier::spinoff_prover]
-pub fn term_line(a:&mut Arena,t:&mut Tables,ms:&mut Macros,line:&[Symbol],Ghost(base):Ghost<machine::State>)
+pub fn term_line(a:&mut Arena,t:&mut Tables,ms:&mut Macros,line:&[Token],Ghost(base):Ghost<machine::State>)
     ->(out:(Option<u32>,Ghost<nat>,Ghost<cursor::Cursor>))
     requires old(a).wf(),old(t).valid(old(a)),old(ms).valid()
     ensures final(a).wf(),final(a).ext(old(a)),final(t).valid(final(a)),final(ms).valid(),final(ms).rows==old(ms).rows,
@@ -77,7 +77,7 @@ pub fn term_line(a:&mut Arena,t:&mut Tables,ms:&mut Macros,line:&[Symbol],Ghost(
 }
 
 #[verifier::spinoff_prover]
-pub fn digits_line(a:&mut Arena,t:&mut Tables,ms:&mut Macros,line:&[Symbol],Ghost(base):Ghost<machine::State>)
+pub fn digits_line(a:&mut Arena,t:&mut Tables,ms:&mut Macros,line:&[Token],Ghost(base):Ghost<machine::State>)
     ->(out:(bool,Ghost<nat>,Ghost<cursor::Cursor>))
     requires old(a).wf(),old(t).valid(old(a)),old(ms).valid()
     ensures final(a).wf(),final(a).ext(old(a)),final(t).valid(final(a)),final(ms).valid(),final(ms).rows==old(ms).rows,

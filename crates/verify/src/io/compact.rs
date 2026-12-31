@@ -1,7 +1,7 @@
 //! Direct validation of compact bytes with the verified kernel.
 use crate::claims::tables::*;
 use crate::claims::validate::NameError;
-use crate::compact::{decode,input};
+use crate::compact::decode;
 use crate::compact::execute::Checker;
 pub use crate::compact::expand::{Rows as OrdinaryRows,WriteError as OrdinaryWriteError};
 use crate::io::print::Valid;
@@ -98,7 +98,6 @@ fn replay_after_header<R:RecordSource>(source:R,header:Vec<u8>,Ghost(names):Ghos
     let mut stream=source;
     let mut record=header;
     let mut tokens=Vec::new();
-    let mut line=Vec::new();
     let mut number=1usize;
     loop
         invariant checker.recording()==record_steps, checker.wf(), evaluates(parsed,checker.state(),fuel),
@@ -124,7 +123,7 @@ fn replay_after_header<R:RecordSource>(source:R,header:Vec<u8>,Ghost(names):Ghos
         if number==usize::MAX {return Err(CompactValidationError::TooManyLines);}
         number+=1;
         let mut pos=0;
-        let cmd=match decode::command(&record,&mut tokens,&mut line,&mut pos) {
+        let cmd=match decode::command(&record,&mut tokens,&mut pos) {
             Ok(c)=>c,Err(e)=>{
                 proof {
                     assert(records.push(record@).drop_last()==records);
@@ -134,9 +133,9 @@ fn replay_after_header<R:RecordSource>(source:R,header:Vec<u8>,Ghost(names):Ghos
                 return Err(CompactValidationError::Syntax(number,pos,e));
             }
         };
-        let ghost c=cmd.value(input::symbols(line@));
+        let ghost c=cmd.view(tokens@);
         let ghost before=checker.state();
-        if let Err(e)=checker.step(cmd,&line) {
+        if let Err(e)=checker.step(cmd,&tokens) {
             if let Some(c)=checker.capacity() { return Err(CompactValidationError::Capacity(number,c)); }
             proof {
                 let w = choose|w:nat| #[trigger] refused(before,c,w);

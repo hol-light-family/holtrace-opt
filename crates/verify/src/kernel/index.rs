@@ -30,6 +30,10 @@ impl Index {
                 chain(self.next@, self.heads@[(#[trigger] self.hs@[i] % self.heads.len() as u64) as int], i)
     }
     pub closed spec fn hashes(&self) -> Seq<u64> { self.hs@ }
+    pub(super) fn hash_at(&self, i: u32) -> (out: u64)
+        requires self.wf(), i < self.hashes().len()
+        ensures out == self.hashes()[i as int]
+    { self.hs[i as usize] }
     /// item i is among those still to be compared, from position p on
     pub closed spec fn cand(&self, p: u32, i: int) -> bool { chain(self.next@, p, i) }
 

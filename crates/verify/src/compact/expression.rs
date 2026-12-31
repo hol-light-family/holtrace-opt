@@ -979,7 +979,7 @@ reveal(eval::deduct);
 
 /// Consume and save the theorem proved by a complete expression line.
 #[verifier::spinoff_prover]
-pub(crate) fn proof_line(k:&mut Kernel,p:&mut Proofs,line:&[Symbol])->(out:(Option<u32>,Ghost<nat>))
+pub(crate) fn proof_line(k:&mut Kernel,p:&mut Proofs,line:&[Token])->(out:(Option<u32>,Ghost<nat>))
     requires old(k).wf(),old(p).tables_valid(old(k))
     ensures final(k).recording() == old(k).recording(),
         final(p).mp==old(p).mp,final(p).types==old(p).types,final(k).wf(),final(k).e.ar.ext(&old(k).e.ar), final(k).tab.decls@==old(k).tab.decls@,

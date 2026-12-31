@@ -1,4 +1,6 @@
 //! What definitions need: closed terms, type variables, instances of types.
+mod closed_walk;
+mod tyvars;
 use crate::kernel::arena::*;
 use crate::kernel::inst::*;
 use crate::kernel::memo::*;
@@ -7,8 +9,6 @@ use holtrace_spec::trace::syntax::*;
 use holtrace_spec::trace::state::*;
 use vstd::prelude::*;
 verus! {
-
-pub open spec fn r_notyvar(a: Name) -> Rel { |x: Tm, y: Tm| !tm_has_tyvar(a, x) }
 
 proof fn name_order(a:Name,b:Name,c:Name)
     ensures cmp_name(a,b)==-cmp_name(b,a),
@@ -96,47 +96,6 @@ pub proof fn same_sorted(a:Seq<Name>,b:Seq<Name>)
 }
 
 impl Arena {
-    proof fn free_has_id(&self, x: Tm, t: int)
-        requires self.wf(), 0 <= t < self.mv@.len(), vfree_in(x, self.mv@[t])
-        ensures exists|v: int| 0 <= v <= t && #[trigger] self.mv@[v] == x && x is Var
-        decreases t
-    {
-        reveal(Arena::wf_tms);
-        assert(tm_ok(self.nv@, self.tv@, self.mv@, self.tms@[t], t) && self.mv@[t] == tm_val(self.nv@, self.tv@, self.mv@, self.tms@[t]));
-        match self.tms@[t] {
-            TmNode::Comb(a, b) => { if vfree_in(x, self.mv@[a as int]) { self.free_has_id(x, a as int); } else { self.free_has_id(x, b as int); } }
-            TmNode::Abs(a, b) => { self.free_has_id(x, b as int); }
-            TmNode::Var(..) => { assert(self.mv@[t] == x); }
-            _ => {}
-        }
-    }
-    pub fn is_closed(&self, fm: &mut Memo, t: u32) -> (r: bool)
-        requires self.wf(), t < self.mv@.len(), old(fm).wf()
-        ensures final(fm).wf(), r ==> closed(self.mv@[t as int]), !r ==> self.full() || final(fm).exhausted() || !closed(self.mv@[t as int])
-    {
-        let ghost T = self.mv@[t as int];
-        proof { reveal(Arena::wf_tms); }
-        let f = self.vb[t as usize];
-        if t == u32::MAX { return false; }
-        if f != 0 {
-            let mut v = 0u32;
-            while v <= t
-                invariant self.wf(), t < self.mv@.len(), T == self.mv@[t as int], fm.wf(), v <= t + 1, t < u32::MAX, forall|k: int| 0 <= k < v && #[trigger] self.mv@[k] is Var ==> !vfree_in(self.mv@[k], T)
-                decreases t + 1 - v
-            {
-                match self.node(v) { TmNode::Var(..) => match self.is_free(fm, v, t) { Some(false) => {} _ => return false }, _ => {} }
-                v += 1;
-            }
-        }
-        proof {
-            assert forall|x: Tm| !#[trigger] vfree_in(x, T) by {
-                if vfree_in(x, T) { self.free_has_id(x, t as int); let v = choose|v: int| 0 <= v <= t && #[trigger] self.mv@[v] == x;
-                    if f == 0 { reveal(Arena::wf_vb); let b = bit(v as u32); assert(0u64 & b == 0) by (bit_vector); assert(self.vb@[t as int] & bit(v as u32) == 0); } }
-            }
-        }
-        true
-    }
-
     pub fn ty_has(&self, n: u32, y: u32) -> (r: bool)
         requires self.wf(), n < self.nv@.len(), y < self.tv@.len()
         ensures r == ty_has_var(self.nv@[n as int], self.tv@[y as int])
@@ -162,122 +121,6 @@ impl Arena {
                 i < a.len()
             }
         }
-    }
-    fn tm_has_rec(&self, m: &mut Memo, c: u64, n: u32, t: u32) -> (r: bool)
-        requires self.wf(), n < self.nv@.len(), t < self.mv@.len(), old(m).wf(), 1 <= c <= old(m).now(), old(m).ok(c, r_notyvar(self.nv@[n as int]), self.mv@)
-        ensures final(m).wf(), final(m).now() == old(m).now(), final(m).ok(c, r_notyvar(self.nv@[n as int]), self.mv@), r == tm_has_tyvar(self.nv@[n as int], self.mv@[t as int])
-        decreases t
-    {
-        proof { reveal(Arena::wf_tms); }
-        if !self.htv[t as usize] { return false; }
-        match self.node(t) {
-            TmNode::Var(_, y) => self.ty_has(n, y),
-            TmNode::Const(_, y) => self.ty_has(n, y),
-            TmNode::Comb(a, b) => {
-                if m.get(c, t).is_some() { return false; }
-                let r = self.tm_has_rec(m, c, n, a) || self.tm_has_rec(m, c, n, b);
-                if !r { m.put(c, t, t); }
-                r
-            }
-            TmNode::Abs(v, b) => {
-                if m.get(c, t).is_some() { return false; }
-                let r = self.tm_has_rec(m, c, n, v) || self.tm_has_rec(m, c, n, b);
-                if !r { m.put(c, t, t); }
-                r
-            }
-        }
-    }
-    proof fn ty_tyvar_id(&self, a: Name, y: int)
-        requires self.wf(), 0 <= y < self.tv@.len(), ty_has_var(a, self.tv@[y])
-        ensures exists|k: int| 0 <= k < self.tv@.len() && #[trigger] self.tv@[k] == Ty::Var(a)
-        decreases y
-    {
-        reveal(Arena::wf_tys);
-        assert(ty_ok(self.nv@, self.tv@, self.tys@[y], y) && self.tv@[y] == ty_val(self.nv@, self.tv@, self.tys@[y]));
-        match self.tys@[y] {
-            TyNode::Var(_) => { assert(self.tv@[y] == Ty::Var(a)); }
-            TyNode::App(_, s) => { let S = self.tv@[y]->App_1; let i = choose|i: int| 0 <= i < S.len() && ty_has_var(a, #[trigger] S[i]); assert(s@[i] < y); self.ty_tyvar_id(a, s@[i] as int); }
-        }
-    }
-    proof fn tm_tyvar_id(&self, a: Name, t: int)
-        requires self.wf(), 0 <= t < self.mv@.len(), tm_has_tyvar(a, self.mv@[t])
-        ensures exists|k: int| 0 <= k < self.tv@.len() && #[trigger] self.tv@[k] == Ty::Var(a)
-        decreases t
-    {
-        reveal(Arena::wf_tms);
-        assert(tm_ok(self.nv@, self.tv@, self.mv@, self.tms@[t], t) && self.mv@[t] == tm_val(self.nv@, self.tv@, self.mv@, self.tms@[t]));
-        match self.tms@[t] {
-            TmNode::Comb(x, b) => { if tm_has_tyvar(a, self.mv@[x as int]) { self.tm_tyvar_id(a, x as int); } else { self.tm_tyvar_id(a, b as int); } }
-            TmNode::Abs(x, b) => { if tm_has_tyvar(a, self.mv@[b as int]) { self.tm_tyvar_id(a, b as int); } else { self.tm_tyvar_id(a, x as int); } }
-            TmNode::Var(_, y) => { self.ty_tyvar_id(a, y as int); }
-            TmNode::Const(_, y) => { self.ty_tyvar_id(a, y as int); }
-        }
-    }
-    /// The type variables of t, sorted (names; and the types, in step).
-    pub fn tyvars(&self, m: &mut Memo, t: u32) -> (r: Option<(Vec<u32>, Vec<u32>)>)
-        requires self.wf(), t < self.mv@.len(), old(m).wf()
-        ensures final(m).wf(), r is None ==> self.full() || final(m).exhausted(), r matches Some(p) ==> p.0.len()<=self.tv@.len() && hok2(p.0@, self.nv@.len() as int) && hok2(p.1@, self.tv@.len() as int) && p.0.len() == p.1.len()
-            && sorted_tyvars(self.mv@[t as int], nmv(self.nv@, p.0@)) && (forall|k: int| 0 <= k < p.0.len() ==> self.tv@[#[trigger] p.1@[k] as int] == Ty::Var(self.nv@[p.0@[k] as int]))
-    {
-        let ghost T = self.mv@[t as int];
-        let mut r: Vec<u32> = Vec::new();
-        let mut s: Vec<u32> = Vec::new();
-        let mut y = 0usize;
-        proof { reveal(Arena::wf_tys); }
-        while y < self.tys.len()
-            invariant y <= self.tys.len(), self.tys.len() == self.tv@.len(), self.wf(), t < self.mv@.len(), T == self.mv@[t as int], m.wf(), r.len() == s.len(), r.len()<=y, sorted_names(nmv(self.nv@,r@)),
-                forall|k:int| 0<=k<s.len() ==> (#[trigger] s@[k])<y,
-                hok2(r@, self.nv@.len() as int), hok2(s@, self.tv@.len() as int),
-                forall|k: int| 0 <= k < r.len() ==> self.tv@[#[trigger] s@[k] as int] == Ty::Var(self.nv@[r@[k] as int]) && tm_has_tyvar(self.nv@[r@[k] as int], T),
-                forall|k: int| 0 <= k < y && #[trigger] self.tv@[k] is Var && tm_has_tyvar(self.tv@[k]->Var_0, T) ==> exists|i: int| 0 <= i < r.len() && #[trigger] s@[i] == k
-            decreases self.tys.len() - y
-        {
-            let ghost (r0, s0) = (r@, s@);
-            proof { reveal(Arena::wf_tys); assert(ty_ok(self.nv@, self.tv@, self.tys@[y as int], y as int) && self.tv@[y as int] == ty_val(self.nv@, self.tv@, self.tys@[y as int])); }
-            if y >= 0xffff_ffff { return None; }
-            if let TyNode::Var(n) = &self.tys[y] {
-                let n = *n;
-                let c = match m.fresh() { Some(c) => c, None => return None };
-                if self.tm_has_rec(m, c, n, t) {
-                    let mut i = 0usize;
-                    while i < r.len() && self.ord_name(r[i], n) < 0
-                        invariant i <= r.len(), self.wf(), n < self.nv@.len(), hok2(r@, self.nv@.len() as int),
-                            forall|k:int| 0<=k<i ==> cmp_name(self.nv@[(#[trigger] r@[k]) as int],self.nv@[n as int])<0
-                        decreases r.len() - i
-                    { i += 1; }
-                    proof {
-                        let names=nmv(self.nv@,r@); let x=self.nv@[n as int];
-                        assert forall|j:int| 0<=j<names.len() implies #[trigger] names[j] != x by {
-                            assert(s@[j] < y);
-                            assert(self.tv@[s@[j] as int]==Ty::Var(self.nv@[r@[j] as int]));
-                            self.inj_ty(s@[j] as int,y as int);
-                        }
-                        insert_name(names,x,i as int);
-                    }
-                    r.insert(i, n);
-                    proof { assert(nmv(self.nv@,r@) =~= nmv(self.nv@,r0).insert(i as int,self.nv@[n as int])); }
-                    s.insert(i, y as u32);
-                    proof {
-                        assert forall|k: int| 0 <= k <= y && #[trigger] self.tv@[k] is Var && tm_has_tyvar(self.tv@[k]->Var_0, T) implies exists|i: int| 0 <= i < r.len() && #[trigger] s@[i] == k by {
-                            if k < y { let j = choose|j: int| 0 <= j < r0.len() && #[trigger] s0[j] == k; assert(s@[if j < i { j } else { j + 1 }] == k); } else { assert(s@[i as int] == y as u32); } }
-                        assert forall|k: int| 0 <= k < r.len() implies self.tv@[#[trigger] s@[k] as int] == Ty::Var(self.nv@[r@[k] as int]) && tm_has_tyvar(self.nv@[r@[k] as int], T) by {
-                            if k < i { assert(s@[k] == s0[k]); } else if k > i { assert(s@[k] == s0[k - 1]); } }
-                        assert forall|k: int| 0 <= k < r.len() implies (#[trigger] r@[k]) < self.nv@.len() by { if k < i { assert(r@[k] == r0[k]); } else if k > i { assert(r@[k] == r0[k - 1]); } }
-                        assert forall|k: int| 0 <= k < s.len() implies (#[trigger] s@[k]) < self.tv@.len() by { if k < i { assert(s@[k] == s0[k]); } else if k > i { assert(s@[k] == s0[k - 1]); } }
-                    }
-                }
-            }
-            y += 1;
-        }
-        let ghost N = nmv(self.nv@, r@);
-        proof {
-            assert forall|a: Name| N.contains(a) <==> #[trigger] tm_has_tyvar(a, T) by {
-                if tm_has_tyvar(a, T) { self.tm_tyvar_id(a, t as int); let k = choose|k: int| 0 <= k < self.tv@.len() && #[trigger] self.tv@[k] == Ty::Var(a);
-                    let i = choose|i: int| 0 <= i < r.len() && #[trigger] s@[i] == k; assert(N[i] == a); }
-                if N.contains(a) { let i = choose|i: int| 0 <= i < N.len() && N[i] == a; assert(self.tv@[s@[i] as int] == Ty::Var(self.nv@[r@[i] as int])); }
-            }
-        }
-        Some((r, s))
     }
     /// Collect the images of generic type variables. If the target is an
     /// instance, all occurrences of each variable have the same image.

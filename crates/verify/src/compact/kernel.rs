@@ -22,7 +22,6 @@ pub(crate) struct Kernel {
     pub(crate) journal: Option<Journal>,
     pub(crate) recent: History,
     pub(crate) numbered: History,
-    pub(crate) width: u32,
 }
 
 /// An operand has the same term in the executable and specification tables.
@@ -221,8 +220,9 @@ impl Kernel {
     }
 
     pub(crate) open spec fn histories(&self, a: &Arena, ths: Seq<Thm>) -> bool {
-        &&& self.width == self.state().size
-        &&& self.recent.entries().len() <= self.width
+        &&& self.recent.width() matches Some(w) && w == self.state().size
+        &&& self.numbered.width() is None
+        &&& self.recent.entries().len() <= self.state().size
         &&& self.recent.represents(a, ths, self.state().recent)
         &&& self.numbered.represents(a, ths, self.state().thms)
     }
@@ -250,7 +250,7 @@ impl Kernel {
             final(self).state() == number_thm(old(self).state(),h as nat)
     {
         proof { self.theorem_statements(); }
-        self.numbered.record(&self.e.ar,&self.tab.ths,h,None);
+        self.numbered.record(&self.e.ar,&self.tab.ths,h);
         self.model = Ghost(number_thm(self.state(),h as nat));
     }
 
@@ -261,13 +261,14 @@ impl Kernel {
             final(self).state() == note(old(self).state(),h as nat)
     {
         proof { self.theorem_statements(); }
-        self.recent.record(&self.e.ar,&self.tab.ths,h,Some(self.width));
+        self.recent.record(&self.e.ar,&self.tab.ths,h);
         self.model = Ghost(note(self.state(),h as nat));
     }
 
     pub(crate) open spec fn wf(&self) -> bool {
         &&& (self.recording() ==> expand::syntax_in(self.tab.st@,kernel(self.state())))
         &&& self.e.ar.wire@
+        &&& self.e.ar.shapes_view() is Some
         &&& self.e.wf()
         &&& self.tab.tables(&self.e.ar)
         &&& self.tab.sound()
@@ -291,10 +292,11 @@ impl Kernel {
         ensures r matches Some(k) && k.wf() && k.state() == initial(size as nat) && k.tab.st@ == init() && k.tab.decls@ == seq![] && !k.recording()
     {
         let mut e = Eng::with_names(Ghost(true))?;
+        e.ar.enable_form_hashes();
         let tab = Tab::new(&mut e)?;
         let out = Kernel {
             e, tab, model: Ghost(initial(size as nat)), journal:None,
-            recent:History::new(), numbered:History::new(), width:size,
+            recent:History::new(Some(size)), numbered:History::new(None),
         };
         assert(out.recent.theorems() =~= seq![]);
         assert(out.numbered.theorems() =~= seq![]);
