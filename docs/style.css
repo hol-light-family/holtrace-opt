@@ -5,47 +5,49 @@
   --sans: "Instrument Sans", system-ui, sans-serif;
   --serif: "Baskervville", "Iowan Old Style", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  --page: #fbf8f0;
-  --ink: #252820;
-  --link: #2c5b48;
-  --line: #d9d1bf;
-  --muted: #575648;
-  --header: #f0ebdf;
-  --code-bg: #efebe0;
-  --code: #463c2d;
-  --block: #f1eadb;
-  --block-edge: #7d8e72;
-  --notice: #f3e8cf;
-  --notice-edge: #9b6e26;
-  --sig-bg: #dce9df;
-  --sig: #244b3c;
-  --sequent-bg: #eee5f2;
-  --sequent: #57336b;
-  --table-head: #e9e3d5;
-  --table-stripe: #f6f1e7;
+  --page: #f8fbff;
+  --ink: #20334a;
+  --link: #1c5182;
+  --line: #cfddee;
+  --muted: #4a6380;
+  --header: #e9f1fb;
+  --code-bg: #eaf1f9;
+  --code: #29466a;
+  --block: #edf4fc;
+  --block-text: #213d60;
+  --block-edge: #be642b;
+  --notice: #fff2e0;
+  --accent: #b85c21;
+  --sig-bg: #dae9fa;
+  --sig: #214d7c;
+  --sequent-bg: #e3eff4;
+  --sequent: #29536a;
+  --table-head: #e7f0fb;
+  --table-stripe: #f0f5fc;
   --s1: #257de0;
   --s2: #f47230;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #24231e;
-    --ink: #eee9dc;
-    --link: #abd4be;
-    --line: #504b3e;
-    --muted: #c3bbae;
-    --header: #2c2a23;
-    --code-bg: #343026;
-    --code: #f2e8d6;
-    --block: #302c23;
-    --block-edge: #83977a;
-    --notice: #392f1f;
-    --notice-edge: #c69850;
-    --sig-bg: #2d3e34;
-    --sig: #bfdfca;
-    --sequent-bg: #3b3044;
-    --sequent: #e4c7f3;
-    --table-head: #373226;
-    --table-stripe: #2c2922;
+    --page: #182332;
+    --ink: #e3edf9;
+    --link: #a7cdf4;
+    --line: #405268;
+    --muted: #adbed4;
+    --header: #1f3045;
+    --code-bg: #24374e;
+    --code: #c8dff7;
+    --block: #1e3045;
+    --block-text: #d1e3f9;
+    --block-edge: #dd8b58;
+    --notice: #3e2b1d;
+    --accent: #ed9a63;
+    --sig-bg: #29445e;
+    --sig: #bbdaf8;
+    --sequent-bg: #203d4c;
+    --sequent: #b6ddeb;
+    --table-head: #253b53;
+    --table-stripe: #1d2b3e;
     --s1: #338ced;
     --s2: #e76624;
   }
@@ -78,7 +80,7 @@ header nav {
 }
 header nav a { padding: .2rem 0; text-decoration: none; }
 header nav a:hover { text-decoration: underline; }
-header nav [aria-current] { border-bottom: 2px solid currentColor; }
+header nav [aria-current] { border-bottom: 2px solid var(--accent); }
 .editorial-layout {
   display: grid;
   grid-template-columns: 12.25rem minmax(0, 47rem);
@@ -156,6 +158,7 @@ pre {
   border-radius: .45rem;
   margin: 1rem 0 1.4rem;
   background: var(--block);
+  color: var(--block-text);
   font-size: .89rem;
   line-height: 1.62;
   tab-size: 4;
@@ -165,7 +168,7 @@ pre code { overflow-wrap: normal; }
 .annotation { color: var(--muted); font-style: italic; }
 .notice {
   background: var(--notice);
-  border-inline-start: 4px solid var(--notice-edge);
+  border-inline-start: 4px solid var(--accent);
   padding: .75rem 1rem;
   font: .9rem/1.55 var(--sans);
 }
