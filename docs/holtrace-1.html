@@ -47,123 +47,268 @@ apply inference rules, and state and name theorems. Files conventionally end
 in <code>.50</code>. <a href="guide.html#record">Recording a trace</a></p>
 
 <h2 id="sample-file">Sample file</h2>
-<p>This file proves <code class="sequent">⊢ (λp. p) = (λp. p)</code> by reflexivity.
-The file consists of the left-hand column, with LF after each line.</p>
-<pre><code>HOLTrace 1        <span class="annotation">file header</span>
-b0bool            <span class="annotation">type 0: bool</span>
-b2!!fun           <span class="annotation">type 1: bool → bool</span>
-b2!@fun           <span class="annotation">type 2: (bool → bool) → bool</span>
-b2@!fun           <span class="annotation">type 3: (bool → bool) → (bool → bool) → bool</span>
-c!=               <span class="annotation">term 0: equality at type 3</span>
-d$p               <span class="annotation">term 1: the variable p of type bool</span>
-f#!!              <span class="annotation">term 2: the identity function λp. p</span>
-e@#!              <span class="annotation">term 3: equality applied to λp. p</span>
-e$!@              <span class="annotation">term 4: (λp. p) = (λp. p)</span>
-R#                <span class="annotation">inference 0: REFL on term 2</span>
-t!                <span class="annotation">theorem 0: term 4 with no hypotheses</span>
-/!ID_REFL         <span class="annotation">name of theorem 0</span></code></pre>
-<p>In <code>f#!!</code>, <code>#</code> is the third most recent type, type 1.
-The two <code>!</code> references both select the most recent term, <code>p</code>,
-as the bound variable and the body. In <code>t!</code>, <code>!</code> selects the
-most recent term as the conclusion. In <code>/!ID_REFL</code>, it selects the
-most recent theorem.</p>
+<p>This file defines <code>T</code> and proves <code class="sequent">⊢ T</code>.
+Let <code>I</code> stand for <code>λp. p</code> and <code>Q</code> for the equation
+<code>I = I</code>. The file consists of the left-hand column, with LF after each line.
+<a href="holtrace-c.html#sample-file">The same theorem in HOLTrace-c</a></p>
+<pre><code>HOLTrace 1      <span class="annotation">file header</span>
+b0bool          <span class="annotation">type 0: bool</span>
+b2!!fun         <span class="annotation">type 1: bool → bool</span>
+b2@!fun         <span class="annotation">type 2: bool → bool → bool</span>
+c!=             <span class="annotation">term 0: equality on Booleans</span>
+d#T             <span class="annotation">term 1: the variable T of type bool</span>
+e@@!            <span class="annotation">term 2: equality applied to the variable T</span>
+b2@#fun         <span class="annotation">type 3: (bool → bool) → bool</span>
+b2#!fun         <span class="annotation">type 4: (bool → bool) → (bool → bool) → bool</span>
+c!=             <span class="annotation">term 3: equality on functions of type 1</span>
+d%p             <span class="annotation">term 4: the variable p of type bool</span>
+f$!!            <span class="annotation">term 5: I, the function λp. p</span>
+e@#!            <span class="annotation">term 6: equality of functions applied to I</span>
+e%!@            <span class="annotation">term 7: Q, the equation I = I</span>
+e%^!            <span class="annotation">term 8: T = Q with a variable on the left</span>
+C!T             <span class="annotation">inference 0: introduce the constant T</span>
+c%T             <span class="annotation">term 9: the constant T of type bool</span>
+e$)!            <span class="annotation">term 10: equality applied to the constant T</span>
+e%!$            <span class="annotation">term 11: T = Q with a constant on the left</span>
+t!              <span class="annotation">theorem 0: ⊢ T = Q</span>
+R&amp;              <span class="annotation">inference 1: REFL of I</span>
+t%              <span class="annotation">theorem 1: ⊢ Q</span>
+R#              <span class="annotation">inference 2: REFL of the constant T</span>
+e%@#            <span class="annotation">term 12: T = T</span>
+t!              <span class="annotation">theorem 2: ⊢ T = T</span>
+R0              <span class="annotation">inference 3: REFL of Boolean equality</span>
+b2#%fun         <span class="annotation">type 5: type 2 → bool</span>
+b2$!fun         <span class="annotation">type 6: type 2 → type 2 → bool</span>
+c!=             <span class="annotation">term 13: equality on objects of type 2</span>
+e@!0            <span class="annotation">term 14: equality on type 2 applied to term 0</span>
+e&amp;!0            <span class="annotation">term 15: (=) = (=), where (=) is term 0</span>
+t!              <span class="annotation">theorem 3: ⊢ (=) = (=)</span>
+E!$             <span class="annotation">inference 4: MK_COMB of theorems 3 and 0</span>
+e$3^            <span class="annotation">term 16: equality of functions applied to (=) T</span>
+e^0)            <span class="annotation">term 17: (=) Q</span>
+e&amp;@!            <span class="annotation">term 18: ((=) T) = ((=) Q)</span>
+t!              <span class="annotation">theorem 4: ⊢ ((=) T) = ((=) Q)</span>
+E!#             <span class="annotation">inference 5: MK_COMB of theorems 4 and 2</span>
+e^0&amp;            <span class="annotation">term 19: equality applied to T = T</span>
+e&amp;#9            <span class="annotation">term 20: Q = T</span>
+e&amp;@!            <span class="annotation">term 21: (T = T) = (Q = T)</span>
+t!              <span class="annotation">theorem 5: ⊢ (T = T) = (Q = T)</span>
+P!$             <span class="annotation">inference 6: EQ_MP of theorems 5 and 2</span>
+t@              <span class="annotation">theorem 6: ⊢ Q = T</span>
+P!^             <span class="annotation">inference 7: EQ_MP of theorems 6 and 1</span>
+t9              <span class="annotation">theorem 7: ⊢ T</span>
+/!Truth         <span class="annotation">name of theorem 7</span></code></pre>
+<h3 id="reading-type-and-term-references">Reading type and term references</h3>
+<p>In <code>b2!!fun</code>, <code>2</code> is the number of type arguments.
+Both <code>!</code> fields refer to the latest type, <code>bool</code>, so
+the record gives <code>bool → bool</code> type number 1.</p>
+<p>In <code>f$!!</code>, <code>$</code> refers to the fourth most recent
+type, type 1. Both <code>!</code> fields refer to the latest term, the variable
+<code>p</code>. The first supplies the binder and the second the body of
+<code>λp. p</code>.</p>
+<p>Equality is a built-in polymorphic constant. The two <code>c!=</code>
+records give numbers to instances at different types. In the definition,
+equality compares the Booleans <code>T</code> and <code>Q</code>. Within
+<code>Q</code>, it compares the two identity functions.</p>
+
+<h3 id="reading-the-definition-and-claims">Reading the definition and claims</h3>
+<p><code>d#T</code> constructs a variable to supply the name and type for
+the definition. <code>C!T</code> takes term 8, <code>T = Q</code> with a
+variable on the left, defines the constant <code>T</code>, and derives
+<code class="sequent">⊢ T = Q</code> with that constant on the left.
+The next term records construct this conclusion so <code>t!</code> can
+refer to it. This claim assigns theorem number 0 to the result of the definition.</p>
+<p>In <code>R&amp;</code>, the seventh most recent term is <code>I</code>.
+Reflexivity derives <code class="sequent">⊢ I = I</code>. The next claim,
+<code>t%</code>, points to the fifth most recent term, <code>Q</code>, and
+assigns theorem number 1.</p>
+
+<h3 id="reading-the-final-inferences">Reading the final inferences</h3>
+<p>The definition gives <code class="sequent">⊢ T = Q</code>. To use equality
+modus ponens on the proof of <code>Q</code>, the trace first derives
+<code class="sequent">⊢ Q = T</code>. It uses congruence of application
+(<code>MK_COMB</code>) twice to apply equality to the sides of the defining
+equation and then to <code>T</code>.</p>
+<div class="scroll"><table>
+<tr><th>Record</th><th>Earlier theorems</th><th>Result</th></tr>
+<tr><td><code>E!$</code></td><td>3 and 0</td><td><code class="sequent">⊢ ((=) T) = ((=) Q)</code></td></tr>
+<tr><td><code>E!#</code></td><td>4 and 2</td><td><code class="sequent">⊢ (T = T) = (Q = T)</code></td></tr>
+<tr><td><code>P!$</code></td><td>5 and 2</td><td><code class="sequent">⊢ Q = T</code></td></tr>
+<tr><td><code>P!^</code></td><td>6 and 1</td><td><code class="sequent">⊢ T</code></td></tr>
+</table></div>
+<p>The last claim <code>t9</code> refers to term 9 by its absolute number.
+The naming record <code>/!Truth</code> then gives theorem 7 the name
+<code>Truth</code>. To replay a copy of this file saved as <code>truth.50</code>,
+run <code>holtrace-opt validate truth.50 Truth</code>. The report lists the
+definition of <code>T</code> and the sequent <code class="sequent">Truth: |- T</code>.</p>
 
 <h2 id="file-structure">File structure</h2>
 <p>Each line uses printable ASCII bytes 32–126, followed by LF (byte 10).
 The first line is <code>HOLTrace 1</code>. The final line also ends in LF.
 After the header, the first character of each line is a tag that determines
-the remaining fields.</p>
+the remaining fields. Some tags take a name as their last field.</p>
 <p>Fields usually run together. A space separates them when one field ends
 with a base-32 digit and the next field begins with a base-32 digit or a
-space. On a record with a trailing name, the name is the text after the
-numeric fields and any separator.</p>
+space. On a record with a trailing name, the name occupies the remaining
+bytes after the numeric fields and any separator. The tables below put spaces
+between fields to show their structure.</p>
 
 <h2 id="reference-numbers">Reference numbers</h2>
-<p>Type, term, theorem, inference and type-definition records are numbered
-separately from zero, in their order of appearance. A reference addresses
-an earlier entry in the table selected by the tag and field.</p>
+<p>Each kind of numbered object has a counter that starts at zero. When a
+record introduces a numbered object, it takes the current number for that
+kind and advances its counter. An inference can advance more than one counter. An <code>A</code> record, for
+example, gets an inference number and a type-definition number.</p>
 <div class="scroll"><table>
-<tr><th>Reference</th><th>Entry selected</th></tr>
-<tr><td><code>!</code></td><td>Most recent</td></tr>
-<tr><td><code>@</code>, <code>#</code>, <code>$</code>, <code>%</code>, <code>^</code>, <code>&amp;</code>, <code>*</code>, <code>(</code>, <code>)</code></td><td>Second through tenth most recent</td></tr>
-<tr><td><code>-</code> followed by a base-32 number</td><td>Older entry at that distance</td></tr>
-<tr><td>Base-32 number</td><td>Absolute number of an older entry when this spelling is shorter</td></tr>
+<tr><th>Counter</th><th>Records that advance it</th><th>Fields that use it</th></tr>
+<tr><td>Types</td><td><code>a</code>, <code>b</code></td><td>Type arguments, types of terms, type substitutions and the representation type in <code>A</code></td></tr>
+<tr><td>Terms</td><td><code>c</code>, <code>d</code>, <code>e</code>, <code>f</code></td><td>Term constructors, term operands and the statements of claims</td></tr>
+<tr><td>Theorems</td><td><code>t</code></td><td>Theorem operands and names</td></tr>
+<tr><td>Inferences</td><td>Uppercase inference tags</td><td>Inference references in ProofTrace metadata</td></tr>
+<tr><td>Type definitions</td><td><code>A</code></td><td>Earlier type definitions in <code>D</code></td></tr>
+<tr><td>ProofTrace IDs</td><td><code>,</code>, <code>;</code></td><td>Premise IDs in ProofTrace metadata</td></tr>
 </table></div>
+<p>A reference must point to an earlier entry. Its field determines the
+counter, so the same spelling can denote a type in one field and a term in
+the next. For example, <code>e@@!</code> in the sample uses <code>@</code>
+to select type 1 and then uses another <code>@</code> to select term 0.</p>
+
+<h3 id="base-32-encoding">Base-32 encoding</h3>
 <p>Base 32 uses <code>0</code>–<code>9</code> and <code>A</code>–<code>V</code>.
-Numeric fields such as the arity of a type application use unsigned
-base 32. The tables below show spaces between fields for readability.</p>
+Thus <code>V</code> is 31 and <code>10</code> is 32. Counts such as the arity
+of a type application use unsigned base 32.</p>
+<p>Let <code>n</code> be the next number in the referenced table. A distance
+<code>d</code> selects entry <code>n − d</code>. The characters
+<code>!@#$%^&amp;*()</code> encode distances 1 through 10 in that order.
+For older entries, the format uses <code>-</code> followed by the distance
+in base 32, or the absolute ID in base 32 when it takes strictly fewer bytes.</p>
+<div class="scroll"><table>
+<tr><th>Spelling with 2,000 entries</th><th>Entry ID in decimal</th><th>Reading</th></tr>
+<tr><td><code>!</code></td><td>1999</td><td>One back</td></tr>
+<tr><td><code>)</code></td><td>1990</td><td>Ten back</td></tr>
+<tr><td><code>-B</code></td><td>1989</td><td>Eleven back</td></tr>
+<tr><td><code>-10</code></td><td>1968</td><td>Thirty-two back</td></tr>
+<tr><td><code>7</code></td><td>7</td><td>Absolute ID, shorter than the distance</td></tr>
+</table></div>
 
 <h2 id="types-and-terms">Types and terms</h2>
 <p>Replay starts with the type operators <code>bool</code>, <code>ind</code>
 and <code>fun</code>, and the constants <code>=</code> and <code>@</code>.
-Type and term records give numbers to the objects constructed from them.
-A definition can add a type operator or constant to the theory.</p>
+Definitions add new type operators and constants to this vocabulary.</p>
 <div class="scroll"><table>
-<tr><th>Fields</th><th>Object</th></tr>
-<tr><td><code>a name</code></td><td>Type variable</td></tr>
-<tr><td><code>b arity type… name</code></td><td>Type operator applied to the given types</td></tr>
-<tr><td><code>c type name</code></td><td>Existing constant at an instance of its declared type</td></tr>
-<tr><td><code>d type name</code></td><td>Variable of the given type</td></tr>
-<tr><td><code>e type function argument</code></td><td>Application, with the type of the result</td></tr>
-<tr><td><code>f type variable body</code></td><td>Abstraction, with its function type</td></tr>
+<tr><th>Fields</th><th>Object and conditions</th></tr>
+<tr><td><code>a name</code></td><td>A type variable with the given name.</td></tr>
+<tr><td><code>b arity type… name</code></td><td>The named type operator applied to the listed types. The arity gives the length of the list and must agree with the operator’s arity.</td></tr>
+<tr><td><code>c type name</code></td><td>A term for an existing constant. The stated type must be an instance of the constant’s declared type.</td></tr>
+<tr><td><code>d type name</code></td><td>A variable with the stated name and type.</td></tr>
+<tr><td><code>e type function argument</code></td><td>Application of the function term to the argument term. Their types must agree at the function’s input. The first field gives the result type.</td></tr>
+<tr><td><code>f type variable body</code></td><td>Abstraction of the variable over the body. The first field gives the function type, from the variable’s type to the body’s type.</td></tr>
 </table></div>
+<p>A type or term record gets a number even if an equal object already has one.
+Replaying a rule compares the objects denoted by its operands. For example,
+substitution for a variable uses its name and type.</p>
 
 <h2 id="inferences-and-claims">Inferences, claims and names</h2>
-<p>A proof checker replays the inference records and checks each claim against
-the result of the most recent inference. A <code>t</code> record lists the
-hypotheses followed by the conclusion, using term references, and assigns
-a theorem number. Type and term records can appear between an inference and
-its claim to construct the terms in that claim.</p>
+<p>An uppercase inference record applies a kernel rule or extends the theory.
+A <code>t</code> record claims the result of the most recent inference.
+It lists zero or more hypotheses followed by a conclusion, all as term
+references. The hypotheses and conclusion have type <code>bool</code>.
+The claim gets the next theorem number. A checker can run the inference and
+verify that its sequent agrees with the claim.</p>
+<p>Several inferences can precede a claim. A later theorem operand refers to
+the number of the <code>t</code> record. Term and type records between an
+inference and its claim can construct the terms needed by the claim, as
+<code>c%T</code> and the following applications do after <code>C!T</code>.</p>
 <p>A <code>/ theorem name</code> record assigns a nonempty name to a theorem.
 A theorem can have several names. Each name identifies a single theorem.</p>
+
+<h3 id="checking-claims">Claim checking</h3>
+<p>The format leaves hypothesis order to the checker. The
+<code>holtrace-opt validate</code> command requires the hypotheses in HOL
+Light’s order and the same bound-variable names as in the replayed sequent.
+The report gives the named sequents together with the axioms and definitions
+from which they follow. <a href="correctness.html#verify">Verified replay and comparison</a></p>
+
+<h3 id="primitive-inference-rules">Primitive inference rules</h3>
+<p>The notation <code class="sequent">Γ ⊢ p</code> gives hypotheses
+<code>Γ</code> and conclusion <code>p</code>. A rule that combines premises
+uses the union of their hypotheses, subject to the removals in
+<code>DEDUCT_ANTISYM_RULE</code>. The equations in <code>TRANS</code> and
+<code>EQ_MP</code> can match up to renaming of bound variables.</p>
 <div class="scroll"><table>
-<tr><th>Fields</th><th>HOL Light rule</th></tr>
-<tr><td><code>B term</code></td><td><code>BETA</code></td></tr>
-<tr><td><code>E function-equality argument-equality</code></td><td><code>MK_COMB</code></td></tr>
-<tr><td><code>F variable theorem</code></td><td><code>ABS</code></td></tr>
-<tr><td><code>P equality theorem</code></td><td><code>EQ_MP</code></td></tr>
-<tr><td><code>R term</code></td><td><code>REFL</code></td></tr>
-<tr><td><code>S theorem old-term new-term …</code></td><td><code>INST</code></td></tr>
-<tr><td><code>T theorem old-type new-type …</code></td><td><code>INST_TYPE</code></td></tr>
-<tr><td><code>U term</code></td><td><code>ASSUME</code></td></tr>
-<tr><td><code>V theorem theorem</code></td><td><code>TRANS</code></td></tr>
-<tr><td><code>Z theorem theorem</code></td><td><code>DEDUCT_ANTISYM_RULE</code></td></tr>
+<tr><th>Record</th><th>HOL Light rule</th><th>Premises and result</th></tr>
+<tr><td><code>B term</code></td><td><code>BETA</code></td><td>For the term <code>(λx. b) x</code>, derives <code class="sequent">⊢ (λx. b) x = b</code>.</td></tr>
+<tr><td><code>E function-equality argument-equality</code></td><td><code>MK_COMB</code></td><td>From <code class="sequent">Γ ⊢ f = g</code> and <code class="sequent">Δ ⊢ x = y</code>, derives <code class="sequent">Γ ∪ Δ ⊢ f x = g y</code> when the applications are well typed.</td></tr>
+<tr><td><code>F variable theorem</code></td><td><code>ABS</code></td><td>From <code class="sequent">Γ ⊢ s = t</code>, derives <code class="sequent">Γ ⊢ (λx. s) = (λx. t)</code> when <code>x</code> is absent from the free variables of the hypotheses.</td></tr>
+<tr><td><code>P equality theorem</code></td><td><code>EQ_MP</code></td><td>From <code class="sequent">Γ ⊢ p = q</code> and <code class="sequent">Δ ⊢ p</code> for Boolean <code>p</code> and <code>q</code>, derives <code class="sequent">Γ ∪ Δ ⊢ q</code>.</td></tr>
+<tr><td><code>R term</code></td><td><code>REFL</code></td><td>For term <code>s</code>, derives <code class="sequent">⊢ s = s</code>.</td></tr>
+<tr><td><code>S theorem variable term …</code></td><td><code>INST</code></td><td>Substitutes terms for free variables in the hypotheses and conclusion. Each replacement has the variable’s type.</td></tr>
+<tr><td><code>T theorem type-variable type …</code></td><td><code>INST_TYPE</code></td><td>Substitutes types for type variables in the hypotheses and conclusion.</td></tr>
+<tr><td><code>U term</code></td><td><code>ASSUME</code></td><td>For a Boolean term <code>p</code>, derives <code class="sequent">{p} ⊢ p</code>.</td></tr>
+<tr><td><code>V theorem theorem</code></td><td><code>TRANS</code></td><td>From <code class="sequent">Γ ⊢ s = m</code> and <code class="sequent">Δ ⊢ m = t</code>, derives <code class="sequent">Γ ∪ Δ ⊢ s = t</code>.</td></tr>
+<tr><td><code>Z theorem theorem</code></td><td><code>DEDUCT_ANTISYM_RULE</code></td><td>From <code class="sequent">Γ ⊢ p</code> and <code class="sequent">Δ ⊢ q</code>, derives <code class="sequent">(Γ ∖ {q}) ∪ (Δ ∖ {p}) ⊢ p = q</code>. Removal compares hypotheses up to renaming of bound variables.</td></tr>
 </table></div>
-<p>In <code>S</code> and <code>T</code>, each pair gives the object to replace
-followed by its replacement. Theorem operands refer to earlier
-<code>t</code> records. <a href="https://holtrace.cr.yp.to/format.html">Inference rule conditions</a></p>
+<p>In <code>S</code> and <code>T</code>, each pair gives the source variable
+followed by its replacement. The kernel can rename bound variables to
+avoid capture. <a href="https://holtrace.cr.yp.to/format.html">Inference rule conditions</a></p>
 
 <h2 id="axioms-and-definitions">Axioms and definitions</h2>
 <div class="scroll"><table>
-<tr><th>Fields</th><th>Inference</th></tr>
-<tr><td><code>X term</code></td><td>Adds an axiom and returns its theorem</td></tr>
-<tr><td><code>C equation name</code></td><td>Defines a constant and returns its defining equation</td></tr>
-<tr><td><code>A type predicate theorem names</code></td><td>Defines a type from a theorem witnessing a nonempty predicate and returns the first defining theorem</td></tr>
-<tr><td><code>D type-definition</code></td><td>Returns the second theorem for an earlier <code>A</code> record</td></tr>
+<tr><th>Fields</th><th>Effect on the theory and proof</th></tr>
+<tr><td><code>X term</code></td><td>Adds the Boolean term <code>p</code> as an axiom and derives <code class="sequent">⊢ p</code>.</td></tr>
+<tr><td><code>C equation name</code></td><td>Introduces a constant and derives its defining equation.</td></tr>
+<tr><td><code>A type predicate theorem names</code></td><td>Introduces a type with abstraction and representation constants and derives the first defining theorem.</td></tr>
+<tr><td><code>D type-definition</code></td><td>Derives the second theorem for an earlier <code>A</code> record.</td></tr>
 </table></div>
-<p>For <code>C</code>, the input equation has a variable on the left. Its name
-and type specify the new constant. The right-hand side is closed in term
-variables, and its type variables must occur in the type of the new constant.</p>
-<p>For <code>A</code>, the name field lists the type operator, abstraction
-constant, representation constant and the predicate’s type-variable names
-in lexical order. The character <code>]</code> separates the names and appears
-at both ends of the field. <a href="https://holtrace.cr.yp.to/format.html">Definition conditions</a></p>
+
+<h3 id="constant-definitions">Constant definitions</h3>
+<p>For <code>C</code>, the input term is an equation <code>v = s</code>.
+The left side is a variable with the given name, which must be fresh among
+the constants. The right side is closed in term variables, and each of its
+type variables occurs in the type of <code>v</code>. The rule introduces
+the constant <code>c</code> with that name and type and derives
+<code class="sequent">⊢ c = s</code>.</p>
+
+<h3 id="type-definitions">Type definitions</h3>
+<p>For <code>A</code>, let <code>α</code> be the representation type and
+<code>P : α → bool</code> a predicate closed in term variables. The theorem
+operand must prove <code class="sequent">⊢ P w</code> for some term
+<code>w : α</code>. It witnesses an element satisfying the predicate.</p>
+<p>The name field lists a fresh type operator, two distinct fresh constants
+<code>abs</code> and <code>rep</code>, and the distinct type-variable names in
+<code>P</code> in lexical order. The character <code>]</code> separates the
+names and appears at both ends of the field. The new type <code>τ</code> is
+that operator applied to the listed type variables.</p>
+<p>Abstraction <code>abs : α → τ</code> converts a representation to the
+new type, and representation <code>rep : τ → α</code> goes in the other
+direction. The <code>A</code> record assigns a type-definition number and
+derives <code class="sequent">⊢ abs (rep a) = a</code> for a variable
+<code>a : τ</code>. A <code>D</code> record referring to that number derives
+<code class="sequent">⊢ P r = (rep (abs r) = r)</code> for a variable
+<code>r : α</code>. <a href="https://holtrace.cr.yp.to/format.html">Definition conditions</a></p>
 
 <h2 id="prooftrace-metadata">ProofTrace metadata</h2>
 <p>The <code>,</code> and <code>;</code> records support exact reconstruction
-of a ProofTrace file. A <code>,</code> record associates a theorem and its
-inference with a ProofTrace ID and gives the premise IDs when applicable.
-A <code>;</code> record advances the separate ProofTrace counter.
-<code>holtrace-opt</code> skips these records during replay.
+of a ProofTrace file, where the same theorem can occur at several IDs.
+They advance a separate counter that starts at zero.</p>
+<div class="scroll"><table>
+<tr><th>Record</th><th>Fields and effect</th></tr>
+<tr><td><code>, theorem inference premise…</code></td><td>Associates the current ProofTrace ID with a theorem and its inference. The first two fields are theorem and inference references. The remaining fields are ProofTrace IDs for the inference’s theorem operands, in operand order.</td></tr>
+<tr><td><code>;</code></td><td>Advances the ProofTrace counter without a theorem or inference.</td></tr>
+</table></div>
+<p>After a <code>REFL</code> inference and its claim, <code>,!!</code> can
+record the most recent theorem and inference. <code>REFL</code> takes a term
+operand, so the line ends after those references. <code>holtrace-opt</code>
+skips the metadata records during proof replay.
 <a href="https://holtrace.cr.yp.to/prooftrace.html">ProofTrace</a></p>
 
 <h2 id="noclaims">HOLTrace 1 noclaims</h2>
 <p>The header <code>HOLTrace 1 noclaims</code> selects the <code>holtrace-opt</code>
-extension. The file omits <code>t</code> records and numbers theorems by their
-inference records. Inference operands and theorem names use those numbers.
-<a href="guide.html#claims">Traces with and without claims</a></p>
-<p>HOLTrace-c uses nested proof expressions to encode inferences.
-<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1 compared</a></p>
+extension. The file omits <code>t</code> records. Each inference supplies one
+theorem number, and theorem operands and names use those numbers.</p>
+<p>In a file with claims, the first <code>t</code> record has theorem number
+0 even if several inferences have already run. In the extension, number 0
+identifies the first inference’s result. Conversion adjusts the references
+to use the destination numbering. <a href="guide.html#claims">Traces with and without claims</a></p>
 </main>
 </div>
 </body>
