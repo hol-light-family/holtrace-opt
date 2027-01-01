@@ -41,7 +41,9 @@ C5 T                     theorem 0: |- T = ((\p. p) = (\p. p))
 /1 Truth                 theorem 1 has the name Truth
 ```
 
-### Types in the sample file
+<a name="types-in-the-sample-file"></a>
+
+### Declaring types
 
 The first character of a line is its kind. `b` declares a type operator applied
 to types. `b0 bool` has 0 arguments and declares the type `bool`. `b2 0 1 fun`
@@ -52,7 +54,9 @@ Each declaration gets the next number, and later lines refer to it by this
 number. Types, terms and theorems are counted separately, so type 1 and term 1
 are different objects.
 
-### Terms in the sample file
+<a name="terms-in-the-sample-file"></a>
+
+### Building terms
 
 `c4 =` declares the constant `=` of type 4, and `d0 p` the variable `p` of type
 0, `bool`. Larger terms are written as expressions, after `:`. In an expression,
@@ -71,7 +75,9 @@ argument. The symbol comes first, and its arguments follow:
 The last row is the line `:` of the sample file. `\p. p` gets the number 4, and
 the whole term the number 5.
 
-### Theorems in the sample file
+<a name="theorems-in-the-sample-file"></a>
+
+### Defining and proving `T`
 
 `C5 T` defines the constant `T` by term 5. The definition is theorem 0:
 `⊢ T = ((\p. p) = (\p. p))`.
@@ -209,7 +215,9 @@ it. Their arguments are numbers of types, terms and theorems.
 - `D` *n*: The other theorem of type definition *n*: `⊢ P r = (REP (ABS r) = r)`
   for a variable r of type ty. For example, `D0` belongs to the first line `A`.
 
-### Theorems and names
+<a name="theorems-and-names"></a>
+
+### Proof lines and theorem names
 
 - `=` *E*: The theorem that the [proof expression](#proof-expressions) *E*
   proves.
@@ -219,7 +227,9 @@ it. Their arguments are numbers of types, terms and theorems.
 
 The named theorems, the axioms and the definitions are the result of a replay.
 
-### Declarations for other symbols
+<a name="declarations-for-other-symbols"></a>
+
+### Macro, implication and numeral declarations
 
 - `!` *symbols*: A [macro](#macros), which can stand for these symbols in later
   expressions.
@@ -237,7 +247,9 @@ The named theorems, the axioms and the definitions are the result of a replay.
   numeral. In HOL Light these are `BIT0`, `BIT1` and `_0`. A file has at most
   one line `N`, before the first numeral.
 
-## Expressions
+<a name="expressions"></a>
+
+## Expression syntax
 
 The lines `:` and `N` contain term expressions, and the line `=` contains a proof
 expression. Both consist of symbols. A symbol is a single character, followed by
@@ -320,7 +332,9 @@ Directly after `=`, all arguments are written. Within another expression, the
 reader can often derive a term from its surroundings. This term is then left
 out, and the order of premises can change, as [Goals](#goals) describes.
 
-### Declarations for the examples
+<a name="declarations-for-the-examples"></a>
+
+### Type, term and macro declarations for the examples
 
 The examples below refer to types, terms and theorems by number. They assume that
 a file has the lines of the [sample file](#sample-file), followed by these lines.
@@ -388,7 +402,9 @@ after `=`. *E*, *A* and *B* stand for proof expressions, *T* and *v* for term
 expressions, and *Y* for a type. The examples are complete lines. They use the
 [declarations above](#declarations-for-the-examples).
 
-### Existing theorems
+<a name="existing-theorems"></a>
+
+### Theorem references, numbering and goal reset
 
 - `#` *n*: Theorem *n*. For example, `=#1` proves `⊢ T`.
 - `-` *n*: The theorem *n* places back. `-1` is the latest theorem. For example,
@@ -503,7 +519,9 @@ hypotheses.
   on. For example, if theorem 5 is `⊢ a ==> b ==> c`, `a2#5#6#7` proves c from
   theorems 6 and 7, which prove a and b.
 
-### Uses of a theorem as a rule
+<a name="uses-of-a-theorem-as-a-rule"></a>
+
+### Lemma application symbols
 
 These symbols replace the variables of a theorem *L* and remove its hypotheses
 or the left side of its equation with premises. The examples show complete
@@ -609,7 +627,9 @@ proves something else than its author wanted.
 | | *whole l = r* | Left out: l |
 | | *none*, *right t* | Written |
 
-### Goals of premises
+<a name="goals-of-premises"></a>
+
+### Premise goals
 
 The table gives the arguments in the order in which they stand in the file, each
 with its goal. m always stands for the middle term, taken from the premise that
@@ -736,7 +756,9 @@ Then `j2LAB` with the goal *whole a <= b* is a use of L with two premises. The
 goal gives m and p. The premise A has the goal *none*, because n is not known
 yet. If it proves `⊢ a <= c`, then n is c, and B has the goal *whole c <= b*.
 
-### Symbols for lemmas
+<a name="symbols-for-lemmas"></a>
+
+### Lemma forms and argument order
 
 The argument L comes first, as a proof expression with goal *none*. The eight
 symbols differ in three respects:
@@ -771,7 +793,9 @@ The *variables* of L are its free variables, in the order in which they first
 occur in its conclusion and then in its hypotheses. Terms are read from left to
 right, the function before its argument. Type variables are not instantiated.
 
-### Evaluation of a use
+<a name="evaluation-of-a-use"></a>
+
+### Lemma matching and instantiation
 
 1. Match c with the goal. For *whole t*, match c with t. For *left t* and
    *right t*, match this side of c with t if c is an equation, and do nothing if
@@ -894,7 +918,9 @@ A body may call macros that are declared later, but at the time of a call the
 macros it reaches must exist. No macro may reach itself through calls in
 bodies. A macro may be called in its own argument, as in `!0!0E`.
 
-## A proof using lemmas
+<a name="a-proof-using-lemmas"></a>
+
+## Nested lemma applications
 
 This line proves `⊢ (!) P ==> P x`, the lemma behind HOL Light's `SPEC`. It comes
 from a file with some lemmas of `bool.ml`:
@@ -990,7 +1016,9 @@ A reader rejects a file in these cases:
 - A derived rule needs the implication before the line `M`, or a numeral
   the digits before the line `N`.
 
-## Trusted parts
+<a name="trusted-parts"></a>
+
+## Trust assumptions
 
 With a sound kernel, the replayed inferences establish that the named
 sequents follow from the recorded axioms and definitions. Compare those
@@ -1001,7 +1029,9 @@ An expander can instead produce ordinary instructions for an independent
 checker to replay. The proof check takes place when that checker runs the
 instructions.
 
-## Resources of a reader
+<a name="resources-of-a-reader"></a>
+
+## Replay time and memory
 
 Expressions can be deeply nested, so a recursive reader needs a large stack or
 its own one. Macros can make a short line stand for a very long expression.

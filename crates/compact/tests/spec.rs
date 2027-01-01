@@ -187,6 +187,9 @@ fn html(lines: &[&str]) -> String {
         } else if line.starts_with("```") {
             i += lines[i..].iter().position(|l| *l == "```").unwrap() + 1;
             out += &format!("<pre><code>{}</code></pre>\n", listing(&lines[start + 1..i - 1]));
+        } else if let Some(name) = line.strip_prefix("<a name=\"").and_then(|tail| tail.strip_suffix("\"></a>")) {
+            assert!(!name.is_empty() && anchor(name) == name);
+            out += &format!("<a id=\"{name}\"></a>\n");
         } else if line.starts_with('#') {
             let (level, text) = line.split_once(' ').unwrap();
             let level = level.len();

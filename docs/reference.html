@@ -24,12 +24,12 @@
 <p class="contents-title">On this page</p>
 <ul>
 <li><a href="#commands">Commands</a></li>
-<li><a href="#options">Options</a></li>
+<li><a href="#options">Command-line options</a></li>
 <li><a href="#keys">Configuration keys</a></li>
-<li><a href="#steps">Steps of a configuration</a></li>
-<li><a href="#pass-options">Options of the passes</a></li>
+<li><a href="#steps">Rewrite pipeline steps</a></li>
+<li><a href="#pass-options">Rewrite pass settings</a></li>
 <li><a href="#input">Accepted input</a></li>
-<li><a href="#errors">Messages</a></li>
+<li><a href="#errors">Errors and warnings</a></li>
 </ul>
 </nav>
 <main id="content" tabindex="-1">
@@ -65,7 +65,7 @@ refused proof step with status 1 in either format.</p>
 <code>NAME.part2</code>, until the command publishes it. An interrupted run
 can leave a partial file. Later runs choose a free temporary name.</p>
 
-<h2 id="options">Options</h2>
+<h2 id="options">Command-line options</h2>
 <p><code>holtrace-opt COMMAND --help</code> lists the options of a command. An
 option that the command does not use is an error. A value can follow a
 blank or <code>=</code>, as in <code>--preset=fast</code>. After <code>--</code>,
@@ -111,7 +111,7 @@ the preset and the options on the command line. Options override the file.</p>
 <tr><td><code>disable</code></td><td><code>[]</code></td><td>Passes to leave out</td></tr>
 </table></div>
 
-<h2 id="steps">Steps of a configuration</h2>
+<h2 id="steps">Rewrite pipeline steps</h2>
 <div class="scroll"><table>
 <tr><th>Step</th><th>Meaning</th></tr>
 <tr><td><code>"share"</code></td><td>Run a pass with its defaults</td></tr>
@@ -128,7 +128,7 @@ the preset and the options on the command line. Options override the file.</p>
 <p>Outside <code>together</code> and <code>best_of</code>, the program drops the
 result of a pass unless it is better than the proof the pass started from.</p>
 
-<h2 id="pass-options">Options of the passes</h2>
+<h2 id="pass-options">Rewrite pass settings</h2>
 <div class="scroll"><table>
 <tr><th>Pass</th><th>Option</th><th>Default</th><th>Meaning</th></tr>
 <tr><td><code>reprove</code>, <code>sums</code>, <code>transforms</code>, <code>congruence</code>, <code>linear</code>, <code>bits</code></td><td><code>min_size</code></td><td>64</td><td>Leave theorems alone whose proof has fewer inferences of its own</td></tr>
@@ -169,7 +169,7 @@ abstractions. In the default build, <code>compact</code>, <code>validate</code>
 and <code>compare</code> support hypotheses with abstractions.</li>
 </ul>
 
-<h2 id="errors">Messages</h2>
+<h2 id="errors">Errors and warnings</h2>
 <div class="scroll"><table>
 <tr><th>Message</th><th>Cause and remedy</th></tr>
 <tr><td><code>the input has no theorem named X</code></td><td>The trace has no line that gives a theorem this name. Check the spelling.</td></tr>

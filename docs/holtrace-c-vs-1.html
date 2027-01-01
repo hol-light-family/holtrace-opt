@@ -23,11 +23,11 @@
 <nav class="contents" aria-label="On this page">
 <p class="contents-title">On this page</p>
 <ul>
-<li><a href="#one-proof-in-both-formats">One proof in both formats</a></li>
-<li><a href="#sizes">Sizes in larger proofs</a></li>
-<li><a href="#main-differences">Main differences</a></li>
-<li><a href="#consequences-for-tools">Consequences for tools</a></li>
-<li><a href="#conversion">Conversion</a></li>
+<li><a href="#one-proof-in-both-formats">Proof records side by side</a></li>
+<li><a href="#sizes">Trace sizes</a></li>
+<li><a href="#main-differences">Encoding and replay</a></li>
+<li><a href="#consequences-for-tools">Requirements for trace tools</a></li>
+<li><a href="#conversion">Lossless conversion</a></li>
 </ul>
 </nav>
 <main id="content" tabindex="-1">
@@ -43,7 +43,7 @@ more complex.</p>
 recorder writes HOLTrace 1 as HOL Light runs a proof.
 <code>holtrace-opt</code> <a href="guide.html#htc">converts</a> a completed trace
 to HOLTrace-c and back.</p>
-<h2 id="one-proof-in-both-formats">One proof in both formats</h2>
+<h2 id="one-proof-in-both-formats">Proof records side by side</h2>
 <p>These two files prove <code>⊢ T</code> from the definition of <code>T</code>.
 The first one leaves out HOLTrace 1's <a href="#claims">claims</a>. The third
 column is not part of the files.</p>
@@ -76,7 +76,7 @@ P!^                   =qy-1r                ⊢ T, with the whole proof: y-1 is 
 /!Truth               /1 Truth              name of the theorem</code></pre>
 <p>Where the second column is empty, HOLTrace-c has no line of its own: a later
 expression contains the step, or the checker infers it.</p>
-<h2 id="sizes">Sizes in larger proofs</h2>
+<h2 id="sizes">Trace sizes</h2>
 <p>The two files above have almost the same size, 141 and 130 bytes, because most
 of their lines declare types, constants and variables. HOLTrace-c does not
 shorten those. The proof itself, from <code>R$</code> to <code>P!^</code>, shrinks
@@ -94,7 +94,7 @@ HOLTrace 1 file without claims:</p>
 </table></div>
 <p>The linked results give the hashes of the traces and the sizes after compression.
 <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/big-math">All large examples</a>.</p>
-<h2 id="main-differences">Main differences</h2>
+<h2 id="main-differences">Encoding and replay</h2>
 <h3 id="nested-expressions">Nested expressions</h3>
 <p>The last inference in both files is HOL Light's <code>EQ_MP</code>: from
 <code>⊢ X = T</code> and <code>⊢ X</code>, it derives <code>⊢ T</code>. As above, X
@@ -138,14 +138,14 @@ in the HOLTrace 1 file. Larger proofs also use theorems as rules, macros for rep
 pieces of expressions, and <code>.</code> for a recent theorem that fits the goal.
 For example, the 19 characters <code>=}1-Oz}1#J-1@%V%O!0</code> prove
 <code>⊢ (!) P ==&gt; P x</code>.
-<a href="holtrace-c.html#a-proof-using-lemmas">Evaluation of this line</a>.</p>
-<h3 id="references">References</h3>
+<a href="holtrace-c.html#nested-lemma-applications">Nested lemma applications</a>.</p>
+<h3 id="references">Absolute and relative references</h3>
 <p>In HOLTrace 1, <code>!</code>, <code>@</code>, <code>#</code> and so on refer to
 the latest object, the one before, and so on. In HOLTrace-c, <code>C5 T</code>
 uses an absolute number, and expressions say which table they mean:
 <code>%0</code> is term 0, <code>#0</code> is theorem 0, and <code>-1</code> is the
 latest theorem.</p>
-<h3 id="claims">Claims</h3>
+<h3 id="claims">Theorem claims</h3>
 <p>After an inference, HOLTrace 1 can state the theorem in a <code>t</code> line.
 A checker can compare each step with the recording, and a tool can read the
 statements without a kernel. HOLTrace-c has no such lines. It reports the named
@@ -155,7 +155,7 @@ variant that is specific to <code>holtrace-opt</code>. Its first line is
 <code>HOLTrace 1 noclaims</code>. It has no <code>t</code> lines and no terms that
 only they need, and theorems have the numbers of the inferences.
 <a href="guide.html#claims">Traces with and without claims</a>.</p>
-<h2 id="consequences-for-tools">Consequences for tools</h2>
+<h2 id="consequences-for-tools">Requirements for trace tools</h2>
 <div class="scroll"><table>
 <tr><th>Subject</th><th>HOLTrace 1</th><th>HOLTrace-c</th></tr>
 <tr><td>Reading a line</td><td>The line alone gives the arguments</td><td>The end of an argument can depend on the goal, so a tool replays the file or expands it first</td></tr>
@@ -168,7 +168,7 @@ only they need, and theorems have the numbers of the inferences.
 HOLTrace-c file to take a few times as long as that of a shortened HOLTrace 1
 file for the same theorems, because the checker also evaluates goals, searches for
 theorems and matches lemmas.</p>
-<h2 id="conversion">Conversion</h2>
+<h2 id="conversion">Lossless conversion</h2>
 <p><code>compact</code> and <code>expand</code> preserve the axioms, the definitions
 and the named theorems, including the names of bound variables and the order of
 hypotheses. <code>expand</code> writes HOLTrace 1 with claims by default, which

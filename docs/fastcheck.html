@@ -23,12 +23,12 @@
 <nav class="contents" aria-label="On this page">
 <p class="contents-title">On this page</p>
 <ul>
-<li><a href="#speed">Checking time of large proofs</a></li>
-<li><a href="#counters">Work for each inference</a></li>
-<li><a href="#design">Design</a></li>
-<li><a href="#effect">Effect of single techniques</a></li>
-<li><a href="#setup">Setup of the measurements</a></li>
-<li><a href="#limits">Limits of the checkers</a></li>
+<li><a href="#speed">Replay time for large proofs</a></li>
+<li><a href="#counters">Hardware counters per inference</a></li>
+<li><a href="#design">Checker architecture</a></li>
+<li><a href="#effect">Replay time by optimisation</a></li>
+<li><a href="#setup">Benchmark setup</a></li>
+<li><a href="#limits">Platform and resource limits</a></li>
 </ul>
 </nav>
 <main id="content" tabindex="-1">
@@ -47,7 +47,7 @@ the same files with a Rust kernel that is
 <a href="correctness.html#verify">verified with Verus</a>.
 <a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/fastcheck/README.md">Building and running <code>holtrace-fastcheck</code></a>.</p>
 
-<h2 id="speed">Checking time of large proofs</h2>
+<h2 id="speed">Replay time for large proofs</h2>
 <figure>
 <svg viewBox="0 0 880 366" role="img" aria-labelledby="tt td">
 <title id="tt">Checking time of seven proofs</title>
@@ -129,7 +129,7 @@ the same files with a Rust kernel that is
 
 <p><code>holtrace-fastcheck</code> is 4.9 to 5.5 times as fast on the HOLTrace 1 files
 and 5.0 to 6.2 times on the HOLTrace-c files.
-<a href="#setup">Setup of the measurements</a>.</p>
+<a href="#setup">Benchmark setup</a>.</p>
 <details><summary>Table: time, memory and hashes of the files</summary>
 <div class="scroll"><table>
 <tr><th>Proof</th><th>Format</th><th class="n">Inferences</th><th class="n">validate</th><th class="n">fastcheck</th><th class="n">Factor</th><th class="n">Memory, validate</th><th class="n">Memory, fastcheck</th><th>SHA-256 of the file</th></tr>
@@ -150,7 +150,7 @@ and 5.0 to 6.2 times on the HOLTrace-c files.
 </table></div></details>
 
 
-<h2 id="counters">Work for each inference</h2>
+<h2 id="counters">Hardware counters per inference</h2>
 <p>The processor counts its instructions and the accesses that miss a cache.
 For an
 inference, <code>holtrace-fastcheck</code> executes about a ninth of the
@@ -213,12 +213,12 @@ instructions and has about a quarter of the cache misses:</p>
 not used recently. Huge pages of 2 MB make these walks rare, because each of them
 covers as much memory as 512 ordinary pages.</p>
 
-<h2 id="design">Design</h2>
+<h2 id="design">Checker architecture</h2>
 <p>Both checkers share the design of their kernel. Replay consists mostly of
 building terms, finding equal terms and substituting in them. The layout of the
 data keeps these steps short and close together in memory.</p>
 
-<h3 id="memory">One function with a fixed work area</h3>
+<h3 id="memory">Checker interface and work area</h3>
 <figure>
 <svg viewBox="0 40 880 222" role="img" aria-labelledby="ft fd">
 <title id="ft">Interface and memory of a checker</title>
@@ -271,7 +271,7 @@ largest size; a hash table that grows gets a new place. The most important
 addresses stay in registers for the whole run, such as the start of the terms and
 the next byte of the file.</p>
 
-<h3 id="nodes">Terms in half a cache line</h3>
+<h3 id="nodes">Term nodes and cache lines</h3>
 <figure>
 <svg viewBox="0 0 880 170" role="img" aria-labelledby="nt nd">
 <title id="nt">Storage of a term</title>
@@ -496,7 +496,7 @@ compares two numbers, or two terms up to the names of bound variables, and write
 <code>l</code> and <code>r</code>. The checker builds the term <code>l = r</code>
 only when a rule needs it, for example as an argument of a function.</p>
 
-<h3 id="filters">Substitution in the relevant subterms</h3>
+<h3 id="filters">Substitution with free-variable filters</h3>
 <p>Each variable name has one of 64 bits. A node has the bits of all its free
 variables. A clear bit shows that a variable does not occur, and the walk skips
 the whole subterm:</p>
@@ -551,7 +551,7 @@ search short:</p>
 </table></div>
 <p><a href="holtrace-c.html">Meaning of the symbols</a>.</p>
 
-<h2 id="effect">Effect of single techniques</h2>
+<h2 id="effect">Replay time by optimisation</h2>
 <p>For this figure, one technique at a time was replaced by a simpler one in the
 source, and the results stayed the same.</p>
 <figure>
@@ -609,7 +609,7 @@ because they cannot be replaced by a small change.</p>
 <tr><td>Term <code>l = r</code> for every equation</td><td><code>addthm</code> (HOLTrace 1) and <code>rec</code> (HOLTrace-c) also call <code>mkeq</code> for the result of an inference</td></tr>
 </table></div></details>
 
-<h2 id="setup">Setup of the measurements</h2>
+<h2 id="setup">Benchmark setup</h2>
 <ul>
 <li>Programs: <code>holtrace-fastcheck FILE</code> and <code>holtrace-opt
 validate --quiet FILE</code>, built from commit <code>05afd9b3</code> with
@@ -626,7 +626,7 @@ with the hashes in the table. <em>Algebra</em> is the fundamental theorem of alg
 figure for single techniques uses this proof, Navier–Stokes and Fermat.</li>
 </ul>
 
-<h2 id="limits">Limits of the checkers</h2>
+<h2 id="limits">Platform and resource limits</h2>
 <ul>
 <li>They run only on Linux on AArch64.</li>
 <li>The time is not bounded by the size of the file. A small file made for this purpose can take

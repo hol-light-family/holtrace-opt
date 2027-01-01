@@ -26,18 +26,18 @@
 <li><a href="#sample-file">Sample file</a></li>
 <li><a href="#file-structure">File structure</a></li>
 <li><a href="#declaration-lines">Declaration lines</a></li>
-<li><a href="#expressions">Expressions</a></li>
+<li><a href="#expression-syntax">Expression syntax</a></li>
 <li><a href="#term-expressions">Term expressions</a></li>
 <li><a href="#proof-expressions">Proof expressions</a></li>
 <li><a href="#goals">Goals</a></li>
 <li><a href="#recall">Recall</a></li>
 <li><a href="#theorems-as-rules">Theorems as rules</a></li>
 <li><a href="#macros">Macros</a></li>
-<li><a href="#a-proof-using-lemmas">A proof using lemmas</a></li>
+<li><a href="#nested-lemma-applications">Nested lemma applications</a></li>
 <li><a href="#kernel-conventions">Kernel conventions</a></li>
 <li><a href="#invalid-files">Invalid files</a></li>
-<li><a href="#trusted-parts">Trusted parts</a></li>
-<li><a href="#resources-of-a-reader">Resources of a reader</a></li>
+<li><a href="#trust-assumptions">Trust assumptions</a></li>
+<li><a href="#replay-time-and-memory">Replay time and memory</a></li>
 </ul>
 </nav>
 <main id="content" tabindex="-1">
@@ -73,7 +73,8 @@ d0 p                     <span class="annotation">term 3: the variable p of type
 C5 T                     <span class="annotation">theorem 0: |- T = ((\p. p) = (\p. p))</span>
 =qy-1r                   <span class="annotation">theorem 1: |- T</span>
 /1 Truth                 <span class="annotation">theorem 1 has the name Truth</span></code></pre>
-<h3 id="types-in-the-sample-file">Types in the sample file</h3>
+<a id="types-in-the-sample-file"></a>
+<h3 id="declaring-types">Declaring types</h3>
 <p>The first character of a line is its kind. <code>b</code> declares a type operator applied
 to types. <code>b0 bool</code> has 0 arguments and declares the type <code>bool</code>. <code>b2 0 1 fun</code>
 has 2 arguments, type 0 and type 1. It declares the function type from <code>bool</code> to
@@ -81,7 +82,8 @@ has 2 arguments, type 0 and type 1. It declares the function type from <code>boo
 <p>Each declaration gets the next number, and later lines refer to it by this
 number. Types, terms and theorems are counted separately, so type 1 and term 1
 are different objects.</p>
-<h3 id="terms-in-the-sample-file">Terms in the sample file</h3>
+<a id="terms-in-the-sample-file"></a>
+<h3 id="building-terms">Building terms</h3>
 <p><code>c4 =</code> declares the constant <code>=</code> of type 4, and <code>d0 p</code> the variable <code>p</code> of type
 0, <code>bool</code>. Larger terms are written as expressions, after <code>:</code>. In an expression,
 <code>%3</code> stands for term 3, <code>\</code> is an abstraction, and <code>@</code> applies a function to one
@@ -97,7 +99,8 @@ argument. The symbol comes first, and its arguments follow:</p>
 </table></div>
 <p>The last row is the line <code>:</code> of the sample file. <code>\p. p</code> gets the number 4, and
 the whole term the number 5.</p>
-<h3 id="theorems-in-the-sample-file">Theorems in the sample file</h3>
+<a id="theorems-in-the-sample-file"></a>
+<h3 id="defining-and-proving-t">Defining and proving <code>T</code></h3>
 <p><code>C5 T</code> defines the constant <code>T</code> by term 5. The definition is theorem 0:
 <code class="sequent">⊢ T = ((\p. p) = (\p. p))</code>.</p>
 <p>The line <code>=</code> declares a theorem by its proof. In a proof, <code>#0</code> refers to
@@ -213,7 +216,8 @@ that stand for a pair, and let theorem 64 say that this set is not empty. Then
 <li><span class="signature"><code>D</code> <em>n</em></span>: The other theorem of type definition <em>n</em>: <code class="sequent">⊢ P r = (REP (ABS r) = r)</code>
 for a variable r of type ty. For example, <code>D0</code> belongs to the first line <code>A</code>.</li>
 </ul>
-<h3 id="theorems-and-names">Theorems and names</h3>
+<a id="theorems-and-names"></a>
+<h3 id="proof-lines-and-theorem-names">Proof lines and theorem names</h3>
 <ul>
 <li><span class="signature"><code>=</code> <em>E</em></span>: The theorem that the <a href="#proof-expressions">proof expression</a> <em>E</em>
 proves.</li>
@@ -222,7 +226,8 @@ names, but one name must not stand for two theorems. For example, <code>/1 Truth
 gives theorem 1 the name <code>Truth</code>.</li>
 </ul>
 <p>The named theorems, the axioms and the definitions are the result of a replay.</p>
-<h3 id="declarations-for-other-symbols">Declarations for other symbols</h3>
+<a id="declarations-for-other-symbols"></a>
+<h3 id="macro-implication-and-numeral-declarations">Macro, implication and numeral declarations</h3>
 <ul>
 <li><span class="signature"><code>!</code> <em>symbols</em></span>: A <a href="#macros">macro</a>, which can stand for these symbols in later
 expressions.</li>
@@ -240,7 +245,8 @@ are a function for the digit 0, a function for the digit 1, and the empty
 numeral. In HOL Light these are <code>BIT0</code>, <code>BIT1</code> and <code>_0</code>. A file has at most
 one line <code>N</code>, before the first numeral.</li>
 </ul>
-<h2 id="expressions">Expressions</h2>
+<a id="expressions"></a>
+<h2 id="expression-syntax">Expression syntax</h2>
 <p>The lines <code>:</code> and <code>N</code> contain term expressions, and the line <code>=</code> contains a proof
 expression. Both consist of symbols. A symbol is a single character, followed by
 its number if it has one, and then by its arguments, which are expressions
@@ -311,7 +317,8 @@ have one.</p>
 <p>Directly after <code>=</code>, all arguments are written. Within another expression, the
 reader can often derive a term from its surroundings. This term is then left
 out, and the order of premises can change, as <a href="#goals">Goals</a> describes.</p>
-<h3 id="declarations-for-the-examples">Declarations for the examples</h3>
+<a id="declarations-for-the-examples"></a>
+<h3 id="type-term-and-macro-declarations-for-the-examples">Type, term and macro declarations for the examples</h3>
 <p>The examples below refer to types, terms and theorems by number. They assume that
 a file has the lines of the <a href="#sample-file">sample file</a>, followed by these lines.
 Each one is a declaration as in <a href="#declaration-lines">Declaration lines</a>, and not
@@ -369,7 +376,8 @@ For example, in <code>=h#1u$0</code>, <code>$0</code> is the conclusion of theor
 after <code>=</code>. <em>E</em>, <em>A</em> and <em>B</em> stand for proof expressions, <em>T</em> and <em>v</em> for term
 expressions, and <em>Y</em> for a type. The examples are complete lines. They use the
 <a href="#declarations-for-the-examples">declarations above</a>.</p>
-<h3 id="existing-theorems">Existing theorems</h3>
+<a id="existing-theorems"></a>
+<h3 id="theorem-references-numbering-and-goal-reset">Theorem references, numbering and goal reset</h3>
 <ul>
 <li><span class="signature"><code>#</code> <em>n</em></span>: Theorem <em>n</em>. For example, <code>=#1</code> proves <code class="sequent">⊢ T</code>.</li>
 <li><span class="signature"><code>-</code> <em>n</em></span>: The theorem <em>n</em> places back. <code>-1</code> is the latest theorem. For example,
@@ -480,7 +488,8 @@ see <a href="#goals">Goals</a>. For example, <code>=n#6#5</code> has the same re
 on. For example, if theorem 5 is <code class="sequent">⊢ a ==&gt; b ==&gt; c</code>, <code>a2#5#6#7</code> proves c from
 theorems 6 and 7, which prove a and b.</li>
 </ul>
-<h3 id="uses-of-a-theorem-as-a-rule">Uses of a theorem as a rule</h3>
+<a id="uses-of-a-theorem-as-a-rule"></a>
+<h3 id="lemma-application-symbols">Lemma application symbols</h3>
 <p>These symbols replace the variables of a theorem <em>L</em> and remove its hypotheses
 or the left side of its equation with premises. The examples show complete
 lines, and <a href="#theorems-as-rules">Theorems as rules</a> gives the exact rules. In most
@@ -574,7 +583,8 @@ proves something else than its author wanted.</p>
 <tr><td></td><td><em>whole l = r</em></td><td>Left out: l</td></tr>
 <tr><td></td><td><em>none</em>, <em>right t</em></td><td>Written</td></tr>
 </table></div>
-<h3 id="goals-of-premises">Goals of premises</h3>
+<a id="goals-of-premises"></a>
+<h3 id="premise-goals">Premise goals</h3>
 <p>The table gives the arguments in the order in which they stand in the file, each
 with its goal. m always stands for the middle term, taken from the premise that
 has just been proved. For <code>v</code>, <code>w</code>, <code>p</code> and <code>q</code>, A is the first premise of the
@@ -677,7 +687,8 @@ the variables of L by matching and removes the premises by cuts.</p>
 <p>Then <code>j2LAB</code> with the goal <em>whole a &lt;= b</em> is a use of L with two premises. The
 goal gives m and p. The premise A has the goal <em>none</em>, because n is not known
 yet. If it proves <code class="sequent">⊢ a &lt;= c</code>, then n is c, and B has the goal <em>whole c &lt;= b</em>.</p>
-<h3 id="symbols-for-lemmas">Symbols for lemmas</h3>
+<a id="symbols-for-lemmas"></a>
+<h3 id="lemma-forms-and-argument-order">Lemma forms and argument order</h3>
 <p>The argument L comes first, as a proof expression with goal <em>none</em>. The eight
 symbols differ in three respects:</p>
 <div class="scroll"><table>
@@ -707,7 +718,8 @@ not have so many antecedents.</p>
 <p>The <em>variables</em> of L are its free variables, in the order in which they first
 occur in its conclusion and then in its hypotheses. Terms are read from left to
 right, the function before its argument. Type variables are not instantiated.</p>
-<h3 id="evaluation-of-a-use">Evaluation of a use</h3>
+<a id="evaluation-of-a-use"></a>
+<h3 id="lemma-matching-and-instantiation">Lemma matching and instantiation</h3>
 <ol>
 <li>Match c with the goal. For <em>whole t</em>, match c with t. For <em>left t</em> and
 <em>right t</em>, match this side of c with t if c is an equation, and do nothing if
@@ -811,7 +823,8 @@ at the position below, and continues in the body.</p>
 <p>A body may call macros that are declared later, but at the time of a call the
 macros it reaches must exist. No macro may reach itself through calls in
 bodies. A macro may be called in its own argument, as in <code>!0!0E</code>.</p>
-<h2 id="a-proof-using-lemmas">A proof using lemmas</h2>
+<a id="a-proof-using-lemmas"></a>
+<h2 id="nested-lemma-applications">Nested lemma applications</h2>
 <p>This line proves <code class="sequent">⊢ (!) P ==&gt; P x</code>, the lemma behind HOL Light's <code>SPEC</code>. It comes
 from a file with some lemmas of <code>bool.ml</code>:</p>
 <pre><code>=}1-Oz}1#J-1@%V%O!0</code></pre>
@@ -895,7 +908,8 @@ can take its place.</li>
 <li>A derived rule needs the implication before the line <code>M</code>, or a numeral
 the digits before the line <code>N</code>.</li>
 </ul>
-<h2 id="trusted-parts">Trusted parts</h2>
+<a id="trusted-parts"></a>
+<h2 id="trust-assumptions">Trust assumptions</h2>
 <p>With a sound kernel, the replayed inferences establish that the named
 sequents follow from the recorded axioms and definitions. Compare those
 sequents and declarations with the intended ones before relying on the
@@ -903,7 +917,8 @@ result.</p>
 <p>An expander can instead produce ordinary instructions for an independent
 checker to replay. The proof check takes place when that checker runs the
 instructions.</p>
-<h2 id="resources-of-a-reader">Resources of a reader</h2>
+<a id="resources-of-a-reader"></a>
+<h2 id="replay-time-and-memory">Replay time and memory</h2>
 <p>Expressions can be deeply nested, so a recursive reader needs a large stack or
 its own one. Macros can make a short line stand for a very long expression.
 Whoever reads files from unknown sources needs a limit on time and memory.</p>

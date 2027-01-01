@@ -23,9 +23,9 @@
 <nav class="contents" aria-label="On this page">
 <p class="contents-title">On this page</p>
 <ul>
-<li><a href="#claim">Relation between input and output</a></li>
-<li><a href="#checks">Checks when shortening a proof</a></li>
-<li><a href="#verify">Verified checker</a></li>
+<li><a href="#claim">Named theorems and declarations</a></li>
+<li><a href="#checks">Rewrite and output checks</a></li>
+<li><a href="#verify">Verified replay and comparison</a></li>
 <li><a href="#second">Independent checkers</a></li>
 </ul>
 </nav>
@@ -36,7 +36,7 @@
 against the pruned input. With <code>--verify</code>, a separate kernel
 verified with Verus checks it against the original input.</p>
 
-<h2 id="claim">Relation between input and output</h2>
+<h2 id="claim">Named theorems and declarations</h2>
 <p>Shortening may rename bound variables in a theorem’s hypotheses. The
 optimizer compares the conclusion of each selected theorem and compares its
 hypotheses up to this renaming.</p>
@@ -46,7 +46,7 @@ rewrites preserve the axioms, definitions and named statements of that pruned
 trace. Direct compact conversion with no theorem selection keeps them for the
 whole input, including unused declarations.</p>
 
-<h2 id="checks">Checks when shortening a proof</h2>
+<h2 id="checks">Rewrite and output checks</h2>
 <ol>
 <li><strong>Kernel.</strong> A pass can only add inferences to a proof by calling one
 of HOL Light's inference rules, which <code>crates/inspect</code> implements.</li>
@@ -64,7 +64,7 @@ The verified kernel compares the output with the original input when
 lambda abstraction. For shortening, the verified comparison accepts named
 sequents that differ only in bound-variable names.</p>
 
-<h2 id="verify">Verified checker</h2>
+<h2 id="verify">Verified replay and comparison</h2>
 <p>The option <code>--verify</code> and the commands <code>validate</code> and
 <code>compare</code> use a separate kernel in <code>crates/verify</code>. It
 reads ordinary records and checks their inferences, claims and stated types.
@@ -108,7 +108,7 @@ counts. A printed term that crosses 1 MiB can omit subterms and ends in
 <code>... (too long)</code>.
 <a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/spec/src/presentation/report.rs">Report text</a>.</p>
 
-<h3 id="compact">HOLTrace-c specifications and executable coverage</h3>
+<h3 id="compact">Verified HOLTrace-c replay and conversion</h3>
 <p>In <code>holtrace-spec</code>, <code>compact::file::validates</code> relates
 compact bytes to the result of parsing and evaluating them. Every accepted
 compact file has an ordinary sequence of decoded instructions with the same
@@ -150,7 +150,7 @@ size or memoization generation. Its proof shows the count reaches the
 corresponding bound.
 <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/crates/compact">Compact implementation and proof coverage</a>.</p>
 
-<h3 id="trusted">Trusted parts</h3>
+<h3 id="trusted">Trust assumptions</h3>
 <ul>
 <li>The HOL definition and claims in <code>crates/spec/src/hol.rs</code> and
 <code>crates/spec/src/trace/claims.rs</code>, and the concrete table interpretation in

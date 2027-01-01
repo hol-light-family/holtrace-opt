@@ -27,9 +27,9 @@
 <li><a href="#shorten">Shortening a trace</a></li>
 <li><a href="#claims">Traces with and without claims</a></li>
 <li><a href="#prune">Pruning a recording</a></li>
-<li><a href="#merge">Merging several proofs</a></li>
-<li><a href="#split">Storing common parts of several proofs once</a></li>
-<li><a href="#htc">Converting a proof to HOLTrace-c</a></li>
+<li><a href="#merge">Merging proof traces</a></li>
+<li><a href="#split">Splitting traces into base and delta files</a></li>
+<li><a href="#htc">Converting to and from HOLTrace-c</a></li>
 <li><a href="#check">Checking traces independently</a></li>
 </ul>
 </nav>
@@ -82,7 +82,7 @@ original file when <code>--verify</code> is set or a selected theorem has a
 hypothesis with a lambda abstraction.
 <a href="reference.html#hypotheses">Hypotheses with abstractions</a>.</p>
 
-<h3 id="preset">Presets</h3>
+<h3 id="preset">Selecting a preset</h3>
 <p>A preset is a list of <a href="rewrites.html">passes</a>, chosen with
 <code>--preset NAME</code>:</p>
 <div class="scroll"><table>
@@ -101,7 +101,7 @@ repeat the same steps over their whole length. Memory grows with the number of
 slices in work together, which <code>--threads</code> and
 <code>--memory-mb</code> limit.</p>
 
-<h3 id="goal">Quantity to minimise</h3>
+<h3 id="goal">Choosing the optimisation target</h3>
 <p>The program keeps a new version of a proof only if it is better than the one
 before. Most presets count the bytes of the file, plus 5 for each inference.
 <code>--minimise</code> changes this:</p>
@@ -112,7 +112,7 @@ before. Most presets count the bytes of the file, plus 5 for each inference.
 <tr><td><code>replay</code></td><td>A rough estimate of the time that a checker takes</td></tr>
 </table></div>
 
-<h3 id="limits">Limits for time and memory</h3>
+<h3 id="limits">Setting time and memory limits</h3>
 <pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 --seconds 600 --memory-mb 16000 --threads 4</code></pre>
 <p>At a limit, the program writes the best proof that it has so far. It checks
 limits between passes, so it can exceed them by one pass. Without a limit, the
@@ -122,7 +122,7 @@ the preset and the number of slices processed together. On Linux, the
 program can skip a pass whose estimated memory use exceeds the available
 memory. <code>--memory-mb</code> supplies an explicit limit.</p>
 
-<h3 id="passes">Custom lists of passes</h3>
+<h3 id="passes">Choosing rewrite passes</h3>
 <pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 --passes detours,share
 holtrace-opt INPUT.50 -o OUTPUT.50 --disable truth</code></pre>
 <p><code>holtrace-opt --list-passes</code> prints all passes. Groups, repetitions
@@ -165,14 +165,14 @@ The pruning step can work on large recordings with little memory.</p>
 skips replay of the pruned trace. Changing the claim format requires
 replay to check or generate the claims.</p>
 
-<h2 id="merge">Merging several proofs</h2>
+<h2 id="merge">Merging proof traces</h2>
 <pre><code>holtrace-opt merge A.50 B.50 C.50 -o ALL.50</code></pre>
 <p>The merged trace has the named theorems of all inputs, and proves each shared
 statement once. A further run with <code>--preset joint</code> finds more to share.
 The command fails if the theorems of two inputs depend on different definitions of
 the same name, or if one name stands for two theorems.</p>
 
-<h2 id="split">Storing common parts of several proofs once</h2>
+<h2 id="split">Splitting traces into base and delta files</h2>
 <p><code>split</code> also writes common lines once, and each proof can still be
 checked by itself:</p>
 <ol>
@@ -196,7 +196,7 @@ are, name the files that it continues:</p>
 <p>Several such commands can run at the same time for one directory. They take
 turns with the help of the file <code>parts.lock</code>, which stays there.</p>
 
-<h2 id="htc">Converting a proof to HOLTrace-c</h2>
+<h2 id="htc">Converting to and from HOLTrace-c</h2>
 <p><a href="holtrace-c.html">HOLTrace-c</a> is an experimental, more compact
 format that a checker can still replay directly. It can change with any version of
 <code>holtrace-opt</code>, so keep the original trace.</p>
