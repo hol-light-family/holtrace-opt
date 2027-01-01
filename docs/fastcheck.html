@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>holtrace-fastcheck: Design and speed of the AArch64 checkers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="guide.html">Shortening and converting traces</a>
+<a href="rewrites.html">Rewrites</a>
+<a href="correctness.html">Correctness</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>
+<a href="fastcheck.html" aria-current="page">AArch64 checkers</a>
+<a href="reference.html">Command and configuration reference</a>
+</nav></header>
+<main>
+<h1>holtrace-fastcheck: Design and speed of the AArch64 checkers</h1>
+<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p>A HOLTrace file records a HOL Light proof as a list of inferences. A checker
+repeats every inference and accepts the file if all of them are valid.
+<code>holtrace-fastcheck</code> contains two checkers written in AArch64 assembly
+for speed, one for HOLTrace 1 and one for HOLTrace-c.</p>
+<p>They are tested, but not verified. <code>holtrace-opt validate</code> accepts
+the same files with a Rust kernel that is
+<a href="correctness.html#verify">verified with Verus</a>.
+<a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/fastcheck/README.md">Building and running <code>holtrace-fastcheck</code></a>.</p>
+
+<h2 id="speed">Checking time of large proofs</h2>
+<figure>
+<svg viewBox="0 0 880 366" role="img" aria-labelledby="tt td">
+<title id="tt">Checking time of seven proofs</title>
+<desc id="td">For each of seven proofs in two formats, a bar for holtrace-opt validate and a shorter bar for holtrace-fastcheck. The table below has the values.</desc>
+<rect x="150" y="6" width="12" height="12" class="b2"/>
+<text x="168" y="16"><tspan>holtrace-opt validate</tspan></text>
+<rect x="340" y="6" width="12" height="12" class="b1"/>
+<text x="358" y="16">holtrace-fastcheck</text>
+<text x="150" y="46" class="h">HOLTrace 1 without claims</text>
+<text x="140" y="79" text-anchor="end">Jordan curve</text>
+<path class="b2" d="M150 58H150q2.35647 0 2.35647 2.35647V69.6435q0 2.35647 -2.35647 2.35647H150z"><title>Jordan curve, holtrace-opt validate: 0.76 s</title></path>
+<text x="158.356" y="70" class="s">0.76 s</text>
+<path class="b1" d="M150 74H150q1.5 0 1.5 1.5V86.5q0 1.5 -1.5 1.5H150z"><title>Jordan curve, holtrace-fastcheck: 0.15 s</title></path>
+<text x="156.458" y="86" class="s">0.15 s</text>
+<text x="140" y="123" text-anchor="end">Algebra</text>
+<path class="b2" d="M150 102H154.506q4 0 4 4V112q0 4 -4 4H150z"><title>Algebra, holtrace-opt validate: 2.73 s</title></path>
+<text x="164.506" y="114" class="s">2.73 s</text>
+<path class="b1" d="M150 118H150q1.55851 0 1.55851 1.55851V130.441q0 1.55851 -1.55851 1.55851H150z"><title>Algebra, holtrace-fastcheck: 0.50 s</title></path>
+<text x="157.559" y="130" class="s">0.50 s</text>
+<text x="140" y="167" text-anchor="end">Navier–Stokes</text>
+<path class="b2" d="M150 146H177.392q4 0 4 4V156q0 4 -4 4H150z"><title>Navier–Stokes, holtrace-opt validate: 10 s</title></path>
+<text x="187.392" y="158" class="s">10 s</text>
+<path class="b1" d="M150 162H152.091q4 0 4 4V172q0 4 -4 4H150z"><title>Navier–Stokes, holtrace-fastcheck: 1.95 s</title></path>
+<text x="162.091" y="174" class="s">1.95 s</text>
+<text x="140" y="211" text-anchor="end">abc</text>
+<path class="b2" d="M150 190H187.011q4 0 4 4V200q0 4 -4 4H150z"><title>abc, holtrace-opt validate: 13 s</title></path>
+<text x="197.011" y="202" class="s">13 s</text>
+<path class="b1" d="M150 206H154.148q4 0 4 4V216q0 4 -4 4H150z"><title>abc, holtrace-fastcheck: 2.61 s</title></path>
+<text x="164.148" y="218" class="s">2.61 s</text>
+<text x="140" y="255" text-anchor="end">Fermat</text>
+<path class="b2" d="M150 234H200.62q4 0 4 4V244q0 4 -4 4H150z"><title>Fermat, holtrace-opt validate: 18 s</title></path>
+<text x="210.62" y="246" class="s">18 s</text>
+<path class="b1" d="M150 250H156.648q4 0 4 4V260q0 4 -4 4H150z"><title>Fermat, holtrace-fastcheck: 3.42 s</title></path>
+<text x="166.648" y="262" class="s">3.42 s</text>
+<text x="140" y="299" text-anchor="end">Fermat certificate</text>
+<path class="b2" d="M150 278H275.107q4 0 4 4V288q0 4 -4 4H150z"><title>Fermat certificate, holtrace-opt validate: 41 s</title></path>
+<text x="285.107" y="290" class="s">41 s</text>
+<path class="b1" d="M150 294H172.476q4 0 4 4V304q0 4 -4 4H150z"><title>Fermat certificate, holtrace-fastcheck: 8.49 s</title></path>
+<text x="182.476" y="306" class="s">8.49 s</text>
+<text x="140" y="343" text-anchor="end">Poincaré</text>
+<path class="b2" d="M150 322H275.927q4 0 4 4V332q0 4 -4 4H150z"><title>Poincaré, holtrace-opt validate: 42 s</title></path>
+<text x="285.927" y="334" class="s">42 s</text>
+<path class="b1" d="M150 338H171.987q4 0 4 4V348q0 4 -4 4H150z"><title>Poincaré, holtrace-fastcheck: 8.34 s</title></path>
+<text x="181.987" y="350" class="s">8.34 s</text>
+<path class="ax" d="M150 54V358"/>
+<text x="510" y="46" class="h">HOLTrace-c</text>
+<path class="b2" d="M510 58H510.613q4 0 4 4V68q0 4 -4 4H510z"><title>Jordan curve, holtrace-opt validate: 1.48 s</title></path>
+<text x="520.613" y="70" class="s">1.48 s</text>
+<path class="b1" d="M510 74H510q1.5 0 1.5 1.5V86.5q0 1.5 -1.5 1.5H510z"><title>Jordan curve, holtrace-fastcheck: 0.28 s</title></path>
+<text x="516.86" y="86" class="s">0.28 s</text>
+<path class="b2" d="M510 102H522.735q4 0 4 4V112q0 4 -4 4H510z"><title>Algebra, holtrace-opt validate: 5.37 s</title></path>
+<text x="532.735" y="114" class="s">5.37 s</text>
+<path class="b1" d="M510 118H510q2.90195 0 2.90195 2.90195V129.098q0 2.90195 -2.90195 2.90195H510z"><title>Algebra, holtrace-fastcheck: 0.93 s</title></path>
+<text x="518.902" y="130" class="s">0.93 s</text>
+<path class="b2" d="M510 146H578.935q4 0 4 4V156q0 4 -4 4H510z"><title>Navier–Stokes, holtrace-opt validate: 23 s</title></path>
+<text x="588.935" y="158" class="s">23 s</text>
+<path class="b1" d="M510 162H517.941q4 0 4 4V172q0 4 -4 4H510z"><title>Navier–Stokes, holtrace-fastcheck: 3.83 s</title></path>
+<text x="527.941" y="174" class="s">3.83 s</text>
+<path class="b2" d="M510 190H584.593q4 0 4 4V200q0 4 -4 4H510z"><title>abc, holtrace-opt validate: 25 s</title></path>
+<text x="594.593" y="202" class="s">25 s</text>
+<path class="b1" d="M510 206H518.749q4 0 4 4V216q0 4 -4 4H510z"><title>abc, holtrace-fastcheck: 4.09 s</title></path>
+<text x="528.749" y="218" class="s">4.09 s</text>
+<path class="b2" d="M510 234H610.184q4 0 4 4V244q0 4 -4 4H510z"><title>Fermat, holtrace-opt validate: 33 s</title></path>
+<text x="620.184" y="246" class="s">33 s</text>
+<path class="b1" d="M510 250H523.714q4 0 4 4V260q0 4 -4 4H510z"><title>Fermat, holtrace-fastcheck: 5.68 s</title></path>
+<text x="533.714" y="262" class="s">5.68 s</text>
+<path class="b2" d="M510 278H751.301q4 0 4 4V288q0 4 -4 4H510z"><title>Fermat certificate, holtrace-opt validate: 79 s</title></path>
+<text x="761.301" y="290" class="s">79 s</text>
+<path class="b1" d="M510 294H555.489q4 0 4 4V304q0 4 -4 4H510z"><title>Fermat certificate, holtrace-fastcheck: 16 s</title></path>
+<text x="565.489" y="306" class="s">16 s</text>
+<path class="b2" d="M510 322H776q4 0 4 4V332q0 4 -4 4H510z"><title>Poincaré, holtrace-opt validate: 87 s</title></path>
+<text x="786" y="334" class="s">87 s</text>
+<path class="b1" d="M510 338H552.677q4 0 4 4V348q0 4 -4 4H510z"><title>Poincaré, holtrace-fastcheck: 15 s</title></path>
+<text x="562.677" y="350" class="s">15 s</text>
+<path class="ax" d="M510 54V358"/>
+</svg>
+<figcaption>Seconds on one core, all bars on the same scale. <code>holtrace-fastcheck</code> needs a fraction of the time for every proof and format.</figcaption>
+</figure>
+
+<p><code>holtrace-fastcheck</code> is 4.9 to 5.5 times as fast on the HOLTrace 1 files
+and 5.0 to 6.2 times on the HOLTrace-c files.
+<a href="#setup">Setup of the measurements</a>.</p>
+<details><summary>Table: time, memory and hashes of the files</summary>
+<div class="scroll"><table>
+<tr><th>Proof</th><th>Format</th><th class="n">Inferences</th><th class="n">validate</th><th class="n">fastcheck</th><th class="n">Factor</th><th class="n">Memory, validate</th><th class="n">Memory, fastcheck</th><th>SHA-256 of the file</th></tr>
+<tr><td>Jordan curve</td><td>HOLTrace 1</td><td class="n">715,015</td><td class="n">0.76 s</td><td class="n">0.15 s</td><td class="n">5.1</td><td class="n">0.17 GB</td><td class="n">0.11 GB</td><td><code>f1299f0a41675098…</code></td></tr>
+<tr><td>Jordan curve</td><td>HOLTrace-c</td><td class="n">1,415,228</td><td class="n">1.48 s</td><td class="n">0.28 s</td><td class="n">5.4</td><td class="n">0.36 GB</td><td class="n">0.14 GB</td><td><code>72f926b47a1ee78b…</code></td></tr>
+<tr><td>Algebra</td><td>HOLTrace 1</td><td class="n">2,240,391</td><td class="n">2.73 s</td><td class="n">0.50 s</td><td class="n">5.5</td><td class="n">0.61 GB</td><td class="n">0.40 GB</td><td><code>f2f51c1da8fc1ee1…</code></td></tr>
+<tr><td>Algebra</td><td>HOLTrace-c</td><td class="n">4,281,770</td><td class="n">5.37 s</td><td class="n">0.93 s</td><td class="n">5.8</td><td class="n">1.21 GB</td><td class="n">0.43 GB</td><td><code>6a76091102d2f46b…</code></td></tr>
+<tr><td>Navier–Stokes</td><td>HOLTrace 1</td><td class="n">7,054,887</td><td class="n">10 s</td><td class="n">1.95 s</td><td class="n">5.2</td><td class="n">2.04 GB</td><td class="n">1.40 GB</td><td><code>a77157c16970ddd0…</code></td></tr>
+<tr><td>Navier–Stokes</td><td>HOLTrace-c</td><td class="n">20,909,911</td><td class="n">23 s</td><td class="n">3.83 s</td><td class="n">6.1</td><td class="n">4.72 GB</td><td class="n">1.45 GB</td><td><code>95ba6510f65ef6f2…</code></td></tr>
+<tr><td>abc</td><td>HOLTrace 1</td><td class="n">9,175,477</td><td class="n">13 s</td><td class="n">2.61 s</td><td class="n">5.0</td><td class="n">2.82 GB</td><td class="n">1.99 GB</td><td><code>5b239791635e06f2…</code></td></tr>
+<tr><td>abc</td><td>HOLTrace-c</td><td class="n">15,002,778</td><td class="n">25 s</td><td class="n">4.09 s</td><td class="n">6.2</td><td class="n">4.79 GB</td><td class="n">1.95 GB</td><td><code>bdf351efb8e4ddf9…</code></td></tr>
+<tr><td>Fermat</td><td>HOLTrace 1</td><td class="n">12,652,298</td><td class="n">18 s</td><td class="n">3.42 s</td><td class="n">5.1</td><td class="n">3.86 GB</td><td class="n">2.43 GB</td><td><code>5f8ee276ae1c37f5…</code></td></tr>
+<tr><td>Fermat</td><td>HOLTrace-c</td><td class="n">20,373,254</td><td class="n">33 s</td><td class="n">5.68 s</td><td class="n">5.9</td><td class="n">5.75 GB</td><td class="n">2.39 GB</td><td><code>234e7b3d039a2da3…</code></td></tr>
+<tr><td>Fermat certificate</td><td>HOLTrace 1</td><td class="n">25,469,700</td><td class="n">41 s</td><td class="n">8.49 s</td><td class="n">4.9</td><td class="n">6.90 GB</td><td class="n">4.24 GB</td><td><code>ca89b174d5724e94…</code></td></tr>
+<tr><td>Fermat certificate</td><td>HOLTrace-c</td><td class="n">44,381,930</td><td class="n">79 s</td><td class="n">16 s</td><td class="n">5.0</td><td class="n">11.55 GB</td><td class="n">4.37 GB</td><td><code>c624b02ea2ac7d55…</code></td></tr>
+<tr><td>Poincaré</td><td>HOLTrace 1</td><td class="n">30,465,644</td><td class="n">42 s</td><td class="n">8.34 s</td><td class="n">5.0</td><td class="n">8.40 GB</td><td class="n">5.17 GB</td><td><code>6edcc982a2803b51…</code></td></tr>
+<tr><td>Poincaré</td><td>HOLTrace-c</td><td class="n">74,264,814</td><td class="n">87 s</td><td class="n">15 s</td><td class="n">5.8</td><td class="n">14.84 GB</td><td class="n">4.73 GB</td><td><code>79d24e67ad254f2b…</code></td></tr>
+</table></div></details>
+
+
+<h2 id="counters">Work for each inference</h2>
+<p>The processor counts its instructions and the accesses that miss a cache.
+For an
+inference, <code>holtrace-fastcheck</code> executes about a ninth of the
+instructions and has about a quarter of the cache misses:</p>
+<figure>
+<svg viewBox="0 0 880 150" role="img" aria-labelledby="ct cd">
+<title id="ct">Work of the processor for each inference</title>
+<desc id="cd">Four pairs of bar charts, one for each hardware counter. The values are in the labels.</desc>
+<rect x="150" y="6" width="12" height="12" class="b2"/>
+<text x="168" y="16"><tspan>holtrace-opt validate</tspan></text>
+<rect x="340" y="6" width="12" height="12" class="b1"/>
+<text x="358" y="16">holtrace-fastcheck</text>
+<text x="110" y="46" class="h">Instructions</text>
+<text x="100" y="79" text-anchor="end">HOLTrace 1</text>
+<path class="b2" d="M110 58H226q4 0 4 4V68q0 4 -4 4H110z"><title>Instructions, HOLTrace 1: 7169</title></path>
+<text x="236" y="70" class="s">7169</text>
+<path class="b1" d="M110 74H119.904q4 0 4 4V84q0 4 -4 4H110z"><title>Instructions, HOLTrace 1: 831</title></path>
+<text x="129.904" y="86" class="s">831</text>
+<text x="100" y="125" text-anchor="end">HOLTrace-c</text>
+<path class="b2" d="M110 104H218.593q4 0 4 4V114q0 4 -4 4H110z"><title>Instructions, HOLTrace-c: 6726</title></path>
+<text x="228.593" y="116" class="s">6726</text>
+<path class="b1" d="M110 120H119.11q4 0 4 4V130q0 4 -4 4H110z"><title>Instructions, HOLTrace-c: 783</title></path>
+<text x="129.11" y="132" class="s">783</text>
+<path class="ax" d="M110 54V140"/>
+<text x="305" y="46" class="h">L2 cache misses</text>
+<path class="b2" d="M305 58H421q4 0 4 4V68q0 4 -4 4H305z"><title>L2 cache misses, HOLTrace 1: 9.2</title></path>
+<text x="431" y="70" class="s">9.2</text>
+<path class="b1" d="M305 74H334.35q4 0 4 4V84q0 4 -4 4H305z"><title>L2 cache misses, HOLTrace 1: 2.6</title></path>
+<text x="344.35" y="86" class="s">2.6</text>
+<path class="b2" d="M305 104H420.126q4 0 4 4V114q0 4 -4 4H305z"><title>L2 cache misses, HOLTrace-c: 9.2</title></path>
+<text x="430.126" y="116" class="s">9.2</text>
+<path class="b1" d="M305 120H328.188q4 0 4 4V130q0 4 -4 4H305z"><title>L2 cache misses, HOLTrace-c: 2.1</title></path>
+<text x="338.188" y="132" class="s">2.1</text>
+<path class="ax" d="M305 54V140"/>
+<text x="500" y="46" class="h">Page table walks</text>
+<path class="b2" d="M500 58H616q4 0 4 4V68q0 4 -4 4H500z"><title>Page table walks, HOLTrace 1: 5.55</title></path>
+<text x="626" y="70" class="s">5.55</text>
+<path class="b1" d="M500 74H500q1.5 0 1.5 1.5V86.5q0 1.5 -1.5 1.5H500z"><title>Page table walks, HOLTrace 1: 0.04</title></path>
+<text x="506.929" y="86" class="s">0.04</text>
+<path class="b2" d="M500 104H611.686q4 0 4 4V114q0 4 -4 4H500z"><title>Page table walks, HOLTrace-c: 5.35</title></path>
+<text x="621.686" y="116" class="s">5.35</text>
+<path class="b1" d="M500 120H501.469q4 0 4 4V130q0 4 -4 4H500z"><title>Page table walks, HOLTrace-c: 0.25</title></path>
+<text x="511.469" y="132" class="s">0.25</text>
+<path class="ax" d="M500 54V140"/>
+<text x="695" y="46" class="h">Mispredicted branches</text>
+<path class="b2" d="M695 58H811q4 0 4 4V68q0 4 -4 4H695z"><title>Mispredicted branches, HOLTrace 1: 29.4</title></path>
+<text x="821" y="70" class="s">29.4</text>
+<path class="b1" d="M695 74H749.258q4 0 4 4V84q0 4 -4 4H695z"><title>Mispredicted branches, HOLTrace 1: 14.3</title></path>
+<text x="759.258" y="86" class="s">14.3</text>
+<path class="b2" d="M695 104H800.408q4 0 4 4V114q0 4 -4 4H695z"><title>Mispredicted branches, HOLTrace-c: 26.8</title></path>
+<text x="810.408" y="116" class="s">26.8</text>
+<path class="b1" d="M695 120H733.596q4 0 4 4V130q0 4 -4 4H695z"><title>Mispredicted branches, HOLTrace-c: 10.4</title></path>
+<text x="743.596" y="132" class="s">10.4</text>
+<path class="ax" d="M695 54V140"/>
+</svg>
+<figcaption>Averages for one inference over the seven proofs. Each counter has its own scale.</figcaption>
+</figure>
+
+<p>A page table walk finds the physical address of a page that the processor has
+not used recently. Huge pages of 2 MB make these walks rare, because each of them
+covers as much memory as 512 ordinary pages.</p>
+
+<h2 id="design">Design</h2>
+<p>Both checkers share the design of their kernel. Replay consists mostly of
+building terms, finding equal terms and substituting in them. The layout of the
+data keeps these steps short and close together in memory.</p>
+
+<h3 id="memory">One function with a fixed work area</h3>
+<figure>
+<svg viewBox="0 40 880 222" role="img" aria-labelledby="ft fd">
+<title id="ft">Interface and memory of a checker</title>
+<desc id="fd">A function takes the file and flags, writes the output, and keeps all tables and its stack in one reserved work area.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<rect x="5" y="46" width="120" height="50"/>
+<text x="65" y="68" text-anchor="middle">File</text>
+<text x="65" y="85" class="s" text-anchor="middle">read only</text>
+<rect x="5" y="120" width="120" height="50"/>
+<text x="65" y="142" text-anchor="middle">Flags</text>
+<text x="65" y="159" class="s" text-anchor="middle">--print</text>
+<rect x="215" y="46" width="210" height="124"/>
+<text x="320" y="80" text-anchor="middle">One function</text>
+<text x="320" y="102" class="s" text-anchor="middle">replays every line</text>
+<text x="320" y="120" class="s" text-anchor="middle">no system calls</text>
+<text x="320" y="138" class="s" text-anchor="middle">no calls to other code</text>
+<path d="M125 71H213" marker-end="url(#a)"/><path d="M125 145H213" marker-end="url(#a)"/>
+<rect x="515" y="46" width="120" height="50"/>
+<text x="575" y="68" text-anchor="middle">Output</text>
+<text x="575" y="85" class="s" text-anchor="middle">names, counts</text>
+<path d="M425 71H513" marker-end="url(#a)"/>
+<text x="5" y="206">Work area</text>
+<text x="335" y="206" class="s">reserved once, at its largest size; only the filled parts take memory</text>
+<rect x="5" y="216" width="170" height="40"/>
+<rect class="b1 dim" x="5" y="216" width="85" height="40"/>
+<text x="90" y="241" text-anchor="middle">Terms</text>
+<rect x="175" y="216" width="190" height="40"/>
+<rect class="b1 dim" x="175" y="216" width="66.5" height="40"/>
+<text x="270" y="241" text-anchor="middle">Hash tables</text>
+<rect x="365" y="216" width="130" height="40"/>
+<rect class="b1 dim" x="365" y="216" width="39" height="40"/>
+<text x="430" y="241" text-anchor="middle">Types, names</text>
+<rect x="495" y="216" width="150" height="40"/>
+<rect class="b1 dim" x="495" y="216" width="67.5" height="40"/>
+<text x="570" y="241" text-anchor="middle">Theorems</text>
+<rect x="645" y="216" width="130" height="40"/>
+<rect class="b1 dim" x="645" y="216" width="39" height="40"/>
+<text x="710" y="241" text-anchor="middle">Hypotheses</text>
+<rect x="775" y="216" width="95" height="40"/>
+<rect class="b1 dim" x="775" y="216" width="23.75" height="40"/>
+<text x="822.5" y="241" text-anchor="middle">Stack</text>
+<path d="M320 170V214" marker-end="url(#a)" marker-start="url(#a)" class="two"/>
+</svg>
+<figcaption>The function keeps its state in one work area. Coloured parts stand for memory in use; widths are not to scale.</figcaption>
+</figure>
+
+<p>An inference allocates nothing. It writes behind the last entry of a table and
+moves the end. Entries never move, because every table has room for its
+largest size; a hash table that grows gets a new place. The most important
+addresses stay in registers for the whole run, such as the start of the terms and
+the next byte of the file.</p>
+
+<h3 id="nodes">Terms in half a cache line</h3>
+<figure>
+<svg viewBox="0 0 880 170" role="img" aria-labelledby="nt nd">
+<title id="nt">Storage of a term</title>
+<desc id="nd">fastcheck stores operands, type, filter, and the stamp and result of the latest walk in one node of 32 bytes. validate stores them in separate arrays.</desc>
+<text x="8" y="16" class="h">holtrace-fastcheck: one node of 32 bytes</text>
+<rect x="8" y="26" width="108" height="40"/>
+<text x="62" y="44" text-anchor="middle">left</text>
+<text x="62" y="59" class="s" text-anchor="middle">term</text>
+<rect x="116" y="26" width="108" height="40"/>
+<text x="170" y="44" text-anchor="middle">right</text>
+<text x="170" y="59" class="s" text-anchor="middle">term</text>
+<rect x="224" y="26" width="108" height="40"/>
+<text x="278" y="44" text-anchor="middle">type</text>
+<text x="278" y="59" class="s" text-anchor="middle">and flags</text>
+<rect x="332" y="26" width="108" height="40"/>
+<text x="386" y="44" text-anchor="middle">class</text>
+<text x="386" y="59" class="s" text-anchor="middle">see below</text>
+<rect x="440" y="26" width="216" height="40"/>
+<text x="548" y="44" text-anchor="middle">variables</text>
+<text x="548" y="59" class="s" text-anchor="middle">filter of 64 bits</text>
+<rect x="656" y="26" width="108" height="40"/>
+<text x="710" y="44" text-anchor="middle">stamp</text>
+<text x="710" y="59" class="s" text-anchor="middle"></text>
+<rect x="764" y="26" width="108" height="40"/>
+<text x="818" y="44" text-anchor="middle">result</text>
+<text x="818" y="59" class="s" text-anchor="middle">of a walk</text>
+<text x="8" y="80" class="s">0</text>
+<text x="440" y="80" class="s">16</text>
+<text x="872" y="80" class="s" text-anchor="middle">32</text>
+<text x="8" y="112" class="h">holtrace-opt validate: entries in separate arrays</text>
+<rect x="8" y="122" width="233.28" height="40"/>
+<text x="124.64" y="147" text-anchor="middle">kind, left, right</text>
+<text x="124.64" y="155" class="s" text-anchor="middle"></text>
+<rect x="265.28" y="122" width="77.76" height="40"/>
+<text x="304.16" y="147" text-anchor="middle">type</text>
+<text x="304.16" y="155" class="s" text-anchor="middle"></text>
+<rect x="367.04" y="122" width="155.52" height="40"/>
+<text x="444.8" y="140" text-anchor="middle">variables</text>
+<text x="444.8" y="155" class="s" text-anchor="middle">filter of 64 bits</text>
+<rect x="546.56" y="122" width="31.104" height="40"/>
+<text x="562.112" y="147" text-anchor="middle">flag</text>
+<text x="562.112" y="155" class="s" text-anchor="middle"></text>
+<rect x="601.664" y="122" width="155.52" height="40"/>
+<text x="679.424" y="140" text-anchor="middle">stamp, result</text>
+<text x="679.424" y="155" class="s" text-anchor="middle">one per kind of walk</text>
+</svg>
+<figcaption>A term in the two checkers. <em>Left</em> and <em>right</em> are the function and argument of an application, or the variable and body of an abstraction. <em>Class</em> is used for comparison up to names of bound variables in HOLTrace-c.</figcaption>
+</figure>
+
+<p>Equal terms are stored once, so two terms are equal exactly if their numbers
+are. Two nodes fit into a cache line of 64 bytes. A rule that needs the
+type, the operands and the free variables of a term loads one cache line for them.</p>
+
+<h3 id="table">Hash table entries near their operands</h3>
+<p>Before it stores an application, the checker looks for an equal one. An
+ordinary hash table spreads its entries over the whole table, so most lookups in a
+large proof wait for memory. Here, the position follows from the operands:</p>
+<figure>
+<svg viewBox="0 0 880 196" role="img" aria-labelledby="ht hd">
+<title id="ht">Position of an application in the hash table</title>
+<desc id="hd">The entry for the application f x is in one of eight neighbouring lines. Their position follows from the newer of the operands f and x.</desc>
+<defs><marker id="h1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<text x="5" y="16" class="h">Terms, in the order of their creation</text>
+<rect x="5" y="26" width="39" height="26"/>
+<rect x="48" y="26" width="39" height="26"/>
+<rect x="91" y="26" width="39" height="26"/>
+<rect x="134" y="26" width="39" height="26"/>
+<rect x="177" y="26" width="39" height="26"/>
+<rect x="220" y="26" width="39" height="26"/>
+<rect x="263" y="26" width="39" height="26"/>
+<rect x="306" y="26" width="39" height="26"/>
+<rect x="349" y="26" width="39" height="26"/>
+<rect x="392" y="26" width="39" height="26"/>
+<rect x="435" y="26" width="39" height="26"/>
+<rect x="478" y="26" width="39" height="26"/>
+<rect x="521" y="26" width="39" height="26"/>
+<rect x="564" y="26" width="39" height="26"/>
+<rect x="607" y="26" width="39" height="26"/>
+<rect x="650" y="26" width="39" height="26" class="b1 dim"/>
+<rect x="693" y="26" width="39" height="26"/>
+<rect x="736" y="26" width="39" height="26" class="b1 dim"/>
+<rect x="779" y="26" width="39" height="26"/>
+<rect x="822" y="26" width="39" height="26"/>
+<text x="669" y="44" class="m" text-anchor="middle">f</text>
+<text x="755" y="44" class="m" text-anchor="middle">x</text>
+<text x="5" y="186" class="h">Hash table, in lines of 64 bytes</text>
+<rect x="5" y="132" width="39" height="36"/>
+<rect x="48" y="132" width="39" height="36"/>
+<rect x="91" y="132" width="39" height="36"/>
+<rect x="134" y="132" width="39" height="36"/>
+<rect x="177" y="132" width="39" height="36"/>
+<rect x="220" y="132" width="39" height="36"/>
+<rect x="263" y="132" width="39" height="36"/>
+<rect x="306" y="132" width="39" height="36"/>
+<rect x="349" y="132" width="39" height="36"/>
+<rect x="392" y="132" width="39" height="36"/>
+<rect x="435" y="132" width="39" height="36"/>
+<rect x="478" y="132" width="39" height="36"/>
+<rect x="521" y="132" width="39" height="36" class="b1 dim"/>
+<rect x="564" y="132" width="39" height="36" class="b1 dim"/>
+<rect x="607" y="132" width="39" height="36" class="b1 dim"/>
+<rect x="650" y="132" width="39" height="36" class="b1 dim"/>
+<rect x="693" y="132" width="39" height="36" class="b1 dim"/>
+<rect x="736" y="132" width="39" height="36" class="b1 dim"/>
+<rect x="779" y="132" width="39" height="36" class="b1 dim"/>
+<rect x="822" y="132" width="39" height="36" class="b1 dim"/>
+<path class="ax" d="M14.75 132V168"/>
+<path class="ax" d="M24.5 132V168"/>
+<path class="ax" d="M34.25 132V168"/>
+<path class="ax" d="M57.75 132V168"/>
+<path class="ax" d="M67.5 132V168"/>
+<path class="ax" d="M77.25 132V168"/>
+<path class="ax" d="M100.75 132V168"/>
+<path class="ax" d="M110.5 132V168"/>
+<path class="ax" d="M120.25 132V168"/>
+<path class="ax" d="M143.75 132V168"/>
+<path class="ax" d="M153.5 132V168"/>
+<path class="ax" d="M163.25 132V168"/>
+<path class="ax" d="M186.75 132V168"/>
+<path class="ax" d="M196.5 132V168"/>
+<path class="ax" d="M206.25 132V168"/>
+<path class="ax" d="M229.75 132V168"/>
+<path class="ax" d="M239.5 132V168"/>
+<path class="ax" d="M249.25 132V168"/>
+<path class="ax" d="M272.75 132V168"/>
+<path class="ax" d="M282.5 132V168"/>
+<path class="ax" d="M292.25 132V168"/>
+<path class="ax" d="M315.75 132V168"/>
+<path class="ax" d="M325.5 132V168"/>
+<path class="ax" d="M335.25 132V168"/>
+<path class="ax" d="M358.75 132V168"/>
+<path class="ax" d="M368.5 132V168"/>
+<path class="ax" d="M378.25 132V168"/>
+<path class="ax" d="M401.75 132V168"/>
+<path class="ax" d="M411.5 132V168"/>
+<path class="ax" d="M421.25 132V168"/>
+<path class="ax" d="M444.75 132V168"/>
+<path class="ax" d="M454.5 132V168"/>
+<path class="ax" d="M464.25 132V168"/>
+<path class="ax" d="M487.75 132V168"/>
+<path class="ax" d="M497.5 132V168"/>
+<path class="ax" d="M507.25 132V168"/>
+<path class="ax" d="M530.75 132V168"/>
+<path class="ax" d="M540.5 132V168"/>
+<path class="ax" d="M550.25 132V168"/>
+<path class="ax" d="M573.75 132V168"/>
+<path class="ax" d="M583.5 132V168"/>
+<path class="ax" d="M593.25 132V168"/>
+<path class="ax" d="M616.75 132V168"/>
+<path class="ax" d="M626.5 132V168"/>
+<path class="ax" d="M636.25 132V168"/>
+<path class="ax" d="M659.75 132V168"/>
+<path class="ax" d="M669.5 132V168"/>
+<path class="ax" d="M679.25 132V168"/>
+<path class="ax" d="M702.75 132V168"/>
+<path class="ax" d="M712.5 132V168"/>
+<path class="ax" d="M722.25 132V168"/>
+<path class="ax" d="M745.75 132V168"/>
+<path class="ax" d="M755.5 132V168"/>
+<path class="ax" d="M765.25 132V168"/>
+<path class="ax" d="M788.75 132V168"/>
+<path class="ax" d="M798.5 132V168"/>
+<path class="ax" d="M808.25 132V168"/>
+<path class="ax" d="M831.75 132V168"/>
+<path class="ax" d="M841.5 132V168"/>
+<path class="ax" d="M851.25 132V168"/>
+<path d="M755 52V96H626V130" marker-end="url(#h1)"/>
+<text x="766" y="76" class="s">position of</text>
+<text x="766" y="91" class="s">the newer operand</text>
+<text x="500" y="90" class="s" text-anchor="end">hash of (f, x)</text>
+<text x="500" y="105" class="s" text-anchor="end">chooses one of 8 lines</text>
+</svg>
+<figcaption>Lookup of the application <code>f x</code>. Recent terms are at the end of both arrays, so their entries are likely to be in the cache.</figcaption>
+</figure>
+
+<p>If the line is full, the entry goes to a second, ordinary hash table. Each
+checker reads a line in its own way:</p>
+<div class="scroll"><table>
+<tr><th>Checker</th><th>Lookup in a line</th></tr>
+<tr><td style="white-space:nowrap">HOLTrace 1</td><td>Loads two entries at once and selects one without a branch. The next step does not wait for a wrong guess of the processor</td></tr>
+<tr><td style="white-space:nowrap">HOLTrace-c</td><td>Compares all eight hashes with vector instructions</td></tr>
+</table></div>
+
+<h3 id="equations">Equations as pairs</h3>
+<p>Many inferences in HOL Light prove equations. A theorem holds its equation as
+two sides:</p>
+<figure>
+<svg viewBox="0 0 880 186" role="img" aria-labelledby="et ed">
+<title id="et">A theorem that is an equation</title>
+<desc id="ed">As one term, the statement l = r needs two additional application nodes. As two sides, it needs only references to l and r.</desc>
+<text x="5" y="16" class="h">As one term</text>
+<path d="M200 65L130 90"/>
+<path d="M200 65L280 90"/>
+<path d="M130 120L70 145"/>
+<path d="M130 120L180 145"/>
+<rect x="160" y="35" width="80" height="30" class="b2 dim"/>
+<text x="200" y="55" class="m" text-anchor="middle">(=) l r</text>
+<rect x="98" y="90" width="64" height="30" class="b2 dim"/>
+<text x="130" y="110" class="m" text-anchor="middle">(=) l</text>
+<rect x="257" y="90" width="46" height="30"/>
+<text x="280" y="110" class="m" text-anchor="middle">r</text>
+<rect x="47" y="145" width="46" height="30"/>
+<text x="70" y="165" class="m" text-anchor="middle">=</text>
+<rect x="157" y="145" width="46" height="30"/>
+<text x="180" y="165" class="m" text-anchor="middle">l</text>
+<text x="450" y="16" class="h">As two sides</text>
+<rect x="530" y="35" width="110" height="30" class="b1 dim"/>
+<text x="557" y="55" text-anchor="middle">left</text>
+<text x="612" y="55" text-anchor="middle">right</text>
+<path class="ax" d="M585 35V65"/>
+<path d="M557 65L530 145"/><path d="M612 65L640 145"/>
+<rect x="507" y="145" width="46" height="30"/>
+<text x="530" y="165" class="m" text-anchor="middle">l</text>
+<rect x="617" y="145" width="46" height="30"/>
+<text x="640" y="165" class="m" text-anchor="middle">r</text>
+</svg>
+<figcaption>The statement <code>l = r</code>. The coloured applications on the left would be looked up in the hash table and stored. The pair on the right is part of the theorem.</figcaption>
+</figure>
+
+<p><code>TRANS</code> of <code>⊢ l = m</code> and <code>⊢ m = r</code> then
+compares two numbers, or two terms up to the names of bound variables, and writes
+<code>l</code> and <code>r</code>. The checker builds the term <code>l = r</code>
+only when a rule needs it, for example as an argument of a function.</p>
+
+<h3 id="filters">Substitution in the relevant subterms</h3>
+<p>Each variable name has one of 64 bits. A node has the bits of all its free
+variables. A clear bit shows that a variable does not occur, and the walk skips
+the whole subterm:</p>
+<figure>
+<svg viewBox="0 0 880 176" role="img" aria-labelledby="st sd">
+<title id="st">Substitution for x</title>
+<desc id="sd">A tree of seven nodes, labelled with the free variables that their filters allow. The walk visits only the three nodes with x, and keeps the four others.</desc>
+<path d="M300 55L170 80"/>
+<path d="M300 55L430 80"/>
+<path d="M170 110L100 135"/>
+<path d="M170 110L240 135"/>
+<path d="M430 110L360 135"/>
+<path d="M430 110L500 135"/>
+<rect x="265" y="25" width="70" height="30" class="b1 dim"/>
+<text x="300" y="45" class="m" text-anchor="middle">{x, y}</text>
+<rect x="135" y="80" width="70" height="30"/>
+<text x="170" y="100" class="m" text-anchor="middle">{y}</text>
+<rect x="395" y="80" width="70" height="30" class="b1 dim"/>
+<text x="430" y="100" class="m" text-anchor="middle">{x, y}</text>
+<rect x="65" y="135" width="70" height="30"/>
+<text x="100" y="155" class="m" text-anchor="middle">{}</text>
+<rect x="205" y="135" width="70" height="30"/>
+<text x="240" y="155" class="m" text-anchor="middle">{y}</text>
+<rect x="325" y="135" width="70" height="30" class="b1 dim"/>
+<text x="360" y="155" class="m" text-anchor="middle">{x}</text>
+<rect x="465" y="135" width="70" height="30"/>
+<text x="500" y="155" class="m" text-anchor="middle">{y}</text>
+<rect x="600" y="48" width="16" height="16" class="b1 dim"/>
+<text x="624" y="61">visited: x can occur</text>
+<rect x="600" y="78" width="16" height="16"/>
+<text x="624" y="91">kept: x cannot occur</text>
+<text x="600" y="126" class="s">Below a kept node, the walk</text>
+<text x="600" y="142" class="s">reads nothing.</text>
+</svg>
+<figcaption>Substitution for <code>x</code>. Each node shows the variables that its filter allows.</figcaption>
+</figure>
+
+<p>Names can share a bit. The walk may then visit a node for nothing, but never
+skips one that matters.</p>
+<p>A term can occur many times below another one. The walk stores the result of
+a node in the node, with the number of the walk as a stamp, and uses it at the
+next occurrence. A new walk takes the next number, which makes all old results
+invalid without clearing them.</p>
+
+<h3 id="compact">Recall and theorems as rules in HOLTrace-c</h3>
+<p>HOLTrace-c leaves out steps that the checker can find. Two tables keep this
+search short:</p>
+<div class="scroll"><table>
+<tr><th>Symbol in the file</th><th>Search</th><th>Stored data</th></tr>
+<tr><td><code>.</code></td><td>A recent theorem that fits the goal</td><td>For each term, the latest theorem with this term as its left side, right side or whole statement</td></tr>
+<tr><td><code>i</code>, <code>j</code> and others</td><td>Values for the variables of a theorem used as a rule</td><td>For each such theorem, its variables and premises, computed at the first use</td></tr>
+</table></div>
+<p><a href="holtrace-c.html">Meaning of the symbols</a>.</p>
+
+<h2 id="effect">Effect of single techniques</h2>
+<p>For this figure, one technique at a time was replaced by a simpler one in the
+source, and the results stayed the same.</p>
+<figure>
+<svg viewBox="0 0 880 198" role="img" aria-labelledby="xt xd">
+<title id="xt">Extra time with a technique replaced</title>
+<desc id="xd">Two bar charts, one for each format, with the extra time for four replaced techniques and for all of them together. The values are in the labels.</desc>
+<text x="250" y="18" class="h">HOLTrace 1 without claims</text>
+<text x="240" y="44" text-anchor="end">Ordinary hash table for terms</text>
+<path class="b1" d="M250 30H316.509q4 0 4 4V44q0 4 -4 4H250z"><title>Ordinary hash table for terms: +91%</title></path>
+<text x="326.509" y="44" class="s">+91%</text>
+<text x="240" y="74" text-anchor="end">Small pages of 4 KB</text>
+<path class="b1" d="M250 60H275.04q4 0 4 4V74q0 4 -4 4H250z"><title>Small pages of 4 KB: +37%</title></path>
+<text x="285.04" y="74" class="s">+37%</text>
+<text x="240" y="104" text-anchor="end">One filter bit for all variables</text>
+<path class="b1" d="M250 90H267.753q4 0 4 4V104q0 4 -4 4H250z"><title>One filter bit for all variables: +28%</title></path>
+<text x="277.753" y="104" class="s">+28%</text>
+<text x="240" y="134" text-anchor="end">Term <tspan class="m">l = r</tspan> for every equation</text>
+<path class="b1" d="M250 120H254.059q4 0 4 4V134q0 4 -4 4H250z"><title>Term l = r for every equation: +10%</title></path>
+<text x="264.059" y="134" class="s">+10%</text>
+<text x="240" y="172" text-anchor="end">All four changes</text>
+<path class="b1" d="M250 158H446q4 0 4 4V172q0 4 -4 4H250z"><title>All four changes: +258%</title></path>
+<text x="456" y="172" class="s">+258%</text>
+<path class="ax" d="M250 26V190"/>
+<text x="560" y="18" class="h">HOLTrace-c</text>
+<path class="b1" d="M560 30H582.236q4 0 4 4V44q0 4 -4 4H560z"><title>Ordinary hash table for terms: +34%</title></path>
+<text x="592.236" y="44" class="s">+34%</text>
+<path class="b1" d="M560 60H574.816q4 0 4 4V74q0 4 -4 4H560z"><title>Small pages of 4 KB: +24%</title></path>
+<text x="584.816" y="74" class="s">+24%</text>
+<path class="b1" d="M560 90H584.083q4 0 4 4V104q0 4 -4 4H560z"><title>One filter bit for all variables: +36%</title></path>
+<text x="594.083" y="104" class="s">+36%</text>
+<path class="b1" d="M560 120H562.282q4 0 4 4V134q0 4 -4 4H560z"><title>Term l = r for every equation: +8%</title></path>
+<text x="572.282" y="134" class="s">+8%</text>
+<path class="b1" d="M560 158H682.649q4 0 4 4V172q0 4 -4 4H560z"><title>All four changes: +163%</title></path>
+<text x="692.649" y="172" class="s">+163%</text>
+<path class="ax" d="M560 26V190"/>
+</svg>
+<figcaption>Extra time of <code>holtrace-fastcheck</code> after replacing one technique, as the geometric mean of three proofs.</figcaption>
+</figure>
+
+<p>The effect depends on the proof. With one filter bit, the three HOLTrace-c files
+take 13% to 88% more time.</p>
+<p>With all four changes, the checkers need 3.6 times the time for HOLTrace 1
+and 2.6 times for HOLTrace-c. <code>holtrace-opt validate</code> also places
+hash table entries near their operands and filters variables with 64 bits. These
+two techniques therefore do not explain the difference between the programs.
+It stores every equation as a term, and it does not ask for huge pages.</p>
+<p>The figure leaves out the node layout and the absence of memory allocation,
+because they cannot be replaced by a small change.</p>
+<details><summary>Changes in the source for each row</summary>
+<div class="scroll"><table>
+<tr><th>Row</th><th>Change</th></tr>
+<tr><td>Ordinary hash table for terms</td><td><code>mkcomb</code> and <code>find</code> use only the second table, and <code>more</code> does not clear the main one</td></tr>
+<tr><td>Small pages of 4 KB</td><td>No <code>madvise</code> for the work area</td></tr>
+<tr><td>One filter bit for all variables</td><td><code>mkvar</code> gives every name the bit 0. Terms without free variables are still skipped</td></tr>
+<tr><td>Term <code>l = r</code> for every equation</td><td><code>addthm</code> (HOLTrace 1) and <code>rec</code> (HOLTrace-c) also call <code>mkeq</code> for the result of an inference</td></tr>
+</table></div></details>
+
+<h2 id="setup">Setup of the measurements</h2>
+<ul>
+<li>Programs: <code>holtrace-fastcheck FILE</code> and <code>holtrace-opt
+validate --quiet FILE</code>, built from commit <code>05afd9b3</code> with
+<code>--release</code>.</li>
+<li>Machine: Amazon EC2 r7g.16xlarge with 64 Neoverse V1 cores and Linux 5.10.
+Each run was bound to one core. Other programs used 5 to 12 cores at the
+same time.</li>
+<li>Times: wall time of the whole process, with the file in the page cache, as the
+median of three runs. The two programs or the variants ran in turn.</li>
+<li>Counters: user mode only, medians of the same runs.</li>
+<li>Files: the shortened proofs of
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/big-math"><code>examples/big-math</code></a>,
+with the hashes in the table. <em>Algebra</em> is the fundamental theorem of algebra. The
+figure for single techniques uses this proof, Navier–Stokes and Fermat.</li>
+</ul>
+
+<h2 id="limits">Limits of the checkers</h2>
+<ul>
+<li>The assembly is not verified. An error in it can accept a wrong proof. For a
+result that matters, also run <code>holtrace-opt validate</code>.</li>
+<li>They run only on Linux on AArch64.</li>
+<li>The time is not bounded by the size of the file. A small file made for this purpose can take
+exponential time.</li>
+</ul>
+<p><a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/fastcheck/aarch64/README.md">Interface, memory and limits</a>.</p>
+</main>
+</body>
+</html>

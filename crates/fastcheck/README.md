@@ -9,6 +9,8 @@ claims, and one for HOLTrace-c. They are tested, but not verified.
 `holtrace-opt validate` accepts the same formats, runs on other processors, and
 has a kernel verified with Verus. [Verified checker](../verify/README.md)
 
+[Design and speed of the checkers](../../docs/fastcheck.html)
+
 ## Check a file
 
 The program needs Linux on AArch64, a processor with the CRC32 instructions, and
