@@ -342,8 +342,8 @@ line:	ldr	x2, [G, #g_lastlf]
 774:	cmp	w14, #10		// one of !@#$%^&*() for 1 to 10
 	b.hi	775f
 778:	sub	\d, \end, x14, lsl #\sh
-	cmp	\d, \start
-	b.lo	err_reference
+	cmp	\d, \start		// signed: \d can be negative
+	b.lt	err_reference
 	b	777f
 775:	mov	w16, #0
 	cmp	w15, #' '

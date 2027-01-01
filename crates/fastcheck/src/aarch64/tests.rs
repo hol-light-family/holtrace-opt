@@ -126,6 +126,19 @@ fn an_old_plan_at_offset_0_is_not_used() {
     assert_eq!(m.check(&file, OUT_SIZE), expected);
 }
 
+/// The address of a type definition 2^32 - 1 places back is negative if the work area is at a low address.
+#[test]
+fn references_before_a_low_work_area_are_refused() {
+    let checker = &V1;
+    let low = HUGE_PAGE as *mut c_void;
+    // SAFETY: a new mapping. The address is only a hint, so it replaces no other one.
+    let map = unsafe { mmap(low, checker.work_size + OUT_SIZE, 3, 0x4022, -1, 0) };
+    assert_eq!(map, low, "no room at low addresses");
+    let m = Memory { checker, work: map.cast() };
+    let (status, text) = m.check(b"HOLTrace 1\nD-3VVVVVV\n", OUT_SIZE);
+    assert_eq!((status, String::from_utf8_lossy(&text)), (1, "refused: line 2: reference to nothing\n".into()));
+}
+
 #[test]
 fn a_full_output_buffer_is_refused() {
     for t in &ALL {
