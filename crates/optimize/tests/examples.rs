@@ -42,7 +42,7 @@ fn the_examples_give_the_numbers_and_proofs_of_their_readmes() {
         }
         examples += 1;
     }
-    assert_eq!((examples, listings), (16, 25));
+    assert_eq!((examples, listings), (18, 27));
 }
 
 /// The table of large proofs in README.md repeats the results next to the

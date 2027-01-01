@@ -19,5 +19,14 @@ let EXAMPLE_APPLICATION =
   MK_COMB (REFL `example_app_fun:A->B`, REFL `example_app_arg:A`);;
 ```
 
-The shortened proof has one inference, `REFL` on
-`example_app_fun example_app_arg`, and the same named theorem.
+```text
+   0  REFL                         |- example_app_arg = example_app_arg
+   1  REFL                         |- example_app_fun = example_app_fun
+   2  MK_COMB 1 0                  |- example_app_fun example_app_arg = example_app_fun example_app_arg   EXAMPLE_APPLICATION
+```
+
+The shortened proof applies `REFL` to the whole application.
+
+```text
+   0  REFL                         |- example_app_fun example_app_arg = example_app_fun example_app_arg   EXAMPLE_APPLICATION
+```

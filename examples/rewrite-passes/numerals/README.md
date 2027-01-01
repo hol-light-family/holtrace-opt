@@ -21,4 +21,5 @@ let LARGE_PRODUCT = NUM_MULT_CONV
     987654321987654321987654321987654321987654321987654321987654321`;;
 ```
 
+The recording has 42,242 inferences. The shortened proof has 22,110 inferences.
 The last line of each proof gives the same equation for `LARGE_PRODUCT`.
