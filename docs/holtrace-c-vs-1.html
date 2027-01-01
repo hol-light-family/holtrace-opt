@@ -201,6 +201,10 @@ Each inference adds one numbered theorem. With the default options,
 HOLTrace-c file to take a few times as long as that of a shortened HOLTrace 1
 file for the same theorems, because the checker also evaluates goals, searches for
 theorems and matches lemmas.</p>
+<p>The unverified Rust program <code>holtrace-simplecheck</code> replays both
+formats with a HOL kernel implemented in the same crate. Its source shows the
+code needed for compact expressions, macro expansion and theorem matching.
+<a href="https://github.com/hol-light-family/holtrace-opt/tree/main/crates/simplecheck">Reference checkers and source comparison</a>.</p>
 <h2 id="conversion">Lossless conversion</h2>
 <p><code>compact</code> and <code>expand</code> preserve the axioms, the definitions
 and the named theorems, including the names of bound variables and the order of

@@ -24,6 +24,9 @@ crates it uses depend on the command.
 - `fastcheck` is a separate program, `holtrace-fastcheck`, which checks both
   formats with AArch64 assembly. It is an unverified, LLM-generated prototype.
   [Assembly checkers](fastcheck/README.md)
+- `simplecheck` provides `holtrace-simplecheck`, an unverified Rust
+  reference checker for both formats with its own HOL kernel.
+  [Simple checkers and replay code comparison](simplecheck/README.md)
 
 ## Verification
 
