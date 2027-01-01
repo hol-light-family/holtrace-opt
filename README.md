@@ -87,7 +87,7 @@ Open `docs/index.html` to read the manual from a checkout.
 - [HOLTrace-c format reference](crates/compact/holtrace-c.md)
 - [Comparison of HOLTrace 1 and HOLTrace-c](https://hol-light-family.github.io/holtrace-opt/holtrace-c-vs-1.html)
 - [Crate structure and verification](crates/README.md)
-- [Experimental checkers in AArch64 assembly](crates/fastcheck/README.md)
+- [Unverified, LLM-generated prototype checkers in AArch64 assembly](crates/fastcheck/README.md)
 
 ## TODO
 

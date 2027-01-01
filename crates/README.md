@@ -22,7 +22,7 @@ crates it uses depend on the command.
 - `compact` proposes compact encodings from an inspection graph and exposes
   the checked converters. [HOLTrace-c converter](compact/README.md)
 - `fastcheck` is a separate program, `holtrace-fastcheck`, which checks both
-  formats with experimental, unverified assembly for AArch64.
+  formats with AArch64 assembly. It is an unverified, LLM-generated prototype.
   [Assembly checkers](fastcheck/README.md)
 
 ## Verification
