@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOLTrace 1 file format</title>
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="dark.css" id="dark-theme" media="(prefers-color-scheme: dark)">
+<script src="theme.js"></script>
+<script src="contents.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header><nav aria-label="Documentation">
+<a href="index.html">Overview</a>
+<a href="guide.html">Shortening and converting traces</a>
+<a href="rewrites.html">Rewrites</a>
+<a href="correctness.html">Correctness</a>
+<a href="holtrace-1.html" aria-current="page">HOLTrace 1 format</a>
+<a href="holtrace-c.html">HOLTrace-c format</a>
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1</a>
+<a href="fastcheck.html">AArch64 checkers</a>
+<a href="reference.html">Command and configuration reference</a>
+<button type="button" id="theme-toggle" aria-pressed="false" hidden>Dark mode</button>
+</nav></header>
+<div class="editorial-layout">
+<nav class="contents" aria-label="On this page">
+<p class="contents-title">On this page</p>
+<ul>
+<li><a href="#sample-file">Sample file</a></li>
+<li><a href="#file-structure">File structure</a></li>
+<li><a href="#reference-numbers">Reference numbers</a></li>
+<li><a href="#types-and-terms">Types and terms</a></li>
+<li><a href="#inferences-and-claims">Inferences, claims and names</a></li>
+<li><a href="#axioms-and-definitions">Axioms and definitions</a></li>
+<li><a href="#prooftrace-metadata">ProofTrace metadata</a></li>
+<li><a href="#noclaims">HOLTrace 1 noclaims</a></li>
+</ul>
+</nav>
+<main id="content" tabindex="-1">
+<h1>HOLTrace 1 file format</h1>
+<p class="notice">This reference is included for completeness and convenience.
+Daniel J. Bernstein’s HOLTrace website provides the authoritative specification.
+<a href="https://holtrace.cr.yp.to/format.html">HOLTrace format specification</a></p>
+<p>HOLTrace 1 records HOL Light proofs as lines that construct types and terms,
+apply inference rules, and state and name theorems. Files conventionally end
+in <code>.50</code>. <a href="guide.html#record">Recording a trace</a></p>
+
+<h2 id="sample-file">Sample file</h2>
+<p>This file proves <code class="sequent">⊢ (λp. p) = (λp. p)</code> by reflexivity.
+The file consists of the left-hand column, with LF after each line.</p>
+<pre><code>HOLTrace 1        <span class="annotation">file header</span>
+b0bool            <span class="annotation">type 0: bool</span>
+b2!!fun           <span class="annotation">type 1: bool → bool</span>
+b2!@fun           <span class="annotation">type 2: (bool → bool) → bool</span>
+b2@!fun           <span class="annotation">type 3: (bool → bool) → (bool → bool) → bool</span>
+c!=               <span class="annotation">term 0: equality at type 3</span>
+d$p               <span class="annotation">term 1: the variable p of type bool</span>
+f#!!              <span class="annotation">term 2: the identity function λp. p</span>
+e@#!              <span class="annotation">term 3: equality applied to λp. p</span>
+e$!@              <span class="annotation">term 4: (λp. p) = (λp. p)</span>
+R#                <span class="annotation">inference 0: REFL on term 2</span>
+t!                <span class="annotation">theorem 0: term 4 with no hypotheses</span>
+/!ID_REFL         <span class="annotation">name of theorem 0</span></code></pre>
+<p>In <code>f#!!</code>, <code>#</code> is the third most recent type, type 1.
+The two <code>!</code> references both select the most recent term, <code>p</code>,
+as the bound variable and the body. In <code>t!</code>, <code>!</code> selects the
+most recent term as the conclusion. In <code>/!ID_REFL</code>, it selects the
+most recent theorem.</p>
+
+<h2 id="file-structure">File structure</h2>
+<p>Each line uses printable ASCII bytes 32–126, followed by LF (byte 10).
+The first line is <code>HOLTrace 1</code>. The final line also ends in LF.
+After the header, the first character of each line is a tag that determines
+the remaining fields.</p>
+<p>Fields usually run together. A space separates them when one field ends
+with a base-32 digit and the next field begins with a base-32 digit or a
+space. On a record with a trailing name, the name is the text after the
+numeric fields and any separator.</p>
+
+<h2 id="reference-numbers">Reference numbers</h2>
+<p>Type, term, theorem, inference and type-definition records are numbered
+separately from zero, in their order of appearance. A reference addresses
+an earlier entry in the table selected by the tag and field.</p>
+<div class="scroll"><table>
+<tr><th>Reference</th><th>Entry selected</th></tr>
+<tr><td><code>!</code></td><td>Most recent</td></tr>
+<tr><td><code>@</code>, <code>#</code>, <code>$</code>, <code>%</code>, <code>^</code>, <code>&amp;</code>, <code>*</code>, <code>(</code>, <code>)</code></td><td>Second through tenth most recent</td></tr>
+<tr><td><code>-</code> followed by a base-32 number</td><td>Older entry at that distance</td></tr>
+<tr><td>Base-32 number</td><td>Absolute number of an older entry when this spelling is shorter</td></tr>
+</table></div>
+<p>Base 32 uses <code>0</code>–<code>9</code> and <code>A</code>–<code>V</code>.
+Numeric fields such as the arity of a type application use unsigned
+base 32. The tables below show spaces between fields for readability.</p>
+
+<h2 id="types-and-terms">Types and terms</h2>
+<p>Replay starts with the type operators <code>bool</code>, <code>ind</code>
+and <code>fun</code>, and the constants <code>=</code> and <code>@</code>.
+Type and term records give numbers to the objects constructed from them.
+A definition can add a type operator or constant to the theory.</p>
+<div class="scroll"><table>
+<tr><th>Fields</th><th>Object</th></tr>
+<tr><td><code>a name</code></td><td>Type variable</td></tr>
+<tr><td><code>b arity type… name</code></td><td>Type operator applied to the given types</td></tr>
+<tr><td><code>c type name</code></td><td>Existing constant at an instance of its declared type</td></tr>
+<tr><td><code>d type name</code></td><td>Variable of the given type</td></tr>
+<tr><td><code>e type function argument</code></td><td>Application, with the type of the result</td></tr>
+<tr><td><code>f type variable body</code></td><td>Abstraction, with its function type</td></tr>
+</table></div>
+
+<h2 id="inferences-and-claims">Inferences, claims and names</h2>
+<p>A proof checker replays the inference records and checks each claim against
+the result of the most recent inference. A <code>t</code> record lists the
+hypotheses followed by the conclusion, using term references, and assigns
+a theorem number. Type and term records can appear between an inference and
+its claim to construct the terms in that claim.</p>
+<p>A <code>/ theorem name</code> record assigns a nonempty name to a theorem.
+A theorem can have several names. Each name identifies a single theorem.</p>
+<div class="scroll"><table>
+<tr><th>Fields</th><th>HOL Light rule</th></tr>
+<tr><td><code>B term</code></td><td><code>BETA</code></td></tr>
+<tr><td><code>E function-equality argument-equality</code></td><td><code>MK_COMB</code></td></tr>
+<tr><td><code>F variable theorem</code></td><td><code>ABS</code></td></tr>
+<tr><td><code>P equality theorem</code></td><td><code>EQ_MP</code></td></tr>
+<tr><td><code>R term</code></td><td><code>REFL</code></td></tr>
+<tr><td><code>S theorem old-term new-term …</code></td><td><code>INST</code></td></tr>
+<tr><td><code>T theorem old-type new-type …</code></td><td><code>INST_TYPE</code></td></tr>
+<tr><td><code>U term</code></td><td><code>ASSUME</code></td></tr>
+<tr><td><code>V theorem theorem</code></td><td><code>TRANS</code></td></tr>
+<tr><td><code>Z theorem theorem</code></td><td><code>DEDUCT_ANTISYM_RULE</code></td></tr>
+</table></div>
+<p>In <code>S</code> and <code>T</code>, each pair gives the object to replace
+followed by its replacement. Theorem operands refer to earlier
+<code>t</code> records. <a href="https://holtrace.cr.yp.to/format.html">Inference rule conditions</a></p>
+
+<h2 id="axioms-and-definitions">Axioms and definitions</h2>
+<div class="scroll"><table>
+<tr><th>Fields</th><th>Inference</th></tr>
+<tr><td><code>X term</code></td><td>Adds an axiom and returns its theorem</td></tr>
+<tr><td><code>C equation name</code></td><td>Defines a constant and returns its defining equation</td></tr>
+<tr><td><code>A type predicate theorem names</code></td><td>Defines a type from a theorem witnessing a nonempty predicate and returns the first defining theorem</td></tr>
+<tr><td><code>D type-definition</code></td><td>Returns the second theorem for an earlier <code>A</code> record</td></tr>
+</table></div>
+<p>For <code>C</code>, the input equation has a variable on the left. Its name
+and type specify the new constant. The right-hand side is closed in term
+variables, and its type variables must occur in the type of the new constant.</p>
+<p>For <code>A</code>, the name field lists the type operator, abstraction
+constant, representation constant and the predicate’s type-variable names
+in lexical order. The character <code>]</code> separates the names and appears
+at both ends of the field. <a href="https://holtrace.cr.yp.to/format.html">Definition conditions</a></p>
+
+<h2 id="prooftrace-metadata">ProofTrace metadata</h2>
+<p>The <code>,</code> and <code>;</code> records support exact reconstruction
+of a ProofTrace file. A <code>,</code> record associates a theorem and its
+inference with a ProofTrace ID and gives the premise IDs when applicable.
+A <code>;</code> record advances the separate ProofTrace counter.
+<code>holtrace-opt</code> skips these records during replay.
+<a href="https://holtrace.cr.yp.to/prooftrace.html">ProofTrace</a></p>
+
+<h2 id="noclaims">HOLTrace 1 noclaims</h2>
+<p>The header <code>HOLTrace 1 noclaims</code> selects the <code>holtrace-opt</code>
+extension. The file omits <code>t</code> records and numbers theorems by their
+inference records. Inference operands and theorem names use those numbers.
+<a href="guide.html#claims">Traces with and without claims</a></p>
+<p>HOLTrace-c uses nested proof expressions to encode inferences.
+<a href="holtrace-c-vs-1.html">HOLTrace-c and HOLTrace 1 compared</a></p>
+</main>
+</div>
+</body>
+</html>
