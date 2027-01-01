@@ -1,4 +1,4 @@
-//! Exact comparison of ordinary files, including refusal and capacity.
+//! Comparison of ordinary files, including refusal and capacity.
 pub use crate::proof::comparison::*;
 use holtrace_spec::{trace::{Trace,Theory,claims::*},v1};
 use crate::{AxiomReadError,CompareError,CompareBothError,Refusal};
@@ -26,31 +26,39 @@ pub open spec fn compared_states(input:Seq<u8>,output:Seq<u8>,s:St,t:St)->bool {
     ordinary(input,s) && ordinary(output,t)
 }
 
-pub open spec fn ordinary_comparison(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,r:Result<(),CompareError>,input_io:bool,output_io:bool)->bool {
+pub open spec fn ordinary_comparison_with(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,r:Result<(),CompareError>,input_io:bool,output_io:bool,alpha:bool)->bool {
     match r {
-        Ok(())=>compares(input,output,asked),
+        Ok(())=>compares_with(input,output,asked,alpha),
         Err(CompareError::Input(e))=>read_failure(input,e,input_io),
         Err(CompareError::Output(e))=>read_failure(output,e,output_io),
         Err(CompareError::DefinitionRows(count))=>count>0xffff_fff0 && exists|s:St,t:St| #[trigger] compared_states(input,output,s,t)
             && (s.defs.len()==count || s.tydefs.len()==count || t.defs.len()==count || t.tydefs.len()==count),
-        Err(e)=> !compares(input,output,asked) && exists|s:St,t:St| #[trigger] compared_states(input,output,s,t) &&
+        Err(e)=> !compares_with(input,output,asked,alpha) && exists|s:St,t:St| #[trigger] compared_states(input,output,s,t) &&
             match e {
                 CompareError::MissingInput(n)=>first_missing(asked,names_for(s,seq![]),n@),
                 CompareError::MissingOutput(n)=>first_missing(names_for(s,asked),names_for(t,seq![]),n@),
                 CompareError::ExtraOutput(n)=>asked.len()==0 && first_missing(names_for(t,seq![]),names_for(s,seq![]),n@),
                 CompareError::Empty=>names_for(s,asked).len()==0 && names_for(t,asked).len()==0,
-                CompareError::Different=>!agrees(s,t,names_for(s,asked)),
+                CompareError::Different=>!agrees_with(s,t,names_for(s,asked),alpha),
                 _=>false,
             },
     }
 }
 
-pub open spec fn buffered_comparison(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,r:Result<(),Refusal>)->bool {
+pub open spec fn ordinary_comparison(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,r:Result<(),CompareError>,input_io:bool,output_io:bool)->bool {
+    ordinary_comparison_with(input,output,asked,r,input_io,output_io,false)
+}
+
+pub open spec fn buffered_comparison_with(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,r:Result<(),Refusal>,alpha:bool)->bool {
     match r {
-        Ok(())=>compares(input,output,asked),
-        Err(reason)=>exists|e:CompareError| #[trigger] ordinary_comparison(input,output,asked,Err(e),true,true)
+        Ok(())=>compares_with(input,output,asked,alpha),
+        Err(reason)=>exists|e:CompareError| #[trigger] ordinary_comparison_with(input,output,asked,Err(e),true,true,alpha)
             && ((reason is Differs)==crate::io::compare::changed(e)),
     }
+}
+
+pub open spec fn buffered_comparison(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,r:Result<(),Refusal>)->bool {
+    buffered_comparison_with(input,output,asked,r,false)
 }
 
 pub open spec fn both_comparisons(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,r:Result<(),CompareBothError>)->bool {

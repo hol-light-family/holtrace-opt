@@ -29,7 +29,7 @@
 <tr><td><code>holtrace-opt IN.50 -o OUT.50 [NAME...]</code></td><td>A shorter proof of the selected theorems. Omit the names to select all named theorems.</td></tr>
 <tr><td><code>holtrace-opt prune IN.50 -o OUT.50 [NAME...]</code></td><td>The input without the lines that the theorems do not need</td></tr>
 <tr><td><code>holtrace-opt validate TRACE [NAME...]</code></td><td>Check of every inference and claim with the verified kernel. Prints the axioms, definitions and theorems, and with <code>--quiet</code> nothing</td></tr>
-<tr><td><code>holtrace-opt compare OLD NEW [NAME...]</code></td><td>Check both traces and compare the selected sequents and their declarations. <code>NEW</code> may use fewer axioms. With no names, both files must name the same theorems. Compact inputs are expanded first. Success produces no output.</td></tr>
+<tr><td><code>holtrace-opt compare OLD NEW [--alpha] [NAME...]</code></td><td>Check both traces and compare the selected sequents and their declarations. <code>NEW</code> may use fewer axioms. With no names, both files must name the same theorems. Compact inputs are expanded first. Success produces no output.</td></tr>
 <tr><td><code>holtrace-opt merge IN.50.. -o OUT.50</code></td><td>One trace with the theorems of all inputs</td></tr>
 <tr><td><code>holtrace-opt split IN.50.. -o DIR</code></td><td>Files with the common lines of the inputs, and a <code>.delta</code> file for the rest of each</td></tr>
 <tr><td><code>holtrace-opt compact IN.50 -o OUT.5c [NAME...]</code></td><td>All axioms, definitions and named theorems in HOLTrace-c. Giving names selects those theorems and their dependencies.</td></tr>
@@ -68,6 +68,7 @@ words that start with <code>-</code> are files and names.</p>
 <tr><td><code>--read-weight W</code></td><td><code>split</code>: cost of a byte that the check of one proof reads, if a stored byte costs 1. The default is 0.03</td></tr>
 <tr><td><code>--no-families</code></td><td><code>split</code>: only one common file, <code>base.50</code></td></tr>
 <tr><td><code>--base FILE</code></td><td><code>split</code>: write only deltas, which continue this file. Repeat the option for a base and a family. Not together with passes, limits, <code>--read-weight</code> or <code>--no-families</code></td></tr>
+<tr><td><code>--alpha</code></td><td>For <code>compare</code>, allow renaming bound variables in the selected hypotheses and conclusions.</td></tr>
 <tr><td><code>--any-order</code></td><td>With <code>--base</code>: a delta may say the definitions of its input in another order. Not together with <code>--verify</code></td></tr>
 <tr><td><code>--claims</code>, <code>--no-claims</code></td><td>Write a trace that <a href="guide.html#claims">states each theorem</a>, or one that does not. By default, the output has claims if an input has them, and <code>expand</code> writes them. With <code>--base</code>, the base decides. Not for <code>compact</code>, <code>validate</code> and <code>compare</code></td></tr>
 <tr><td><code>--no-check</code></td><td>Skip the ordinary output readback. A rewriting run still replays its result before writing. For <code>compact</code>, the flag skips candidate replay in the inspection kernel. With default features, <code>compact</code> checks its candidate against the ordinary source it converts and <code>expand</code> uses the verified writer. <a href="correctness.html#checks">Output checks</a></td></tr>
@@ -133,9 +134,10 @@ result of a pass unless it is better than the proof the pass started from.</p>
 <ul>
 <li>Traces with the first line <code>HOLTrace 1 noclaims</code>, and traces with
 the first line <code>HOLTrace 1</code>, which state each theorem in a claim. The
-program checks these claims, up to the order of hypotheses and the names of bound
-variables. <code>validate</code> and <code>compare</code> need the order of HOL Light
-and the exact names.</li>
+optimizer checks these claims up to hypothesis order and bound-variable names.
+<code>validate</code> and <code>compare</code> check claims against the
+replayed sequents with HOL Light’s hypothesis order and exact bound-variable
+names.</li>
 <li>Names of printable ASCII characters, as in the
 <a href="https://holtrace.cr.yp.to/format.html">definition of HOLTrace 1</a>. The
 program skips the comments, which are lines that start with <code>,</code> or
@@ -146,7 +148,7 @@ prunes to selected theorems before replay checks the pruned trace.</li>
 Both require at least one named theorem.</li>
 <li id="hypotheses">Shortening a trace with lambda abstractions in selected
 hypotheses requires the default <code>verify</code> feature. The verified
-comparison checks the names of the bound variables before publishing the output.
+comparison accepts sequents that differ only in bound-variable names.
 <code>merge</code> and <code>split</code> require selected hypotheses without
 abstractions. In the default build, <code>compact</code>, <code>validate</code>
 and <code>compare</code> support hypotheses with abstractions.</li>
@@ -163,7 +165,7 @@ and <code>compare</code> support hypotheses with abstractions.</li>
 <tr><td><code>failed, skipped: ..</code></td><td>The pass gave up, for instance because the terms got too large, or its result would take too long to replay. The proof stays as it was.</td></tr>
 <tr><td><code>N refused rewrites</code></td><td>The pass declined these replacements and copied the original steps.</td></tr>
 <tr><td><code>internal error: the output says something else</code></td><td>The last comparison failed, and nothing was written. Please report it.</td></tr>
-<tr><td><code>the output says something else, or uses more axioms</code></td><td><code>compare</code> found a difference between the two files. Compared hypotheses must use the same bound-variable names. The axioms, relevant constant definitions and relevant type definitions must each retain their relative order.</td></tr>
+<tr><td><code>the output says something else, or uses more axioms</code></td><td><code>compare</code> found a difference between the two files. By default, <code>compare</code> requires the same bound-variable names in the selected sequents. The axioms, relevant constant definitions and relevant type definitions must each retain their relative order.</td></tr>
 <tr><td><code>the output has no theorem named X</code></td><td><code>compare</code>: the output lacks a theorem that the input has, or that was asked for.</td></tr>
 <tr><td><code>no theorem has a name</code></td><td><code>validate</code> found no named theorem. The file may be incomplete, since the names are often at its end.</td></tr>
 <tr><td><code>warning: OUT.5c has every step written out and is larger than usual</code></td><td><code>compact</code> could not write its shorter form, for the reason in the line before. The output is valid and proves the same.</td></tr>

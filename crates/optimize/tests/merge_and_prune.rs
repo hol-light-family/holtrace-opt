@@ -82,6 +82,71 @@ fn shortening_checks_bound_names_in_a_named_hypothesis() {
     assert!(compared.status.success(), "{}", text(&compared));
 }
 
+#[cfg(feature = "verify")]
+#[test]
+fn shortening_accepts_a_respelled_bound_hypothesis() {
+    let dir = Dir::new("respelled-hypothesis");
+    // n2 and n11 assume the same proposition with different bound names.
+    let input = dir.write(
+        "in.50",
+        r#"HOLTrace 1 noclaims
+aA
+aB
+b0bool
+b2##fun
+d!v48
+b2#$fun
+b2!#fun
+b2@!fun
+c!=
+d#f
+e@@!
+e%!@
+U!
+/!n0
+Z!!
+/!n1
+b2$$fun
+d%v52
+f!!!
+b2!^fun
+b2@!fun
+c!=
+e@!@
+e*!#
+U!
+/!n2
+Z##
+/!n3
+b2&*fun
+b2*!fun
+b2!)fun
+b2@!fun
+c!=
+c#=
+e@@!
+e2!@
+U!
+/!n10
+f&0 0
+e^*!
+e2!@
+U!
+/!n11
+Z#@
+/!n12
+"#,
+    );
+    let output = dir.path("out.50");
+    let shortened = run(&[&input, "-o", &output, "--passes", "trivial"]);
+    assert!(shortened.status.success(), "{}", text(&shortened));
+    assert!(text(&shortened).lines().any(|line| line == "verified"));
+    let exact = run(&["compare", &input, &output]);
+    stops(&exact, 1, "the output says something else");
+    let alpha = run(&["compare", "--alpha", &input, &output]);
+    assert!(alpha.status.success(), "{}", text(&alpha));
+}
+
 /// Names of bound variables in hypotheses would be lost.
 #[test]
 fn a_merge_refuses_hypotheses_with_bound_variables() {

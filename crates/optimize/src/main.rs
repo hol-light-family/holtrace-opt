@@ -53,6 +53,8 @@ struct Args {
     stats: Option<String>,
     quiet: bool,
     verify: bool,
+    #[cfg_attr(not(feature = "verify"), allow(dead_code))]
+    alpha: bool,
     /// read the output again?
     check: bool,
     /// None: as the input
@@ -185,6 +187,7 @@ fn parse(mut args: Vec<String>) -> Result<Option<Args>> {
     let mut config = None;
     let (mut output, mut stats, mut words) = (None, None, vec![]);
     let (mut quiet, mut print, mut verify, mut check) = (false, false, false, true);
+    let mut alpha = false;
     let mut claims = None;
     let (mut passes, mut read_weight, mut families, mut base, mut any_order) = (false, 0.03, true, vec![], false);
     // an option for new common files of `split`?
@@ -241,6 +244,7 @@ fn parse(mut args: Vec<String>) -> Result<Option<Args>> {
             // the comparison would only fail after all the work
             "--verify" if cfg!(not(feature = "verify")) => return Err(NO_VERIFIED.into()),
             "--verify" => verify = true,
+            "--alpha" => alpha = true,
             "--no-check" => check = false,
             "--claims" => claims = Some(true),
             "--no-claims" => claims = Some(false),
@@ -337,6 +341,7 @@ fn parse(mut args: Vec<String>) -> Result<Option<Args>> {
         stats,
         quiet,
         verify,
+        alpha,
         check,
         claims,
         passes,
@@ -417,8 +422,7 @@ fn shrink(args: &Args) -> End {
             return Err(error.into());
         }
     }
-    // The optimizer compares hypotheses up to alpha-equivalence. The
-    // verified comparison also checks their bound names.
+    // Check the output independently when hypothesis spelling can change.
     let verify = args.verify || bound_hypothesis.is_some();
     let said = theory(&proof, &outline.named);
     let s = State::compact(proof, outline, args.config.threads)?;
@@ -505,7 +509,7 @@ fn write_better(args: &Args, mut s: State, claims: bool, pruned: Option<Size>, s
     }
     drop(written);
     if verify {
-        compare_traces(&args.input, &out.temporary, &args.names)?;
+        compare_parts(&args.input, &[&out.temporary], &args.names, true)?;
         tell_verified(args);
     }
     out.finish()?;
@@ -721,7 +725,7 @@ fn split(args: &Args) -> End {
         }
         if args.verify {
             let parts: Vec<&str> = parts.into_iter().map(|j| files[j].now()).collect();
-            compare_parts(inputs[input], &parts, &names_in(inputs[input])?)?;
+            compare_parts(inputs[input], &parts, &names_in(inputs[input])?, false)?;
         }
     }
     if args.verify {
@@ -886,7 +890,7 @@ const NO_VERIFIED: &str = "built without the feature \"verify\"";
 /// Compares two traces with the verified kernel, as they are: neither
 /// `prune` nor anything else of this program prepares them. No names: all.
 fn compare_traces(input: &str, output: &str, names: &[String]) -> End {
-    compare_parts(input, &[output], names)
+    compare_parts(input, &[output], names, false)
 }
 
 /// The names of the theorems in this file. The verified checker reads them
@@ -964,7 +968,7 @@ fn compare_merged(input: &str, output: &str, name: &str, names: &[String]) -> En
 
 /// The same for an output in several files, one after the other.
 #[cfg(feature = "verify")]
-fn compare_parts(input: &str, output: &[&str], names: &[String]) -> End {
+fn compare_parts(input: &str, output: &[&str], names: &[String], alpha: bool) -> End {
     use std::io::Read;
     let open = |file: &str| File::open(file).map_err(|e| format!("{file}: {e}"));
     let mut all: Box<dyn Read> = Box::new(std::io::empty());
@@ -972,12 +976,20 @@ fn compare_parts(input: &str, output: &[&str], names: &[String]) -> End {
         all = Box::new(all.chain(open(file)?));
     }
     let (old, new) = (BufReader::with_capacity(1 << 20, open(input)?), BufReader::with_capacity(1 << 20, all));
-    compare_readers(old, new, names, input, &output.join(" + "))
+    compare_readers(old, new, names, input, &output.join(" + "), alpha)
 }
 
 #[cfg(feature = "verify")]
-fn compare_readers(old: impl std::io::BufRead, new: impl std::io::BufRead, names: &[String], input: &str, output: &str) -> End {
-    verify::compare(old, new, names).map_err(|e| match e {
+fn compare_readers(
+    old: impl std::io::BufRead,
+    new: impl std::io::BufRead,
+    names: &[String],
+    input: &str,
+    output: &str,
+    alpha: bool,
+) -> End {
+    let result = if alpha { verify::compare_alpha(old, new, names) } else { verify::compare(old, new, names) };
+    result.map_err(|e| match e {
         verify::Refusal::Differs(e) => Failure::Differs(format!("{input}, {output}: {e}")),
         verify::Refusal::Unclear(e) => format!("{input}, {output}: {e}").into(),
     })
@@ -1022,7 +1034,7 @@ fn validate(args: &Args) -> End {
 /// The command `compare`: do two traces prove the same?
 #[cfg(feature = "verify")]
 fn compare(args: &Args) -> End {
-    compare_readers(ordinary(&args.input)?, ordinary(&args.output)?, &args.names, &args.input, &args.output)
+    compare_readers(ordinary(&args.input)?, ordinary(&args.output)?, &args.names, &args.input, &args.output, args.alpha)
 }
 
 #[cfg(not(feature = "verify"))]
@@ -1036,7 +1048,7 @@ fn compare(_: &Args) -> End {
 }
 
 #[cfg(not(feature = "verify"))]
-fn compare_parts(_: &str, _: &[&str], _: &[String]) -> End {
+fn compare_parts(_: &str, _: &[&str], _: &[String], _: bool) -> End {
     Err(NO_VERIFIED.into())
 }
 
@@ -1123,7 +1135,14 @@ fn compact(args: &Args) -> End {
     #[cfg(feature = "verify")]
     if args.verify {
         if !args.names.is_empty() {
-            compare_readers(BufReader::new(open(&args.input)?), std::io::Cursor::new(&source), &args.names, &args.input, &args.output)?;
+            compare_readers(
+                BufReader::new(open(&args.input)?),
+                std::io::Cursor::new(&source),
+                &args.names,
+                &args.input,
+                &args.output,
+                false,
+            )?;
         }
         tell_verified(args);
     }

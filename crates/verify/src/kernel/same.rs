@@ -1,10 +1,15 @@
 //! Do two traces establish the same theory? The program that compares.
+#![allow(unexpected_cfgs)]
 mod dependencies;
 use crate::kernel::arena::*;
 use crate::kernel::replay::*;
 use crate::kernel::rules::*;
 use crate::claims::*;
 use holtrace_spec::trace::claims::*;
+#[cfg(verus_keep_ghost)]
+use holtrace_spec::trace::derivations::alpha_same;
+#[cfg(verus_keep_ghost)]
+use holtrace_spec::trace::refine::aconv_same;
 use holtrace_spec::trace::syntax::*;
 use holtrace_spec::trace::state::*;
 use holtrace_spec::trace::*;
@@ -126,11 +131,12 @@ impl Tab {
     }
 
     /// The named theorems, if both have them and they are equal.
-    fn same_named(&self, b: &Tab, e: &Eng, ns: &[Vec<u8>]) -> (r: Option<(Vec<u32>, Vec<u32>)>)
+    fn same_named(&self, b: &Tab, e: &Eng, ns: &[Vec<u8>], alpha: bool) -> (r: Option<(Vec<u32>, Vec<u32>)>)
         requires e.wf(), self.tables(&e.ar), b.tables(&e.ar), uniq(self.st@), uniq(b.st@)
-        ensures r is None ==> forall|n:Seq<(Name,Thm)>| !(#[trigger] select(self.st@,bytes(ns@),n) && #[trigger] select(b.st@,bytes(ns@),n)),
+        ensures r is None ==> forall|x:Seq<(Name,Thm)>,y:Seq<(Name,Thm)>|
+                !(#[trigger] select(self.st@,bytes(ns@),x) && #[trigger] select(b.st@,bytes(ns@),y) && same_named(y,x,alpha)),
             r matches Some((sa, sb)) ==> sa.len() == ns.len() && sb.len() == ns.len() && (forall|k: int| 0 <= k < sa.len() ==> (#[trigger] sa@[k]) < self.ths.len()) && (forall|k: int| 0 <= k < sb.len() ==> (#[trigger] sb@[k]) < b.ths.len())
-            && picked(self, sa@, bytes(ns@)) == picked(b, sb@, bytes(ns@)) && select(self.st@, bytes(ns@), picked(self, sa@, bytes(ns@))) && select(b.st@, bytes(ns@), picked(b, sb@, bytes(ns@)))
+            && same_named(picked(b, sb@, bytes(ns@)), picked(self, sa@, bytes(ns@)), alpha) && select(self.st@, bytes(ns@), picked(self, sa@, bytes(ns@))) && select(b.st@, bytes(ns@), picked(b, sb@, bytes(ns@)))
     {
         let ghost (a, N) = (e.ar, bytes(ns@));
         let mut ids: Vec<u32> = Vec::new();
@@ -160,19 +166,20 @@ impl Tab {
         let mut i = 0usize;
         while i < ns.len()
             invariant i <= ns.len(), N==bytes(ns@), uniq(self.st@), uniq(b.st@), select(self.st@,N,picked(self,sa@,N)), select(b.st@,N,picked(b,sb@,N)), e.wf(), a == e.ar, self.tables(&a), b.tables(&a), sa.len() == ns.len(), sb.len() == ns.len(), forall|k: int| 0 <= k < sa.len() ==> (#[trigger] sa@[k]) < self.ths.len(), forall|k: int| 0 <= k < sb.len() ==> (#[trigger] sb@[k]) < b.ths.len(),
-                forall|k: int| 0 <= k < i ==> self.st@.ths[#[trigger] sa@[k] as int] == b.st@.ths[sb@[k] as int]
+                forall|k: int| 0 <= k < i ==> same_sequent(b.st@.ths[sb@[k] as int], self.st@.ths[#[trigger] sa@[k] as int], alpha)
             decreases ns.len() - i
         {
             let (x, y) = (sa[i] as usize, sb[i] as usize);
             proof { assert(self.ths@[x as int].v(&a) == self.st@.ths[x as int]); assert(b.ths@[y as int].v(&a) == b.st@.ths[y as int]); }
-            if !self.ths[x].same(&b.ths[y]) {
+            if !b.ths[y].same_sequent_as(&self.ths[x],&e.ar,alpha) {
                 proof {
-                    assert forall|n:Seq<(Name,Thm)>| !(#[trigger] select(self.st@,N,n) && #[trigger] select(b.st@,N,n)) by {
-                        if select(self.st@,N,n) && select(b.st@,N,n) {
-                            select_uniq(self.st@,N,n,picked(self,sa@,N));
-                            select_uniq(b.st@,N,n,picked(b,sb@,N));
-                            assert(picked(self,sa@,N)[i as int]==picked(b,sb@,N)[i as int]);
-                            self.ths@[x as int].same_value(&b.ths@[y as int],&a);
+                    assert forall|u:Seq<(Name,Thm)>,v:Seq<(Name,Thm)>|
+                        !(#[trigger] select(self.st@,N,u) && #[trigger] select(b.st@,N,v) && same_named(v,u,alpha)) by {
+                        if select(self.st@,N,u) && select(b.st@,N,v) {
+                            select_uniq(self.st@,N,u,picked(self,sa@,N));
+                            select_uniq(b.st@,N,v,picked(b,sb@,N));
+                            assert(u[i as int].1==self.st@.ths[x as int]);
+                            assert(v[i as int].1==b.st@.ths[y as int]);
                         }
                     }
                 }
@@ -180,8 +187,14 @@ impl Tab {
             }
             i += 1;
         }
-        let ghost P = picked(self, sa@, N);
-        proof { assert(P =~= picked(b, sb@, N)) by { assert forall|k: int| 0 <= k < N.len() implies #[trigger] P[k] == picked(b, sb@, N)[k] by { assert(self.st@.ths[sa@[k] as int] == b.st@.ths[sb@[k] as int]); } } }
+        proof {
+            let (x,y)=(picked(self,sa@,N),picked(b,sb@,N));
+            assert forall|k:int| 0<=k<N.len() implies
+                (#[trigger] y[k]).0==x[k].0 && same_sequent(y[k].1,x[k].1,alpha) by {
+                assert(same_sequent(b.st@.ths[sb@[k] as int],self.st@.ths[sa@[k] as int],alpha));
+            }
+            if !alpha { assert(y =~= x); }
+        }
         Some((sa, sb))
     }
     /// Do both have the same marked definitions?
@@ -193,7 +206,11 @@ impl Tab {
                 self.st@.defs.filter(dm(k.v(a))) != b.st@.defs.filter(dm(k.v(a))) || self.st@.tydefs.filter(tm_(k.v(a))) != b.st@.tydefs.filter(tm_(k.v(a)))
     {
         let (da, db) = match (self.kept_defs(a, &k), b.kept_defs(a, &k)) { (Some(x), Some(y)) => (x, y), _ => return false };
-        if da.len() != db.len() { return false; }
+        if da.len() != db.len() {
+            assert(self.st@.defs.filter(dm(k.v(a))).len()==da.len());
+            assert(b.st@.defs.filter(dm(k.v(a))).len()==db.len());
+            return false;
+        }
         let mut i = 0usize;
         while i < da.len()
             invariant i <= da.len(), da.len() == db.len(),k.ok(a),
@@ -211,7 +228,11 @@ impl Tab {
                 return false;
             } i += 1; }
         let (ta, tb) = match (self.kept_tydefs(a, &k), b.kept_tydefs(a, &k)) { (Some(x), Some(y)) => (x, y), _ => return false };
-        if ta.len() != tb.len() { return false; }
+        if ta.len() != tb.len() {
+            assert(self.st@.tydefs.filter(tm_(k.v(a))).len()==ta.len());
+            assert(b.st@.tydefs.filter(tm_(k.v(a))).len()==tb.len());
+            return false;
+        }
         let mut i = 0usize;
         while i < ta.len()
             invariant i <= ta.len(), ta.len() == tb.len(),k.ok(a),
@@ -244,19 +265,19 @@ impl Tab {
         }
         true
     }
-    /// Compare exact named sequents, the axiom subsequence and the rows
+    /// Compare named sequents, the axiom subsequence and the rows
     /// defining every symbol reached from this output.
-    pub fn within_theory(&self,b:&Tab,e:&mut Eng,ns:&[Vec<u8>])->(r:bool)
+    pub fn within_theory(&self,b:&Tab,e:&mut Eng,ns:&[Vec<u8>],alpha:bool)->(r:bool)
         requires old(e).wf(),self.tables(&old(e).ar),b.tables(&old(e).ar),self.sound(),b.sound()
         ensures final(e).wf(),final(e).ar==old(e).ar,
-            r ==> agrees(b.st@,self.st@,bytes(ns@)),
+            r ==> agrees_with(b.st@,self.st@,bytes(ns@),alpha),
             !r ==> self.defs.len()>0xffff_fff0 || b.defs.len()>0xffff_fff0 ||
-                self.tydefs.len()>0xffff_fff0 || b.tydefs.len()>0xffff_fff0 || !agrees(b.st@,self.st@,bytes(ns@)),
-            r ==> exists|th:Theory| #[trigger] holds(b.st@,bytes(ns@),th),
-            r ==> forall|th:Theory| #[trigger] holds(b.st@,bytes(ns@),th) ==> exists|out:Theory| #[trigger] holds(self.st@,bytes(ns@),out) && within(out,th)
+                self.tydefs.len()>0xffff_fff0 || b.tydefs.len()>0xffff_fff0 || !agrees_with(b.st@,self.st@,bytes(ns@),alpha),
+            r && !alpha ==> exists|th:Theory| #[trigger] holds(b.st@,bytes(ns@),th),
+            r && !alpha ==> forall|th:Theory| #[trigger] holds(b.st@,bytes(ns@),th) ==> exists|out:Theory| #[trigger] holds(self.st@,bytes(ns@),out) && within(out,th)
     {
         let ghost names=bytes(ns@);
-        let (sa,_)=match self.same_named(b,e,ns) {
+        let (sa,sb)=match self.same_named(b,e,ns,alpha) {
             Some(s)=>s,None=>return false,
         };
         let ghost chosen=picked(self,sa@,names);
@@ -271,8 +292,11 @@ impl Tab {
         proof {assert(marks.v(&e.ar) =~= selected_symbols(self.st@,chosen));}
         if !self.same_marked(b,&e.ar,&marks){return false;}
         proof {
-            assert(agrees(b.st@,self.st@,names));
-            agreement_supports(b.st@,self.st@,names,self.decls@);
+            let old=picked(b,sb@,names);
+            assert(select(b.st@,names,old));
+            assert(same_named(old,chosen,alpha));
+            assert(agrees_with(b.st@,self.st@,names,alpha));
+            if !alpha { agreement_supports(b.st@,self.st@,names,self.decls@); }
         }
         true
     }
@@ -343,7 +367,57 @@ fn part_x(v: &Vec<u32>, w: &Vec<u32>) -> (r: bool)
     assert(v@.take(i as int) =~= v@);
     true
 }
+/// Compare term identities modulo binding, using the kernel's alpha order.
+fn same_term(a:&Arena,x:u32,y:u32)->(r:bool)
+    requires a.wf(),x<a.mv@.len(),y<a.mv@.len()
+    ensures r==(nameless(a.mv@[x as int])==nameless(a.mv@[y as int]))
+{
+    let r=a.alpha_ord(x,y)==0;
+    proof {
+        if r { aconv_same(a.mv@[x as int],a.mv@[y as int]); }
+        else if nameless(a.mv@[x as int])==nameless(a.mv@[y as int]) {
+            alpha_same(a.mv@[x as int],a.mv@[y as int]);
+        }
+    }
+    r
+}
+
 impl XThm {
+    fn same_sequent_as(&self,other:&XThm,a:&Arena,alpha:bool)->(r:bool)
+        requires a.wf(),self.ok(a),other.ok(a)
+        ensures r==same_sequent(self.v(a),other.v(a),alpha)
+    {
+        if !alpha {
+            proof { self.same_value(other,a); }
+            return self.same(other);
+        }
+        let ghost (l,r)=(self.v(a),other.v(a));
+        if self.hyps.len()!=other.hyps.len() {
+            assert(l.hyps.len()==self.hyps.len() && r.hyps.len()==other.hyps.len());
+            assert(l.hyps.map_values(|t:Tm| nameless(t)).len()!=r.hyps.map_values(|t:Tm| nameless(t)).len());
+            return false;
+        }
+        if !same_term(a,self.c,other.c) {return false;}
+        let mut i=0usize;
+        while i<self.hyps.len()
+            invariant a.wf(),self.ok(a),other.ok(a),l==self.v(a),r==other.v(a),
+                i<=self.hyps.len()==other.hyps.len(),nameless(l.c)==nameless(r.c),
+                forall|j:int| 0<=j<i ==> nameless(#[trigger] l.hyps[j])==nameless(r.hyps[j])
+            decreases self.hyps.len()-i
+        {
+            if !same_term(a,self.hyps[i],other.hyps[i]) {
+                assert(l.hyps.map_values(|t:Tm| nameless(t))[i as int]
+                    !=r.hyps.map_values(|t:Tm| nameless(t))[i as int]);
+                return false;
+            }
+            i+=1;
+        }
+        proof {
+            assert(l.hyps.map_values(|t:Tm| nameless(t)) =~= r.hyps.map_values(|t:Tm| nameless(t)));
+        }
+        true
+    }
+
     proof fn same_value(&self,other:&XThm,a:&Arena)
         requires a.wf(),self.ok(a),other.ok(a)
         ensures (self.c==other.c && self.hyps@==other.hyps@) == (self.v(a)==other.v(a))

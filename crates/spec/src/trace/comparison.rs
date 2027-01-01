@@ -19,6 +19,22 @@ pub open spec fn selected_symbols(output:St,named:Seq<(Name,Thm)>)->Marked {
     |x:Sym| exists|t:Tm| #[trigger] root_term(output,named,t) && #[trigger] reachable(output,t,Vertex::Symbol(x))
 }
 
+/// Whether two replayed sequents agree. In alpha mode, compare the nameless
+/// forms of the conclusion and the hypotheses in their HOL ordering.
+pub open spec fn same_sequent(a:Thm,b:Thm,alpha:bool)->bool {
+    if alpha {
+        nameless(a.c)==nameless(b.c)
+            && a.hyps.map_values(|t:Tm| nameless(t))==b.hyps.map_values(|t:Tm| nameless(t))
+    } else { a==b }
+}
+
+pub open spec fn same_named(a:Seq<(Name,Thm)>,b:Seq<(Name,Thm)>,alpha:bool)->bool {
+    if alpha {
+        a.len()==b.len() && forall|i:int| 0<=i<a.len() ==>
+            (#[trigger] a[i]).0==b[i].0 && same_sequent(a[i].1,b[i].1,alpha)
+    } else { a==b }
+}
+
 /// Definitions for the output's symbols have the same rows in both files.
 /// Only the output axioms and selected names seed the dependency traversal.
 pub open spec fn agrees(input:St,output:St,names:Seq<Name>)->bool {
@@ -29,6 +45,20 @@ pub open spec fn agrees(input:St,output:St,names:Seq<Name>)->bool {
         &&& part(output.axioms,input.axioms)
         &&& output.defs.filter(dm(m))==input.defs.filter(dm(m))
         &&& output.tydefs.filter(tm_(m))==input.tydefs.filter(tm_(m))
+    }
+}
+
+pub open spec fn agrees_with(input:St,output:St,names:Seq<Name>,alpha:bool)->bool {
+    if !alpha { agrees(input,output,names) } else {
+        exists|old:Seq<(Name,Thm)>,named:Seq<(Name,Thm)>| {
+            let m=selected_symbols(output,named);
+            &&& #[trigger] select(input,names,old)
+            &&& #[trigger] select(output,names,named)
+            &&& same_named(old,named,alpha)
+            &&& part(output.axioms,input.axioms)
+            &&& output.defs.filter(dm(m))==input.defs.filter(dm(m))
+            &&& output.tydefs.filter(tm_(m))==input.tydefs.filter(tm_(m))
+        }
     }
 }
 
@@ -141,6 +171,21 @@ pub open spec fn accepts(input:St,output:St,asked:Seq<Name>)->bool {
 /// The comparison on the bytes of two files
 pub open spec fn compares(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>)->bool {
     exists|s:St,t:St| #[trigger] ordinary(input,s) && #[trigger] ordinary(output,t) && #[trigger] accepts(s,t,asked)
+}
+
+
+pub open spec fn accepts_with(input:St,output:St,asked:Seq<Name>,alpha:bool)->bool {
+    if !alpha { accepts(input,output,asked) } else {
+        let ns=names_for(input,asked);
+        &&& ns.len()>0 && agrees_with(input,output,ns,alpha)
+        &&& asked.len()==0 ==> ns.to_set()==names_for(output,seq![]).to_set()
+    }
+}
+
+pub open spec fn compares_with(input:Seq<u8>,output:Seq<u8>,asked:Seq<Name>,alpha:bool)->bool {
+    if !alpha { compares(input,output,asked) } else {
+        exists|s:St,t:St| #[trigger] ordinary(input,s) && #[trigger] ordinary(output,t) && #[trigger] accepts_with(s,t,asked,alpha)
+    }
 }
 
 }

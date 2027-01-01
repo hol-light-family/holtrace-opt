@@ -66,12 +66,13 @@ damaged.",
     },
     Command {
         name: "compare",
-        arguments: "OLD NEW [NAME..]",
+        arguments: "OLD NEW [--alpha] [NAME..]",
         about: "\
 Checks with the same kernel that the trace NEW proves the same theorems as
-the trace OLD, without further axioms. The exit
-status is 0 if it does, 1 if it does not, and 2 if there is no answer.",
-        options: &["--quiet"],
+the trace OLD, without further axioms. By default, the selected sequents
+must have the same bound-variable names. The exit status is 0 if the
+comparison succeeds, 1 if it finds a difference, and 2 for no answer.",
+        options: &["--alpha", "--quiet"],
     },
     Command {
         name: "merge",
@@ -170,7 +171,8 @@ pub const OPTIONS: &[Opt] = &[
         about: "do not read the output again. By default, every\ninference in it is run once more, and what it says\nis compared with the input. After `prune`,
 nothing is compared.\nWithout this check, commands that rewrite a proof\nstill run its inferences once before they write it",
     },
-    Opt { name: "--verify", value: "", about: "run `compare` on the input and the output before\nthe output gets its name. For a selected compact proof,\ncompare the pruned input with the original trace" },
+    Opt { name: "--alpha", value: "", about: "allow renaming bound variables in the selected\nhypotheses and conclusions" },
+    Opt { name: "--verify", value: "", about: "compare the input and output with the verified checker\nbefore publishing the output. Shortening allows\nrenaming bound variables. For a selected compact\nproof, compare the pruned input with the original trace" },
     Opt { name: "--stats", value: "FILE", about: "a report as JSON" },
     Opt { name: "--quiet", value: "", about: "no progress on standard error" },
     Opt { name: "--print-config", value: "", about: "show the configuration in effect and stop" },

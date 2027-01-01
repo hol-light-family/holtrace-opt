@@ -8,8 +8,8 @@ conversion.
 - `holtrace-opt validate TRACE` checks one trace, and prints the axioms,
   definitions and theorems.
 - `holtrace-opt compare OLD NEW` checks two traces, and that the new one proves
-  the same named theorems as the old one without further axioms. The option
-  `--verify` does this for the input and the output of `holtrace-opt`.
+  the same named theorems as the old one without further axioms. With
+  `--alpha`, bound variables in the compared theorems may be renamed.
 
 Verus checks the kernel and comparison against the HOL and trace
 specifications. The checker replays both HOLTrace 1 dialects and checks
@@ -49,8 +49,8 @@ Each successful inference in `src/kernel/rules.rs` returns a theorem provable in
 the current HOL theory. The replay tables carry a proof-only sequence of legal
 declarations. Adding an axiom or definition extends this sequence and preserves
 the theorems already recorded. Both checks use the declarations from their
-actual runs. Bound-variable names and hypothesis order remain visible when
-comparing the statements denoted by decoded trace lines.
+actual runs. By default, `compare` checks bound-variable names and
+hypothesis order in the replayed sequents.
 
 For an ordinary byte slice, `validate_bytes` succeeds exactly when the abstract checker
 accepts the bytes and requested names, unless a kernel or decoder capacity

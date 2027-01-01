@@ -24,6 +24,7 @@ fn an_option_of_another_command_is_an_error() {
         (&[&from[..], &["--threads", "2"]].concat(), "--threads is no option of compact"),
         (&[&from[..], &["--claims"]].concat(), "--claims is no option of compact"),
         (&["compare", &a, &a, "--no-claims"], "--no-claims is no option of compare"),
+        (&["validate", &a, "--alpha"], "--alpha is no option of validate"),
         (&["split", &a, "-o", &out, "--disable", "cut"], "--disable needs passes"),
         (&["split", &a, "-o", &out, "--seconds=5"], "--seconds needs passes"),
         (&["split", &a, "-o", &out, "--base", &a, "--passes", "cut"], "no passes and no limits with --base"),

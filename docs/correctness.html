@@ -25,9 +25,10 @@ against the pruned input. With <code>--verify</code>, a separate kernel
 verified with Verus checks it against the original input.</p>
 
 <h2 id="claim">Relation between input and output</h2>
-<p>When shortening a proof, the optimizer’s own check compares the conclusion
-of each selected theorem and compares its hypotheses up to bound-variable
-renaming. Shortening starts by pruning
+<p>Shortening may rename bound variables in a theorem’s hypotheses. The
+optimizer compares the conclusion of each selected theorem and compares its
+hypotheses up to this renaming.</p>
+<p>Shortening starts by pruning
 declarations and proof lines that the selected theorems do not need. The
 rewrites preserve the axioms, definitions and named statements of that pruned
 trace. Direct compact conversion with no theorem selection keeps them for the
@@ -48,8 +49,8 @@ theorems with the pruned input before publishing the file.
 <p>These checks use the unverified kernel in <code>crates/inspect</code>.
 The verified kernel compares the output with the original input when
 <code>--verify</code> is set or a hypothesis of a selected theorem contains a
-lambda abstraction. This comparison checks the exact named sequents, including
-the names of bound variables.</p>
+lambda abstraction. For shortening, the verified comparison accepts named
+sequents that differ only in bound-variable names.</p>
 
 <h2 id="verify">Verified checker</h2>
 <p>The option <code>--verify</code> and the commands <code>validate</code> and
@@ -60,7 +61,9 @@ executes their proof expressions with the same kernel. CLI comparison expands
 compact inputs into ordinary records.</p>
 <p>Verus relates the checker to the definitions of HOL derivability and
 trace replay in <code>holtrace-spec</code>. With no name selection,
-<code>compare</code> requires both files to name the same theorems.
+<code>compare</code> requires both files to name the same theorems. The
+option <code>--alpha</code> allows renaming bound variables in the compared
+sequents.
 <a href="https://github.com/hol-light-family/holtrace-opt/blob/main/crates/spec/src/hol.rs">HOL specification</a>.</p>
 <ul>
 <li>Successful comparison establishes that the selected sequents follow

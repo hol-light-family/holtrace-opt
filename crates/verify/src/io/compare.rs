@@ -4,7 +4,7 @@ use super::validate::{self,RecordSource};
 use crate::claims::*;
 use crate::kernel::{arena::*,index::{Index,NONE},replay::Tab,rules::Eng};
 use crate::spec::*;
-use holtrace_spec::trace::{self,axioms::*,comparison::*,state::St};
+use holtrace_spec::trace::{self,axioms::*,comparison::*,state::St,syntax::{Name,Thm}};
 use std::io::BufRead;
 use vstd::prelude::*;
 
@@ -17,12 +17,20 @@ pub enum CompareError {
     Empty, Different, DefinitionRows(usize),
 }
 
-proof fn other_pair(input:Seq<u8>,output:Seq<u8>,s:St,t:St,asked:Seq<Seq<u8>>)
-    requires ordinary(input,s),ordinary(output,t),!accepts(s,t,asked)
-    ensures !compares(input,output,asked)
+proof fn other_pair(input:Seq<u8>,output:Seq<u8>,s:St,t:St,asked:Seq<Seq<u8>>,alpha:bool)
+    requires ordinary(input,s),ordinary(output,t),!accepts_with(s,t,asked,alpha)
+    ensures !compares_with(input,output,asked,alpha)
 {
-    if compares(input,output,asked) {
-        let (a,b)=choose|a:St,b:St| #[trigger] ordinary(input,a) && #[trigger] ordinary(output,b) && #[trigger] accepts(a,b,asked);
+    if compares_with(input,output,asked,alpha) {
+        let (a,b)=if alpha {
+            choose|a:St,b:St| #[trigger] ordinary(input,a) && #[trigger] ordinary(output,b) && #[trigger] accepts_with(a,b,asked,true)
+        } else {
+            let (a,b)=choose|a:St,b:St|
+                #[trigger] ordinary(input,a) && #[trigger] ordinary(output,b) && #[trigger] accepts(a,b,asked);
+            assert(accepts_with(a,b,asked,false));
+            (a,b)
+        };
+        assert(accepts_with(a,b,asked,alpha));
         holtrace_spec::v1::soundness::replay_unique(input,s,a);
         holtrace_spec::v1::soundness::replay_unique(output,t,b);
     }
@@ -53,15 +61,16 @@ fn names(tab:&Tab,a:&Arena)->(out:Vec<Vec<u8>>)
     out
 }
 
-proof fn unavailable(s:St,t:St,ns:Seq<Seq<u8>>,n:Seq<u8>)
+proof fn unavailable(s:St,t:St,ns:Seq<Seq<u8>>,n:Seq<u8>,alpha:bool)
     requires ns.contains(n), (!names_for(s,seq![]).contains(n) || !names_for(t,seq![]).contains(n))
-    ensures !agrees(s,t,ns)
+    ensures !agrees_with(s,t,ns,alpha)
 {
     let i=choose|i:int|0<=i<ns.len() && #[trigger] ns[i]==n;
-    assert forall|p:Seq<(Seq<u8>,trace::syntax::Thm)>| !(#[trigger] trace::select(s,ns,p) && #[trigger] trace::select(t,ns,p)) by {
-        if trace::select(s,ns,p) && trace::select(t,ns,p) {
-            let one=if !names_for(s,seq![]).contains(n){s}else{t};
-            let j=choose|j:int|0<=j<one.names.len() && #[trigger] one.names[j]==p[i];
+    assert forall|a:Seq<(Name,Thm)>,b:Seq<(Name,Thm)>|
+        !(#[trigger] trace::select(s,ns,a) && #[trigger] trace::select(t,ns,b)) by {
+        if trace::select(s,ns,a) && trace::select(t,ns,b) {
+            let (one,seq)=if !names_for(s,seq![]).contains(n){(s,a)}else{(t,b)};
+            let j=choose|j:int|0<=j<one.names.len() && #[trigger] one.names[j]==seq[i];
             assert(names_for(one,seq![])[j]==n);
         }
     }
@@ -140,9 +149,9 @@ fn missing(asked:&[Vec<u8>],present:&[Vec<u8>]) -> (r:Option<Vec<u8>>)
     None
 }
 
-pub(crate) fn compare_sources<A:RecordSource,B:RecordSource>(input:A,output:B,requested:&[Vec<u8>])
+pub(crate) fn compare_sources<A:RecordSource,B:RecordSource>(input:A,output:B,requested:&[Vec<u8>],alpha:bool)
     ->(r:Result<(),CompareError>)
-    ensures ordinary_comparison(input.unread(),output.unread(),bytes(requested@),r,A::fallible(),B::fallible())
+    ensures ordinary_comparison_with(input.unread(),output.unread(),bytes(requested@),r,A::fallible(),B::fallible(),alpha)
 {
     let mut e=match Eng::new(){Some(e)=>e,None=>{assert(false);return Err(CompareError::Input(AxiomReadError::Memory));}};
     let new=match replay::read(&mut e,output) {
@@ -157,23 +166,23 @@ pub(crate) fn compare_sources<A:RecordSource,B:RecordSource>(input:A,output:B,re
     let ghost s=old.st@;let ghost t=new.st@;let ghost asked=bytes(requested@);
     assert(compared_states(input.unread(),output.unread(),s,t));
     if let Some(n)=missing(requested,&old_names){
-        proof {unavailable(s,t,asked,n@);other_pair(input.unread(),output.unread(),s,t,asked);}
+        proof {unavailable(s,t,asked,n@,alpha);other_pair(input.unread(),output.unread(),s,t,asked,alpha);}
         return Err(CompareError::MissingInput(n));
     }
     let selected=if requested.is_empty() {
         if let Some(n)=missing(&old_names,&new_names){
-            proof {unavailable(s,t,bytes(old_names@),n@);other_pair(input.unread(),output.unread(),s,t,asked);}
+            proof {unavailable(s,t,bytes(old_names@),n@,alpha);other_pair(input.unread(),output.unread(),s,t,asked,alpha);}
             return Err(CompareError::MissingOutput(n));
         }
         if let Some(n)=missing(&new_names,&old_names){
-            proof {assert(bytes(new_names@).to_set().contains(n@));assert(!bytes(old_names@).to_set().contains(n@));other_pair(input.unread(),output.unread(),s,t,asked);}
+            proof {assert(bytes(new_names@).to_set().contains(n@));assert(!bytes(old_names@).to_set().contains(n@));other_pair(input.unread(),output.unread(),s,t,asked,alpha);}
             return Err(CompareError::ExtraOutput(n));
         }
         assert(bytes(old_names@).to_set() =~= bytes(new_names@).to_set());
         old_names.as_slice()
     } else {
         if let Some(n)=missing(requested,&new_names){
-            proof {unavailable(s,t,asked,n@);other_pair(input.unread(),output.unread(),s,t,asked);}
+            proof {unavailable(s,t,asked,n@,alpha);other_pair(input.unread(),output.unread(),s,t,asked,alpha);}
             return Err(CompareError::MissingOutput(n));
         }
         requested
@@ -189,19 +198,19 @@ pub(crate) fn compare_sources<A:RecordSource,B:RecordSource>(input:A,output:B,re
                 assert(a.to_set().contains(b[0]));
                 assert(a.contains(b[0]));
             }
-            other_pair(input.unread(),output.unread(),s,t,asked);
+            other_pair(input.unread(),output.unread(),s,t,asked,alpha);
         }
         return Err(CompareError::Empty);
     }
-    if !new.within_theory(&old,&mut e,selected) {
+    if !new.within_theory(&old,&mut e,selected,alpha) {
         if old.defs.len()>0xffff_fff0{return Err(CompareError::DefinitionRows(old.defs.len()));}
         if old.tydefs.len()>0xffff_fff0{return Err(CompareError::DefinitionRows(old.tydefs.len()));}
         if new.defs.len()>0xffff_fff0{return Err(CompareError::DefinitionRows(new.defs.len()));}
         if new.tydefs.len()>0xffff_fff0{return Err(CompareError::DefinitionRows(new.tydefs.len()));}
-        proof {other_pair(input.unread(),output.unread(),s,t,asked);}
+        proof {other_pair(input.unread(),output.unread(),s,t,asked,alpha);}
         return Err(CompareError::Different);
     }
-    assert(accepts(s,t,asked));assert(compares(input.unread(),output.unread(),asked));
+    assert(accepts_with(s,t,asked,alpha));assert(compares_with(input.unread(),output.unread(),asked,alpha));
     Ok(())
 }
 
@@ -211,7 +220,7 @@ pub fn compare_bytes(input:&[u8],output:&[u8],names:&[Vec<u8>])->(r:Result<(),Co
     ensures ordinary_comparison(input@,output@,bytes(names@),r,false,false),
         r is Ok ==> compared_bytes(input@,output@,bytes(names@))
 {
-    let r=compare_sources(validate::slice(input),validate::slice(output),names);
+    let r=compare_sources(validate::slice(input),validate::slice(output),names,false);
     proof {if r is Ok {comparison_supports(input@,output@,bytes(names@));}}
     r
 }
@@ -258,16 +267,38 @@ fn diagnostic(err:CompareError)->(r:crate::Refusal)
     }
 }
 
+fn compare_reader_with<A:BufRead,B:BufRead>(input:A,output:B,names:&[String],alpha:bool)->(r:Result<(),CompareError>)
+    requires validate::finite_reader(&input),validate::finite_reader(&output)
+    ensures ordinary_comparison_with(validate::reader_bytes(&input),validate::reader_bytes(&output),name_bytes(names@),r,true,true,alpha)
+{
+    let mut old=input;let mut new=output;
+    let a=validate::buffered(&mut old);let b=validate::buffered(&mut new);
+    let ns=super::dispatch::requested(names);
+    compare_sources(a,b,&ns,alpha)
+}
+
 /// Compare two finite buffered ordinary files, returning the precise reason
 /// for failure. A read error leaves the file's remaining contents unknown.
 pub fn compare_reader<A:BufRead,B:BufRead>(input:A,output:B,names:&[String])->(r:Result<(),CompareError>)
     requires validate::finite_reader(&input),validate::finite_reader(&output)
     ensures ordinary_comparison(validate::reader_bytes(&input),validate::reader_bytes(&output),name_bytes(names@),r,true,true)
 {
-    let mut old=input;let mut new=output;
-    let a=validate::buffered(&mut old);let b=validate::buffered(&mut new);
-    let ns=super::dispatch::requested(names);
-    compare_sources(a,b,&ns)
+    compare_reader_with(input,output,names,false)
+}
+
+fn compare_with<A:BufRead,B:BufRead>(input:A,output:B,names:&[String],alpha:bool)->(r:Result<(),crate::Refusal>)
+    requires validate::finite_reader(&input),validate::finite_reader(&output)
+    ensures buffered_comparison_with(validate::reader_bytes(&input),validate::reader_bytes(&output),name_bytes(names@),r,alpha)
+{
+    match compare_reader_with(input,output,names,alpha) {
+        Ok(())=>Ok(()),
+        Err(e)=>{
+            let ghost cause=e;
+            let refusal=diagnostic(e);
+            assert(ordinary_comparison_with(validate::reader_bytes(&input),validate::reader_bytes(&output),name_bytes(names@),Err(cause),true,true,alpha));
+            Err(refusal)
+        }
+    }
 }
 
 /// Compare ordinary files using their requested theorem names. Both readers
@@ -276,15 +307,16 @@ pub fn compare<A:BufRead,B:BufRead>(input:A,output:B,names:&[String])->(r:Result
     requires validate::finite_reader(&input),validate::finite_reader(&output)
     ensures buffered_comparison(validate::reader_bytes(&input),validate::reader_bytes(&output),name_bytes(names@),r)
 {
-    match compare_reader(input,output,names) {
-        Ok(())=>Ok(()),
-        Err(e)=>{
-            let ghost cause=e;
-            let refusal=diagnostic(e);
-            assert(ordinary_comparison(validate::reader_bytes(&input),validate::reader_bytes(&output),name_bytes(names@),Err(cause),true,true));
-            Err(refusal)
-        }
-    }
+    compare_with(input,output,names,false)
+}
+
+/// Compare the selected sequents up to renaming of bound variables.
+/// Replay, axiom and definition checks use the ordinary comparison rules.
+pub fn compare_alpha<A:BufRead,B:BufRead>(input:A,output:B,names:&[String])->(r:Result<(),crate::Refusal>)
+    requires validate::finite_reader(&input),validate::finite_reader(&output)
+    ensures buffered_comparison_with(validate::reader_bytes(&input),validate::reader_bytes(&output),name_bytes(names@),r,true)
+{
+    compare_with(input,output,names,true)
 }
 
 #[derive(Debug)]

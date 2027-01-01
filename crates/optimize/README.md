@@ -14,7 +14,17 @@ When shortening an ordinary trace, the program runs these steps.
    drop inferences that those derivations no longer need.
 3. Write the new trace, replay it, and compare its axioms, definitions and
    named theorems with the pruned input. With `--no-check`, replay the result
-   before writing and skip the output comparison.
+   before writing and skip the optimizer's comparison of the output file.
+
+Shortening may rename bound variables in a theorem's hypotheses. This is
+alpha-renaming. For example, `λx. x` and `λy. y` denote the same HOL term
+when `x` and `y` have the same type. [HOL terms](../spec/src/hol.rs)
+
+The verified kernel checks the shortened trace against the original input
+when `--verify` is set or a hypothesis of a selected theorem contains a
+lambda abstraction. It compares the selected theorems up to alpha-renaming.
+Run `holtrace-opt compare --alpha OLD NEW` to compare two traces this way.
+[Verified shortening checks](https://hol-light-family.github.io/holtrace-opt/correctness.html#checks)
 
 | Path | Content |
 | --- | --- |
