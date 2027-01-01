@@ -1,0 +1,81 @@
+HOLTrace-c 10000
+b0 bool
+b2 0 0 fun
+b2 0 1 fun
+c2 =
+d0 p
+d0 q
+aA
+aB
+aC
+b2 5 0 fun
+b2 4 6 fun
+b2 3 7 fun
+d8 x
+d8 w
+:\%1%1
+b2 1 0 fun
+b2 1 9 fun
+cA =
+:@@%6%5%5
+:\%3%7
+=qyb@%8%4r
+A8 8 0 ]tri]mk]dest]A]B]C]
+/1 one
+D0
+/2 two
+b0 ind
+b3 3 4 5 tri
+b3 0 0 0 tri
+b3 0 0 B tri
+b3 B 0 0 tri
+dC a
+dC b
+b2 C 0 fun
+b2 C G fun
+cH =
+:@@%B%9%A
+dD a
+dD b
+b2 D 0 fun
+b2 D I fun
+cJ =
+:@@%F%D%E
+dE a
+dE b
+b2 E 0 fun
+b2 E K fun
+cL =
+:@@%J%H%I
+dF a
+dF b
+b2 F 0 fun
+b2 F M fun
+cN =
+:@@%N%L%M
+=zu%Ozu%Kzu%Gu%C
+/3 hyps
+=t2#3&3&0&5&B
+/4 inst
+=t3#1&3&0&4&0&5&0
+/5 inst2
+=t3#1&3&D&4&D&5&D
+/6 inst3
+b2 8 C fun
+cO mk
+b2 0 2 fun
+b2 P D fun
+cQ mk
+=r%Q
+/7 const
+b2 D P fun
+cR dest
+=r%R
+/8 const2
+dC x2
+:\%S%7
+=qyb@%T%Sr
+AC T 9 ]tru]mj]desu]A]B]C]
+/A three
+b2 P E fun
+cS mk

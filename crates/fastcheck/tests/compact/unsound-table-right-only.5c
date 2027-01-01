@@ -1,0 +1,41 @@
+HOLTrace-c 10000
+b0 bool
+b2 0 0 fun
+b2 0 1 fun
+b2 1 0 fun
+b2 1 3 fun
+c2 =
+c4 =
+d2 imp
+d0 p
+d0 q
+d0 x
+d0 y
+d0 z
+d1 f
+d1 g
+d2 k
+d3 h
+b2 1 2 fun
+b2 2 0 fun
+b2 2 6 fun
+c7 =
+:@@%C%2\%3\%4%4
+CD imp
+c2 imp
+:@@%0@@%E%3%4%4
+XF
+=hu%3#1
+M#2
+:@@%0@@%A@%8%3@%8%3@%8%3
+XG
+:@@%E@@%0@@%A@%8%5@%8%5@%8%5%7
+XH
+=a1#4*;j0#3
+/5 use0
+/6 cut0
+:@@%E@@%0@@%A@%8%5@%8%5@%8%6%7
+XI
+=a1#7*,
+/8 use1
+/9 cut1

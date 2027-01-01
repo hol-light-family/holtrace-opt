@@ -1,0 +1,48 @@
+y0 b bool
+y1 b y0 y0 fun
+y2 b y0 y1 fun
+t0 c y2 =
+t1 c y2 imp
+t2 d y0 p
+t3 @ t1 t2
+t4 d y0 q
+t5 @ t3 t4
+t6 @ t0 t5
+t7 @ t6 t4
+axiom t7
+t8 d y2 k
+t9 d y1 f
+t10 @ t9 t2
+t11 @ t8 t10
+t12 @ t11 t10
+t13 @ t0 t12
+t14 @ t13 t10
+axiom t14
+t15 d y0 x
+t16 @ t9 t15
+t17 @ t8 t16
+t18 d y0 y
+t19 @ t9 t18
+t20 @ t17 t19
+t21 @ t0 t20
+t22 @ t21 t19
+t23 @ t1 t22
+t24 d y0 z
+t25 @ t23 t24
+axiom t25
+y3 b y2 y0 fun
+y4 b y2 y3 fun
+t26 c y4 =
+t27 @ t26 t1
+t28 \ t4 t4
+t29 \ t2 t28
+t30 @ t27 t29
+def |- t30 imp
+t31 @ t17 t16
+t32 @ t0 t31
+t33 @ t32 t16
+thm |- t33 use0
+thm t22 |- t24 cut0
+theorem use0
+theorem cut0
+valid: 2 theorems, 12 inferences, 3 axioms, 1 definition, 0 types

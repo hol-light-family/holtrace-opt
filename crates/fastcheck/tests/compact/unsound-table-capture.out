@@ -1,0 +1,71 @@
+y0 b bool
+y1 b y0 y0 fun
+y2 b y0 y1 fun
+t0 c y2 =
+t1 c y2 imp
+t2 d y0 p
+t3 @ t1 t2
+t4 d y0 q
+t5 @ t3 t4
+t6 @ t0 t5
+t7 @ t6 t4
+axiom t7
+t8 d y2 k
+t9 d y1 f
+t10 @ t9 t2
+t11 @ t8 t10
+y3 b y1 y0 fun
+t12 d y3 h
+t13 d y0 y
+t14 d y0 z
+t15 \ t14 t10
+t16 @ t12 t15
+t17 @ t11 t16
+t18 \ t13 t17
+t19 @ t12 t18
+t20 @ t11 t19
+axiom t20
+t21 d y0 x
+t22 @ t9 t21
+t23 @ t8 t22
+t24 \ t14 t22
+t25 @ t12 t24
+t26 @ t23 t25
+t27 \ t13 t26
+t28 @ t12 t27
+t29 @ t23 t28
+t30 @ t1 t29
+t31 @ t30 t14
+axiom t31
+t32 @ t9 t13
+t33 @ t8 t32
+t34 \ t14 t32
+t35 @ t12 t34
+t36 @ t33 t35
+t37 \ t13 t36
+t38 @ t12 t37
+t39 @ t33 t38
+t40 @ t1 t39
+t41 @ t40 t14
+axiom t41
+y4 b y2 y0 fun
+y5 b y2 y4 fun
+t42 c y5 =
+t43 @ t42 t1
+t44 \ t4 t4
+t45 \ t2 t44
+t46 @ t43 t45
+def |- t46 imp
+thm |- t29 use0
+thm |- t14 cut0
+t47 d y0 y'
+t48 \ t47 t36
+t49 @ t12 t48
+t50 @ t33 t49
+thm |- t50 use1
+thm t39 |- t14 cut1
+theorem use0
+theorem cut0
+theorem use1
+theorem cut1
+valid: 4 theorems, 18 inferences, 4 axioms, 1 definition, 0 types

@@ -1,0 +1,14 @@
+HOLTrace-c 10000
+b0 bool
+b2 0 0 fun
+b2 1 0 fun
+b2 0 2 fun
+d1 f
+d0 p
+d0 y
+d3 k
+:@@%3@%0%1\%2@%0%1
+:@@%3@%0%2\%2@%0%2
+=r%4
+=vr%5j0#0
+/1 captured

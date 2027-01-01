@@ -1,0 +1,85 @@
+HOLTrace-c 10000
+b0 bool
+b2 0 0 fun
+b2 0 1 fun
+c2 =
+d0 p
+d0 q
+aA
+aB
+aC
+aD
+aE
+b2 7 0 fun
+b2 6 8 fun
+b2 5 9 fun
+b2 4 A fun
+b2 3 B fun
+dC x
+dC w
+:\%1%1
+b2 1 0 fun
+b2 1 D fun
+cE =
+:@@%6%5%5
+:\%3%7
+=qyb@%8%4r
+AC 8 0 ]tri]mk]dest]A]B]C]D]E]
+/1 one
+D0
+/2 two
+b0 ind
+b5 3 4 5 6 7 tri
+b5 0 0 0 0 0 tri
+b5 0 0 0 0 F tri
+b5 F 0 0 0 0 tri
+dG a
+dG b
+b2 G 0 fun
+b2 G K fun
+cL =
+:@@%B%9%A
+dH a
+dH b
+b2 H 0 fun
+b2 H M fun
+cN =
+:@@%F%D%E
+dI a
+dI b
+b2 I 0 fun
+b2 I O fun
+cP =
+:@@%J%H%I
+dJ a
+dJ b
+b2 J 0 fun
+b2 J Q fun
+cR =
+:@@%N%L%M
+=zu%Ozu%Kzu%Gu%C
+/3 hyps
+=t2#3&3&0&7&F
+/4 inst
+=t5#1&3&0&4&0&5&0&6&0&7&0
+/5 inst2
+=t5#1&3&H&4&H&5&H&6&H&7&H
+/6 inst3
+b2 C G fun
+cS mk
+b2 0 2 fun
+b2 0 T fun
+b2 0 U fun
+b2 V H fun
+c10 mk
+=r%Q
+/7 const
+b2 H V fun
+c11 dest
+=r%R
+/8 const2
+dG x2
+:\%S%7
+=qyb@%T%Sr
+AG T 9 ]tru]mj]desu]A]B]C]D]E]
+/A three

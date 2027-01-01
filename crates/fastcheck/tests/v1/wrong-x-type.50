@@ -1,0 +1,54 @@
+HOLTrace 1 noclaims
+aA
+aB
+b0 bool
+d0 x
+d0 y
+d2 p
+d2 q
+d2 r
+b2 0 0 fun
+d3 f
+d3 g
+b2 3 2 fun
+b2 3 4 fun
+c5 =
+e4 7 5
+e2 8 6
+b2 0 2 fun
+b2 0 6 fun
+c7 =
+e6 A 0
+e2 B 1
+b2 2 2 fun
+b2 2 8 fun
+c9 =
+e8 D 2
+e2 E 3
+U9
+UC
+E0 1
+f3 0 0
+e0 G 0
+BH
+R0
+e6 A 1
+e2 I 0
+UJ
+V1 5
+U2
+UF
+P8 7
+U3
+Z7 A
+Z7 7
+F0 3
+Z9 7
+Z7 9
+S2 0 1 5 6
+T2 0 8
+T2 0 1 1 2 0 2
+S2
+T2
+X0
+/L n

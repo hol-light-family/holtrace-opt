@@ -1,0 +1,24 @@
+y0 b bool
+y1 b y0 y0 fun
+y2 b y0 y1 fun
+t0 c y2 =
+t1 c y0 T
+t2 @ t0 t1
+y3 b y1 y0 fun
+y4 b y1 y3 fun
+t3 c y4 =
+t4 d y0 p
+t5 \ t4 t4
+t6 @ t3 t5
+t7 @ t6 t5
+t8 @ t2 t7
+def |- t8 T
+t9 c y0 F
+t10 @ t0 t9
+t11 \ t4 t1
+t12 @ t6 t11
+t13 @ t10 t12
+def |- t13 F
+thm |- t1 False
+theorem False
+valid: 1 theorem, 25 inferences, 0 axioms, 2 definitions, 0 types

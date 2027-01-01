@@ -1,0 +1,503 @@
+HOLTrace 1
+b0bool
+d!p
+b2!!fun
+b2@!fun
+c!=
+e@!@
+e#!#
+f@$!
+e#!%
+X!
+t!
+A#@!]T0]mk0]de0]
+b0 T0
+b2!$fun
+b2@!fun
+c!=
+b2^#fun
+c!mk0
+c#de0
+d$a
+e&@!
+e$$!
+e#^!
+e&!$
+t!
+/!n0
+e^1 3
+aV0
+b2!!fun
+b2!(fun
+b2@!fun
+c!=
+d$v
+f#!!
+e@#!
+e0!@
+e0^!
+f)0!
+e0!0
+X!
+t!
+A0@!]T1]mk1]de1]V0]
+b1$T1
+b2!0fun
+b2@!fun
+c!=
+b2 0#fun
+c!mk1
+c#de1
+d$a
+e0@!
+e$$!
+e#^!
+e0!$
+t!
+/!n1
+d$z
+R!
+e#(!
+e0!@
+t!
+aA
+T!(!
+b1!T1
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n2
+T!$*
+b1*T1
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n3
+e1 1 K
+aV1
+b2!!fun
+b2!0fun
+b2@!fun
+c!=
+d$v
+f#!!
+e@#!
+e0!@
+e0^!
+f1 0!
+e0!0
+X!
+t!
+A0@!]T2]mk2]de2]V0]V1]
+b2 7$T2
+b2!0fun
+b2@!fun
+c!=
+b2 0#fun
+c!mk2
+c#de2
+d$a
+e0@!
+e$$!
+e#^!
+e0!$
+t!
+/!n4
+d$z
+R!
+e#(!
+e0!@
+t!
+T!7 F*0
+b2 F 0 T2
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n5
+T!F&
+b2&0 T2
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n6
+T#M F 7 0
+b2 0 F T2
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n7
+T!F Q
+b2 0 Q T2
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n8
+e1 1-U
+aV2
+b2!!fun
+b2!0fun
+b2@!fun
+c!=
+d$v
+f#!!
+e@#!
+e0!@
+e0^!
+f1 0!
+e0!0
+X!
+t!
+A0@!]T3]mk3]de3]V0]V1]V2]
+b3 7 M$T3
+b2!0fun
+b2@!fun
+c!=
+b2 0#fun
+c!mk3
+c#de3
+d$a
+e0@!
+e$$!
+e#^!
+e0!$
+t!
+/!n9
+d$z
+R!
+e#(!
+e0!@
+t!
+T!7 F M 0
+b3 F 0*T3
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n10
+T!F&
+b3&0-B T3
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n11
+T#M F-E 0
+b3 7 F 0 T3
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n12
+T!F-D
+b3 7-D 0 T3
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n13
+T%-K F 7 0
+b3 0 M F T3
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n14
+T!F-J
+b3 0 M-J T3
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n15
+e1 1 2K
+aV3
+b2!!fun
+b2!0fun
+b2@!fun
+c!=
+d$v
+f#!!
+e@#!
+e0!@
+e0^!
+f1 0!
+e0!0
+X!
+t!
+A0@!]T4]mk4]de4]V0]V1]V2]V3]
+b4 7 M-U$T4
+b2!0fun
+b2@!fun
+c!=
+b2 0#fun
+c!mk4
+c#de4
+d$a
+e0@!
+e$$!
+e#^!
+e0!$
+t!
+/!n16
+d$z
+R!
+e#(!
+e0!@
+t!
+T!7 F M 0
+b4 F 0 1A*T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n17
+T!F&
+b4&0 1A-B T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n18
+T#M F 1A 0
+b4 7 F 0-E T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n19
+T!F-D
+b4 7-D 0-H T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n20
+T%1A F-K 0
+b4 7 M F 0 T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n21
+T!F-J
+b4 7 M-J 0 T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n22
+T&-Q F 7 0
+b4 0 M 1A F T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n23
+T!F-P
+b4 0 M 1A-P T4
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n24
+e1 1 40
+aV4
+b2!!fun
+b2!0fun
+b2@!fun
+c!=
+d$v
+f#!!
+e@#!
+e0!@
+e0^!
+f1 0!
+e0!0
+X!
+t!
+A0@!]T5]mk5]de5]V0]V1]V2]V3]V4]
+b5 7 M 1A 24$T5
+b2!0fun
+b2@!fun
+c!=
+b2 0#fun
+c!mk5
+c#de5
+d$a
+e0@!
+e$$!
+e#^!
+e0!$
+t!
+/!n25
+d$z
+R!
+e#(!
+e0!@
+t!
+T!7 F M 0
+b5 F 0 1A 24*T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n26
+T!F&
+b5&0 1A 24-B T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n27
+T#M F 1A 0
+b5 7 F 0 24-E T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n28
+T!F-D
+b5 7-D 0 24-H T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n29
+T%1A F 24 0
+b5 7 M F 0-K T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n30
+T!F-J
+b5 7 M-J 0-N T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n31
+T&24 F-Q 0
+b5 7 M 1A F 0 T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n32
+T!F-P
+b5 7 M 1A-P 0 T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n33
+T(34 F 7 0
+b5 0 M 1A 24 F T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n34
+T!F-V
+b5 0 M 1A 24-V T5
+b2!0fun
+b2@!fun
+c!=
+d#z
+e@@!
+e0!@
+t!
+/!n35

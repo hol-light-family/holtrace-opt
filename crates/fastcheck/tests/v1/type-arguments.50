@@ -1,0 +1,177 @@
+HOLTrace 1 noclaims
+aA
+aB
+b0 bool
+d0 x
+d0 y
+d2 p
+d2 q
+d2 r
+b2 2 2 fun
+b2 2 3 fun
+c4 =
+e3 5 2
+e2 6 2
+f3 2 7
+e2 8 2
+X9
+A2 8 0]T0]mk0]de0]
+b0 T0
+d5 z
+RA
+aV0
+d6 v
+b2 6 6 fun
+f7 B B
+b2 7 2 fun
+b2 7 8 fun
+c9 =
+e8 D C
+e2 E C
+e3 5 7
+e2 G F
+f3 2 H
+e2 I 2
+XJ
+A2 I 3]T1]mk1]de1]V0]
+b1 6 T1
+dA z
+RK
+T5 6 0 6 2
+T6 0 A
+aV1
+dB v
+b2 B B fun
+fC L L
+b2 C 2 fun
+b2 C D fun
+cE =
+eD N M
+e2 O M
+e3 5 H
+e2 Q P
+f3 2 R
+e2 S 2
+XT
+A2 S 8]T2]mk2]de2]V0]V1]
+b2 6 B T2
+dF z
+RU
+TA 6 0 B 2
+TB 0 F
+TA B 0 6 2
+TD 0 F
+aV2
+dG v
+b2 G G fun
+fH V V
+b2 H 2 fun
+b2 H I fun
+cJ =
+eI 11 10
+e2 12 10
+e3 5 R
+e2 14 13
+f3 2 15
+e2 16 2
+X17
+A2 16 F]T3]mk3]de3]V0]V1]V2]
+b3 6 B G T3
+dK z
+R18
+TH 6 0 B 2
+TI 0 K
+TH B 0 G 2
+TK 0 K
+TH G 0 6 2
+TM 0 K
+aV3
+dL v
+b2 L L fun
+fM 19 19
+b2 M 2 fun
+b2 M N fun
+cO =
+eN 1B 1A
+e2 1C 1A
+e3 5 15
+e2 1E 1D
+f3 2 1F
+e2 1G 2
+X1H
+A2 1G O]T4]mk4]de4]V0]V1]V2]V3]
+b4 6 B G L T4
+dP z
+R1I
+TQ 6 0 B 2
+TR 0 P
+TQ B 0 G 2
+TT 0 P
+TQ G 0 L 2
+TV 0 P
+TQ L 0 6 2
+T11 0 P
+aV4
+dQ v
+b2 Q Q fun
+fR 1J 1J
+b2 R 2 fun
+b2 R S fun
+cT =
+eS 1L 1K
+e2 1M 1K
+e3 5 1F
+e2 1O 1N
+f3 2 1P
+e2 1Q 2
+X1R
+A2 1Q 13]T5]mk5]de5]V0]V1]V2]V3]V4]
+b5 6 B G L Q T5
+dU z
+R1S
+T15 6 0 B 2
+T16 0 U
+T15 B 0 G 2
+T18 0 U
+T15 G 0 L 2
+T1A 0 U
+T15 L 0 Q 2
+T1C 0 U
+T15 Q 0 6 2
+T1E 0 U
+/1 n0
+/4 n1
+/6 n2
+/7 n3
+/9 n4
+/B n5
+/C n6
+/D n7
+/E n8
+/G n9
+/I n10
+/J n11
+/K n12
+/L n13
+/M n14
+/N n15
+/P n16
+/R n17
+/S n18
+/T n19
+/U n20
+/V n21
+/10 n22
+/11 n23
+/12 n24
+/14 n25
+/16 n26
+/17 n27
+/18 n28
+/19 n29
+/1A n30
+/1B n31
+/1C n32
+/1D n33
+/1E n34
+/1F n35

@@ -1,0 +1,17 @@
+[package]
+name = "holtrace-fastcheck"
+description = "Experimental fast checkers for HOLTrace files, in AArch64 assembly"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+verify = { path = "../verify" }
+
+# The workspace forbids unsafe code. Here one module calls the assembly.
+[lints.rust]
+unsafe_code = "deny"
+linker_messages = "allow"

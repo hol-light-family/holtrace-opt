@@ -1,0 +1,12 @@
+HOLTrace-c 10000
+b0 bool
+b2 0 0 fun
+b2 0 1 fun
+c2 =
+d0 p
+d0 q
+d0 r
+=zu%1u%2
+=u%3
+=k2#0%1%1u#1
+/2 res

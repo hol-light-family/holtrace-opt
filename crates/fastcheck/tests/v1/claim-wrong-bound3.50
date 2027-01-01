@@ -1,0 +1,18 @@
+HOLTrace 1
+b0bool
+d0 p
+d0 q
+b2 0 0 fun
+f1 0 0
+f1 1 1
+b2 1 0 fun
+b2 1 2 fun
+c3 =
+e2 4 2
+e2 4 3
+e0 5 2
+e0 5 3
+e0 6 3
+U7
+t8 8
+/0 n
