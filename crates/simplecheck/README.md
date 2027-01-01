@@ -48,7 +48,7 @@ HOLTrace 1 has the shape of a straight-line program in static single
 assignment (SSA) form. Each step uses explicit operands and gives its result
 a separate number. A prefix expression with explicit operands can express the
 same steps as a tree and takes a recursive walk to replay.
-[Format comparison](../../docs/holtrace-c-vs-1.html)
+[Format comparison](https://hol-light-family.github.io/holtrace-opt/holtrace-c-vs-1.html)
 
 In HOLTrace-c some operands are implicit. For example, in `=vu%3r`,
 `v` checks transitivity and its first premise `u%3` assumes an equation.
@@ -57,4 +57,4 @@ reflexivity operand. HOLTrace 1 writes a reference to that term on the
 `R` line. Recall by goal, macro arguments and theorem patterns also
 affect the meaning of a compact expression. The compact reader uses
 linear scans for recall and rule selection.
-[Proof expressions](../../docs/holtrace-c.html)
+[Proof expressions](https://hol-light-family.github.io/holtrace-opt/holtrace-c.html)
