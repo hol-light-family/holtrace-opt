@@ -60,20 +60,20 @@ HOLTrace checkers can replay independently.
 
 ## Results for large proofs
 
-| Theorem | Input SHA-256 | Pruned inferences | Shortened inferences | Pruned size | Shortened size | Compact size | Pruned + zstd | Shortened + zstd | Compact + zstd |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Jordan curve theorem | [`15e06b6c308e…`](examples/big-math/jordan/results.md) | 3,116,989 | 714,986 | 31.0 MB | 8.4 MB | 2.5 MB | 8.0 MB | 3.0 MB | 1.3 MB |
-| Fundamental theorem of algebra | [`a7017473e947…`](examples/big-math/fta/results.md) | 9,806,520 | 2,158,541 | 107.2 MB | 29.9 MB | 8.7 MB | 25.0 MB | 10.0 MB | 4.2 MB |
-| abc conjecture | [`f8746b260a9b…`](examples/big-math/abc/results.md) | 22,916,590 | 8,471,246 | 312.7 MB | 139.5 MB | 29.8 MB | 73.5 MB | 40.6 MB | 14.4 MB |
-| Fermat's last theorem | [`fc940cb3f117…`](examples/big-math/fermat/results.md) | 31,743,086 | 11,925,642 | 421.3 MB | 187.4 MB | 40.5 MB | 101.0 MB | 55.9 MB | 19.7 MB |
-| Fermat's last theorem, shortened before by Josef Urban | [`0855db88317c…`](examples/big-math/fermat-certificate/results.md) | 52,629,114 | 25,412,791 | 698.4 MB | 390.3 MB | 99.5 MB | 200.6 MB | 139.5 MB | 49.6 MB |
-| Blowup for the forced Navier–Stokes equations | [`0b33eb3e2fc9…`](examples/big-math/navier-stokes/results.md) | 51,778,008 | 6,976,201 | 540.1 MB | 114.8 MB | 27.0 MB | 101.6 MB | 34.9 MB | 13.0 MB |
-| Poincaré conjecture | [`2589e858cc15…`](examples/big-math/poincare/results.md) | 167,794,071 | 30,465,644 | 1726.2 MB | 467.6 MB | 94.6 MB | 364.1 MB | 141.6 MB | 45.1 MB |
+| Theorem                                           | Shortened inferences | Shortened size | Compact size | Shortened + zstd | Compact + zstd |
+| ------------------------------------------------- | -------------------: | -------------: | -----------: | ---------------: | -------------: |
+| [Jordan](examples/big-math/jordan/)               |              714,986 |         8.4 MB |       2.5 MB |           3.0 MB |         1.3 MB |
+| [FTA](examples/big-math/fta/)                     |            2,158,541 |        29.9 MB |       8.7 MB |          10.0 MB |         4.2 MB |
+| [abc](examples/big-math/abc/)                     |            8,471,246 |       139.5 MB |      29.8 MB |          40.6 MB |        14.4 MB |
+| [Fermat (ATG)](examples/big-math/fermat/)         |           11,925,642 |       187.4 MB |      40.5 MB |          55.9 MB |        19.7 MB |
+| [Wiles](examples/big-math/fermat-certificate/)    |           25,412,791 |       390.3 MB |      99.5 MB |         139.5 MB |        49.6 MB |
+| [Navier–Stokes](examples/big-math/navier-stokes/) |            6,976,201 |       114.8 MB |      27.0 MB |          34.9 MB |        13.0 MB |
+| [Poincaré](examples/big-math/poincare/)           |           30,465,644 |       467.6 MB |      94.6 MB |         141.6 MB |        45.1 MB |
 
-The ordinary sizes exclude claims. The compact files come from separate runs
-of the `compact` preset followed by conversion. The final three columns give
-sizes after `zstd -19 --long=27`. Each hash identifies the published input.
-[Inputs and measurement commands](examples/big-math/README.md)
+Ordinary sizes are for traces without claims. Compact files come from
+separate runs of the `compact` preset followed by conversion. The last
+two columns use `zstd -19 --long=27`.
+[Input hashes and measurement commands](examples/big-math/README.md#results)
 
 ## Documentation
 

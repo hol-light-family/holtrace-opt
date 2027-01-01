@@ -6,6 +6,7 @@ work/
 !/examples/prime/run.sh
 !/examples/prime/Makefile
 /examples/big-math/*/*
+!/examples/big-math/*/README.md
 !/examples/big-math/*/settings.sh
 !/examples/big-math/*/results.md
 !/examples/big-math/*/Makefile

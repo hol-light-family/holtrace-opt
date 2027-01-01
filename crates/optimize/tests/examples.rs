@@ -45,28 +45,34 @@ fn the_examples_give_the_numbers_and_proofs_of_their_readmes() {
     assert_eq!((examples, listings), (18, 27));
 }
 
-/// The table of large proofs in README.md repeats the results next to the
-/// scripts, and these belong to the traces that the scripts download.
+/// Both tables of large proofs repeat the recorded measurements. The
+/// hashes in the detailed table identify the traces downloaded by the scripts.
 #[test]
 fn the_results_of_large_proofs_agree() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     let read = |file: &str| std::fs::read_to_string(format!("{root}/{file}")).unwrap();
     let cells = |row: &str| row.split('|').map(|c| c.trim().replace(',', "")).collect::<Vec<_>>();
     let readme = read("README.md");
+    let big_math = read("examples/big-math/README.md");
     let mut seen = 0;
-    for row in readme.lines().filter(|l| l.contains("/results.md)")) {
-        let file = row.split_once("](").unwrap().1.split_once(')').unwrap().0;
-        let results = read(file);
+    for row in big_math.lines().filter(|l| l.starts_with("| [") && l.contains("/results.md)")) {
+        let (label, link) = row.split_once("](").unwrap();
+        let name = link.split_once("/results.md)").unwrap().0;
+        let directory = format!("examples/big-math/{name}");
+        let results = read(&format!("{directory}/results.md"));
         let hash = results.split('`').find(|w| w.len() == 64).expect("results.md has a hash");
-        assert!(read(&file.replace("results.md", "settings.sh")).contains(&format!("sha256={hash}\n")), "{file}: another trace");
+        assert!(read(&format!("{directory}/settings.sh")).contains(&format!("sha256={hash}\n")), "{name}: another trace");
         let of = |name: &str| cells(results.lines().find(|l| l.starts_with(&format!("| `{name}`"))).unwrap());
-        let (pruned, short, compact) = (of("pruned.50"), of("short.50"), of("short.5c"));
+        let (short, compact) = (of("short.50"), of("short.5c"));
         let mb = |bytes: &str| format!("{:.1} MB", bytes.parse::<f64>().unwrap() / 1e6);
+        let measurements = [short[2].clone(), mb(&short[3]), mb(&compact[3]), mb(&short[4]), mb(&compact[4])];
         let row = cells(row);
-        assert!(row[2].contains(&format!("`{}…`", &hash[..12])), "{file}: {}", row[2]);
-        let files = [&pruned, &short, &compact];
-        let sizes = [3, 4].iter().flat_map(|&i| files.map(|f| mb(&f[i])));
-        assert_eq!(row[3..11], [pruned[2].clone(), short[2].clone()].into_iter().chain(sizes).collect::<Vec<_>>(), "{file}");
+        assert_eq!(row[2], format!("`{hash}`"), "{name}: input hash");
+        assert_eq!(row[3..8], measurements, "{name}: detailed table");
+        let summary_link = format!("{label}]({directory}/)");
+        let summary_row =
+            readme.lines().find(|l| l.starts_with(&summary_link)).unwrap_or_else(|| panic!("{name}: missing from the top-level table"));
+        assert_eq!(cells(summary_row)[2..7], measurements, "{name}: top-level table");
         seen += 1;
     }
     let proofs = std::fs::read_dir(format!("{root}/examples/big-math")).unwrap().filter(|e| e.as_ref().unwrap().path().is_dir());
