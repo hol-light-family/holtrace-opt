@@ -17,9 +17,12 @@ HOLTrace format. By convention, file names end with `.5c`.
 
 ## Sample file
 
-For a first impression, this file proves the theorem `⊢ T`. Most lines declare
-one type, term or theorem, and later lines refer to it by its number. The column
-on the right is not part of the file.
+This section introduces the format with a small file. The sections after it
+specify all lines and symbols.
+
+The file proves the theorem `⊢ T`. HOL Light defines `T` as the equation
+`(\p. p) = (\p. p)`. The file declares this equation, defines `T` by it, and
+then proves it. The column on the right is not part of the file.
 
 ```text
 HOLTrace-c 10000         first line
@@ -38,9 +41,59 @@ C5 T                     theorem 0: |- T = ((\p. p) = (\p. p))
 /1 Truth                 theorem 1 has the name Truth
 ```
 
-The sections below define each line and symbol. [Evaluation of the sample
-file](#evaluation-of-the-sample-file) then follows its two expressions step by
-step.
+### Types in the sample file
+
+The first character of a line is its kind. `b` declares a type operator applied
+to types. `b0 bool` has 0 arguments and declares the type `bool`. `b2 0 1 fun`
+has 2 arguments, type 0 and type 1. It declares the function type from `bool` to
+`bool->bool`.
+
+Each declaration gets the next number, and later lines refer to it by this
+number. Types, terms and theorems are counted separately, so type 1 and term 1
+are different objects.
+
+### Terms in the sample file
+
+`c4 =` declares the constant `=` of type 4, and `d0 p` the variable `p` of type
+0, `bool`. Larger terms are written as expressions, after `:`. In an expression,
+`%3` stands for term 3, `\` is an abstraction, and `@` applies a function to one
+argument. The symbol comes first, and its arguments follow:
+
+| Expression | Term | Reading |
+| --- | --- | --- |
+| `%3` | `p` | Term 3 |
+| `\%3%3` | `\p. p` | Abstraction of the variable `%3`, with the body `%3` |
+| `@%2\%3%3` | `(=) (\p. p)` | Term 2, the constant `=`, applied to `\p. p` |
+| `@@%2\%3%3\%3%3` | `(\p. p) = (\p. p)` | The same, applied to a second argument |
+| `@@%2*\%3%3~1` | `(\p. p) = (\p. p)` | `*` also gives `\p. p` a number, here 4. `~1` is the latest term |
+| `@@%0%1@@%2*\%3%3~1` | `T = ((\p. p) = (\p. p))` | `=` for propositions, applied to `T` and to this equation |
+
+The last row is the line `:` of the sample file. `\p. p` gets the number 4, and
+the whole term the number 5.
+
+### Theorems in the sample file
+
+`C5 T` defines the constant `T` by term 5. The definition is theorem 0:
+`⊢ T = ((\p. p) = (\p. p))`.
+
+The line `=` declares a theorem by its proof. In a proof, `#0` stands for theorem
+0. A rule of inference is a symbol, and its premises follow:
+
+| Expression | Theorem | Reading |
+| --- | --- | --- |
+| `#0` | `⊢ T = ((\p. p) = (\p. p))` | Theorem 0 |
+| `y#0` | `⊢ ((\p. p) = (\p. p)) = T` | `SYM` of theorem 0 |
+| `r%4` | `⊢ (\p. p) = (\p. p)` | `REFL` of term 4, `\p. p` |
+| `qy#0r` | `⊢ T` | `EQ_MP` of `y#0` and the same `REFL` |
+| `qy-1r` | `⊢ T` | `-1` is the latest theorem, here theorem 0 |
+
+Within `qy#0r`, the symbol `r` has no term. `EQ_MP` needs a proof of
+`(\p. p) = (\p. p)`, the left side of its equation, so the reader knows the term
+`\p. p` already. The format leaves out such a term: `=qy#0r` proves `⊢ T`. The
+knowledge that the reader has at this point is called a [goal](#goals).
+
+`/1 Truth` gives the new theorem, number 1, a name. The named theorems are the
+result of the file.
 
 ## File structure
 
@@ -184,15 +237,132 @@ The named theorems, the axioms and the definitions are the result of a replay.
   numeral. In HOL Light these are `BIT0`, `BIT1` and `_0`. A file has at most
   one line `N`, before the first numeral.
 
+## Expressions
+
+The lines `:` and `N` contain term expressions, and the line `=` contains a proof
+expression. Both consist of symbols. A symbol is a single character, followed by
+its number if it has one, and then by its arguments, which are expressions
+themselves. The number of arguments is known for each symbol, so an expression
+needs no brackets. For example, `er%4#0` has this structure:
+
+```text
+e          MK_COMB, with two proofs as arguments
+  r        first argument: REFL, with one term as argument
+    %4     term 4 of the sample file: \p. p
+  #0       second argument: theorem 0, |- T = ((\p. p) = (\p. p))
+```
+
+The reader evaluates an expression from left to right, and each part before the
+next one. The order matters, because `*` gives out numbers, and `.` finds recent
+results.
+
+### Symbols in expressions
+
+The tables list all symbols. *E*, *A*, *B*, *C*, *D* and *L* stand for proof
+expressions, *T* and *v* for term expressions, and *Y* for a type. A symbol with
+an entry in the column "Number" always has a number, and the other symbols never
+have one.
+
+[Term expressions](#term-expressions) describe terms:
+
+| Symbol | Number | Arguments | Result |
+| --- | --- | --- | --- |
+| `%` | Term | | This term |
+| `~` | Places back | | A recent term |
+| `@` | | *T* *T* | Application |
+| `\` | | *v* *T* | Abstraction |
+| `*` | | *T* | The same term, with a number for later references |
+| `X` | Value | | Numeral |
+| `Y` | Value of 30 digits | *T* | Numeral with 30 more digits |
+| `$` | Position | | Assumption in scope |
+
+[Proof expressions](#proof-expressions) describe theorems:
+
+| Symbol | Number | Arguments | Result |
+| --- | --- | --- | --- |
+| `#` | Theorem | | This theorem |
+| `-` | Places back | | A recent theorem |
+| `.` | | | An earlier theorem, found by its conclusion |
+| `*` | | *E* | The same theorem, with a number for later references |
+| `_` | | *E* | The same theorem, evaluated without a goal |
+| `r` | | *T* | `REFL` |
+| `u` | | *T* | `ASSUME` |
+| `b` | | *T* | Beta conversion |
+| `e` | | *A* *B* | `MK_COMB` |
+| `f` | | *v* *E* | `ABS` |
+| `v` | | *A* *B* | `TRANS` |
+| `w` | | *B* *A* | `TRANS`, second premise first |
+| `p` | | *B* *A* | `EQ_MP`, equation last |
+| `q` | | *A* *B* | `EQ_MP`, equation first |
+| `z` | | *A* *B* | `DEDUCT_ANTISYM_RULE` |
+| `s`, `o` | Number of pairs | *E*, then *v* *T* for each pair | `INST` |
+| `t` | Number of pairs | *E*, then *Y* *Y* for each pair | `INST_TYPE` |
+| `y` | | *E* | `SYM` |
+| `x` | | *C* *D* *E* | Equation between the other sides of *C* and *E* |
+| `h` | | *A* *B* | `PROVE_HYP` |
+| `g` | | *B* `$`*n* *A* | `PROVE_HYP` for hypothesis *n* of *B* |
+| `m`, `n` | | *A* *B* | Modus ponens |
+| `a` | Number of premises | *E*, then the premises | Repeated modus ponens |
+| `i`, `j`, `{`, `}` | Number of premises | *L*, the premises, then terms | Use of the theorem *L* as a rule |
+| `k`, `l`, `[`, `]` | Number of premises | *L*, terms, then the premises | Use of the theorem *L* as a rule |
+| `;` | | One of the eight symbols above, with its number and arguments | The same use, also entered in the rule table |
+| `,` | | The premises and terms | Use of a rule from the table |
+
+`&` stands for a type. `!` and `?` occur in both kinds of expressions:
+
+| Symbol | Number | Arguments | Result |
+| --- | --- | --- | --- |
+| `&` | Type | | This type, as the argument *Y* of `t` |
+| `!` | Macro | One for each `?` in the macro | The symbols of the [macro](#macros) |
+| `?` | | | In the body of a macro: an argument of the call |
+
+Directly after `=`, all arguments are written. Within another expression, the
+reader can often derive a term from its surroundings. This term is then left
+out, and the order of premises can change, as [Goals](#goals) describes.
+
+### Declarations for the examples
+
+The examples below refer to types, terms and theorems by number. They assume that
+a file has the lines of the [sample file](#sample-file), followed by these lines.
+Each one is a declaration as in [Declaration lines](#declaration-lines), and not
+an expression:
+
+```text
+c0 T                     term 6: the constant T of type bool
+aA                       type 5: the type variable A
+d5 x                     term 7: the variable x of type A
+d0 y                     term 8: the variable y of type bool
+!q#0?                    macro 0
+```
+
+Together, the lines declare these objects:
+
+| Reference | Object |
+| --- | --- |
+| `&0` | The type `bool` |
+| `&5` | The type variable `A` |
+| `%0` | The constant `=` for the type `bool` |
+| `%2` | The constant `=` for the type `bool->bool` |
+| `%3` | The variable `p` of type `bool` |
+| `%4` | The term `\p. p` |
+| `%6` | The constant `T` |
+| `%7` | The variable `x` of type `A` |
+| `%8` | The variable `y` of type `bool` |
+| `#0` | The theorem `⊢ T = ((\p. p) = (\p. p))` |
+| `#1` | The theorem `⊢ T` |
+| `!0` | The macro with the body `q#0?` |
+
 ## Term expressions
 
-A term expression is one of the following. *T* stands for a term expression.
+Each entry gives a symbol with its number and arguments. *T* stands for a term
+expression.
 
-- `%` *n*: Term *n*.
-- `~` *n*: The term *n* places back. `~1` is the latest term.
+- `%` *n*: Term *n*. For example, `%3` is `p`.
+- `~` *n*: The term *n* places back. `~1` is the latest term. After the
+  declarations above, `~1` is `y`, and `~3` is the constant `T`.
 - `@` *T* *T*: Application of the first term to the second. The types are
-  required to fit. For example, `@@%0%3%3` is `p = p` if term 0 is `=` and term
-  3 is `p`.
+  required to fit. For example, `@@%0%3%3` is `p = p`, the application of `=` to
+  two arguments.
 - `\` *T* *T*: Abstraction. The first term is required to be a variable. For
   example, `\%3%3` is `\p. p`.
 - `*` *T*: The term *T*, which also gets the next number. The number is given
@@ -204,53 +374,34 @@ A term expression is one of the following. *T* stands for a term expression.
   `BIT0 (BIT1 (BIT1 _0))`, and `X0` is `_0`.
 - `Y` *n* *T*: The 30 binary digits of *n* in front of the numeral *T*, as its
   lowest digits. *n* is required to be below 2³⁰. This always applies 30
-  functions, also for leading zeros.
+  functions, also for leading zeros. For example, `Y3X1` is a numeral for
+  2³⁰ + 3.
 - `$` *n*: An assumption, see [Assumptions in scope](#assumptions-in-scope).
+  For example, in `=h#1u$0`, `$0` is the conclusion of theorem 1, `T`.
 
 A type inside an expression is `&` *n*: type *n*.
 
 ## Proof expressions
 
-A proof expression is a symbol, for some symbols a number, and then the
-arguments. No brackets are needed. These symbols, and no others, have a number:
-
-```text
-# - s o t a i j k l { } [ ] % ~ $ X Y & !
-```
-
-The reader evaluates an expression from left to right, and each part before the
-next one. The order matters, because `*` gives out numbers, and `.` finds recent
-results.
-
-The entries below give each symbol with **all its arguments**. *E*, *A* and *B*
-stand for proof expressions, *T* and *v* for term expressions, and *Y* for a
-type. This is the form to use directly after `=`. Within another expression, a
-goal can determine some of the arguments. These are then left out, and the
-order of premises can change, as [Goals](#goals) describes.
-
-The examples continue the [sample file](#sample-file) with these lines:
-
-```text
-c0 T                     term 6: the constant T
-aA                       type 5: the type variable A
-d5 x                     term 7: the variable x of type A
-d0 y                     term 8: the variable y of type bool
-!q#0?                    macro 0
-```
-
-Remember that term 3 is the variable `p`, term 4 is `\p. p`, theorem 0 is
-`⊢ T = ((\p. p) = (\p. p))`, and theorem 1 is `⊢ T`.
+Each entry gives a symbol with its number and **all its arguments**, as directly
+after `=`. *E*, *A* and *B* stand for proof expressions, *T* and *v* for term
+expressions, and *Y* for a type. The examples are complete lines. They use the
+[declarations above](#declarations-for-the-examples).
 
 ### Existing theorems
 
-- `#` *n*: Theorem *n*.
-- `-` *n*: The theorem *n* places back. `-1` is the latest theorem.
-- `.`: An earlier theorem that the goal identifies, see [Recall](#recall).
+- `#` *n*: Theorem *n*. For example, `=#1` proves `⊢ T`.
+- `-` *n*: The theorem *n* places back. `-1` is the latest theorem. For example,
+  `=-2` proves `⊢ T = ((\p. p) = (\p. p))`, because theorem 1 is the latest one.
+- `.`: An earlier theorem that the goal identifies, see [Recall](#recall). For
+  example, `=q#0.` proves `⊢ (\p. p) = (\p. p)`. Theorem 0 is an equation with
+  the left side `T`, and `.` finds theorem 1.
 - `*` *E*: The theorem that *E* proves, which also gets the next theorem number.
   For example, `=y*y#0` declares two theorems: first the one of `y#0`, then the
   one of the whole line.
 - `_` *E*: The theorem that *E* proves, evaluated without a goal. All arguments
-  of the first symbol in *E* are then written.
+  of the first symbol in *E* are then written. For example, `=v#0_r@@%2%4%4`
+  proves `⊢ T = ((\p. p) = (\p. p))`. Without `_`, the same step is `=v#0r`.
 
 ### Primitive rules
 
@@ -258,12 +409,12 @@ Remember that term 3 is the variable `p`, term 4 is `\p. p`, theorem 0 is
 hypotheses contains those of both premises.
 
 - `r` *T*: HOL Light's `REFL`. This concludes `⊢ T = T`.
-  For example, `=r%4` proves `⊢ (\p. p) = (\p. p)`.
+  For example, term 4 is `\p. p`, so `=r%4` proves `⊢ (\p. p) = (\p. p)`.
 - `u` *T*: HOL Light's `ASSUME`. The term is required to have type `bool`. This
-  concludes `T ⊢ T`. For example, `=u%3` proves `p ⊢ p`.
+  concludes `T ⊢ T`. For example, term 3 is `p`, so `=u%3` proves `p ⊢ p`.
 - `b` *T*: Beta conversion. The term is required to have the form `(\v. s) x`.
-  This concludes `⊢ (\v. s) x = s[x/v]`. For example, `=b@%4%6` proves
-  `⊢ (\p. p) T = T`.
+  This concludes `⊢ (\v. s) x = s[x/v]`. For example, `@%4%6` is term 4
+  applied to term 6, `(\p. p) T`, and `=b@%4%6` proves `⊢ (\p. p) T = T`.
 
   HOL Light's `BETA` accepts only `x = v`. The reader proves this case,
   `(\v. s) v = s`, and instantiates v with x. If x is v, it leaves out the
@@ -271,28 +422,36 @@ hypotheses contains those of both premises.
 - `e` *A* *B*: HOL Light's `MK_COMB`. *A* and *B* are required to prove `f = g`
   and `x = y`, where f can be applied to x. This concludes `f x = g y` from the
   merged hypotheses. For example, `=er%4#0` proves
-  `⊢ (\p. p) T = (\p. p) ((\p. p) = (\p. p))`.
+  `⊢ (\p. p) T = (\p. p) ((\p. p) = (\p. p))`. The premises are `r%4`, which
+  proves `⊢ (\p. p) = (\p. p)`, and theorem 0, `⊢ T = ((\p. p) = (\p. p))`.
 - `f` *v* *E*: HOL Light's `ABS`. *E* is required to prove `s = t`, and *v* to be
   a variable that is not free in a hypothesis. This concludes
   `(\v. s) = (\v. t)` from the same hypotheses. For example, `=f%3r%3` proves
-  `⊢ (\p. p) = (\p. p)`.
+  `⊢ (\p. p) = (\p. p)`. The variable is term 3, `p`, and the premise `r%3`
+  proves `⊢ p = p`.
 - `v` *A* *B*: HOL Light's `TRANS`. *A* and *B* are required to prove `s = m` and
   `n = t`, where m and n are the same. This concludes `s = t` from the merged
-  hypotheses. For example, `=v#0y#0` proves `⊢ T = T`.
+  hypotheses. For example, `=v#0y#0` proves `⊢ T = T`. The premises are
+  theorem 0, `⊢ T = ((\p. p) = (\p. p))`, and the same equation with its sides
+  exchanged by `y`.
 - `w` *B* *A*: The same rule with the premises in the other order: first `n = t`,
-  then `s = m`. For example, `=wy#0#0` proves `⊢ T = T`.
+  then `s = m`. For example, `=wy#0#0` proves `⊢ T = T` from the same two
+  premises.
 - `p` *B* *A*: HOL Light's `EQ_MP`. *B* and *A* are required to prove `m` and
   `n = t`, where m and n are the same. This concludes `t` from the merged
   hypotheses. For example, `=p#1#0` proves `⊢ (\p. p) = (\p. p)`.
+  Theorem 1 is `⊢ T`, and theorem 0 is `⊢ T = ((\p. p) = (\p. p))`.
 - `q` *A* *B*: The same rule with the equation first. For example, `=q#0#1`
-  proves `⊢ (\p. p) = (\p. p)`.
+  proves `⊢ (\p. p) = (\p. p)` from the same two premises.
 - `z` *A* *B*: HOL Light's `DEDUCT_ANTISYM_RULE`. If *A* proves `G ⊢ a` and *B*
   proves `H ⊢ b`, this concludes `a = b`. The hypotheses are those of G without
-  b, and those of H without a. For example, `=zu%3#1` proves `p ⊢ p = T`.
+  b, and those of H without a. For example, `=zu%3#1` proves `p ⊢ p = T`. The
+  premises are `u%3`, which proves `p ⊢ p`, and theorem 1, `⊢ T`.
 - `s` *n* *E* *v* *T* .. *v* *T*: HOL Light's `INST`, with *n* pairs of a
   variable and its replacement, which are required to have the same type. This
   replaces the variables in the hypotheses and in the conclusion of *E*. For
-  example, `=s1u%3%3%6` proves `T ⊢ T`: it replaces `p` by `T` in `p ⊢ p`.
+  example, `=s1u%3%3%6` proves `T ⊢ T`. `s1` has one pair, `u%3` proves `p ⊢ p`,
+  and the pair is `%3%6`: it replaces term 3, `p`, by term 6, `T`.
 
   If a variable occurs in several pairs, the first one counts, and the others
   have no effect.
@@ -305,6 +464,8 @@ hypotheses contains those of both premises.
 - `t` *n* *E* *Y* *Y* .. *Y* *Y*: HOL Light's `INST_TYPE`, with *n* pairs of a
   type variable and its replacement. The first pair for a type variable counts.
   For example, `=t1r%7&5&0` proves `⊢ x = x` for a variable `x` of type `bool`.
+  `t1` has one pair, and `r%7` proves `⊢ x = x` for term 7, `x` of type `A`. The
+  pair is `&5&0`: it replaces type 5, `A`, by type 0, `bool`.
 
 ### Derived rules
 
@@ -313,29 +474,78 @@ that give the same conclusion, with the same bound names, and the same
 hypotheses.
 
 - `y` *E*: `SYM`. *E* is required to prove `s = t`. This concludes `t = s`. For
-  example, `=y#0` proves `⊢ ((\p. p) = (\p. p)) = T`.
+  example, theorem 0 is `⊢ T = ((\p. p) = (\p. p))`, so `=y#0` proves
+  `⊢ ((\p. p) = (\p. p)) = T`.
 - `x` *C* *D* *E*: Turns an equation over at both ends. The three proof
   expressions are required to prove `a = b`, `a = r` and `r = s`. This concludes
-  `b = s`. For example, `=x#0#0y#0` proves `⊢ ((\p. p) = (\p. p)) = T`.
+  `b = s`. For example, `=x#0#0y#0` proves
+  `⊢ ((\p. p) = (\p. p)) = T`. Here a and s are `T`, and b and r are
+  `(\p. p) = (\p. p)`.
 - `h` *A* *B*: `PROVE_HYP`. If *A* proves `G ⊢ a` and *B* proves `H ⊢ b`, this
   concludes `b`. The hypotheses are G, and those of H without a. If a is no
   hypothesis of *B*, the hypotheses G are added all the same. For example,
-  `=h#1u%6` proves `⊢ T`.
+  `=h#1u%6` proves `⊢ T`. *A* is theorem 1, `⊢ T`, and *B* is `u%6`, which proves
+  `T ⊢ T`.
 - `g` *B* `$` *n* *A*: The same rule with *B* first. *A* proves hypothesis *n* of
   *B*, counted from 0 in the [order of hypotheses](#order-of-hypotheses). Here
   `$` *n* is a number and no term. For example, `=gu%6$0#1` proves `⊢ T`.
+  *B* is `u%6`, which proves `T ⊢ T`, `$0` selects its only hypothesis, and *A* is
+  theorem 1.
 - `m` *A* *B*: Modus ponens, with the implication OP that `M` declares. *B* is
   required to prove `a OP b`, and *A* should prove `a`. This concludes `b` from the
   merged hypotheses. If *A* proves something else, `a` stays as a hypothesis.
+  For example, if theorem 5 is `⊢ a ==> b` and theorem 6 is `⊢ a`, `=m#6#5`
+  concludes `⊢ b`.
 - `n` *A* *B*: The same rule. It differs from `m` only within other expressions,
-  see [Goals](#goals).
+  see [Goals](#goals). For example, `=n#6#5` has the same result as `=m#6#5`.
 - `a` *n* *E* *A* .. *A*: Modus ponens with *n* premises, one after the other.
   *E* is required to prove `a1 OP a2 OP .. b`, and the *A* to prove a1, a2 and so
   on. For example, if theorem 5 is `⊢ a ==> b ==> c`, `a2#5#6#7` proves c from
   theorems 6 and 7, which prove a and b.
 
-[Theorems as rules](#theorems-as-rules) describes the remaining symbols, which
-use an earlier theorem as a rule.
+### Uses of a theorem as a rule
+
+These symbols replace the variables of a theorem *L* and remove its hypotheses
+or the left side of its equation with premises. The examples show complete
+lines, and [Theorems as rules](#theorems-as-rules) gives the exact rules. In most
+examples, *L* is `zu%3#1`, which proves `p ⊢ p = T`.
+
+- `i` *n* *L* *E* .. *E* *T* .. *T*: The hypotheses of *L* are premises. For
+  example, `=i1zu%3#1#1` proves `⊢ T = T`. The premise `#1` proves `T`, so `p`
+  is `T`.
+- `k` *n* *L* *T* .. *T* *E* .. *E*: The same, with the terms for variables before
+  the premises. For example, `=k1zu%3#1%6#1` proves `⊢ T = T`. `%6` is the term
+  for `p`.
+- `j` *n* *L* *E* .. *E* *T* .. *T*: The hypotheses of *L* stay. Premises are the
+  antecedents of implications. For example, `=j0r%3%6` proves `⊢ T = T`: it has no
+  premise and replaces `p` by `T` in `⊢ p = p`.
+- `l` *n* *L* *T* .. *T* *E* .. *E*: The same, with the terms first. For example,
+  `=l0r%3%6` proves `⊢ T = T`.
+- `{` *n* *L* *E* .. *E* *T* .. *T*: Like `i`, and the left side of the equation
+  that *L* concludes is the last premise. For example, `={2zu%3#1#1#1` proves
+  `⊢ T`. The first premise is for the hypothesis `p`, and the second one for the
+  left side `p`.
+- `[` *n* *L* *T* .. *T* *E* .. *E*: The same, with the terms first. For example,
+  `=[2zu%3#1%6#1#1` proves `⊢ T`.
+- `}` *n* *L* *E* .. *E* *T* .. *T*: Like `j`, and the left side of the equation
+  that *L* concludes is the last premise. For example, `=}1#0#1` proves
+  `⊢ (\p. p) = (\p. p)`. Theorem 0 has no variables, and its left side is `T`.
+- `]` *n* *L* *T* .. *T* *E* .. *E*: The same, with the terms first. For example,
+  `=]1zu%3#1%6#1` proves `T ⊢ T`. The hypothesis of *L* stays.
+- `;` in front of one of these symbols: The same use, which also enters *L* in
+  the [rule table](#rule-table). For example, `=vy#0;j0r%3` proves
+  `⊢ ((\p. p) = (\p. p)) = T`. The second premise of `v` has the left side `T`, so
+  `p` is `T`, and no term follows.
+- `,`: A use of a rule from the table. For example, `=vvy#0;j0r%3,` proves
+  `⊢ ((\p. p) = (\p. p)) = T`. The `,` stands for another `j0r%3`.
+
+### Macro calls
+
+- `!` *n*: The symbols of macro *n*. For example, `=!0#1` proves
+  `⊢ (\p. p) = (\p. p)`, because macro 0 turns it into `=q#0#1`.
+- `?`: An argument of the call. It occurs only in the body of a
+  [macro](#macros). In `=!0#1`, the argument `#1` takes the place of `?` in
+  `q#0?`.
 
 ### Assumptions in scope
 
@@ -463,36 +673,6 @@ The other derived rules have these goals:
 | `m` | A: *none*, then B: *none* |
 | `n` | A: *none*, giving `⊢ a`; then B: *whole a OP t* if the goal is *whole t*, else *none* |
 | `a<n>` | E: *none*. Then n times: from `⊢ p OP q`, the argument for p with goal *whole p*, and MP |
-
-## Evaluation of the sample file
-
-The [sample file](#sample-file) has one term expression and one proof expression.
-
-The term expression is `:@@%0%1@@%2*\%3%3~1`:
-
-| Text | Meaning |
-| --- | --- |
-| `@@%0%1` | `=` applied to `T`. `@` is application, and `%n` is term n |
-| `@@%2` | The other `=`, whose two arguments follow |
-| `*\%3%3` | `\p. p`. The `*` in front makes it term 4 |
-| `~1` | The latest term again, `\p. p` |
-
-The whole term gets the next number, 5: `T = ((\p. p) = (\p. p))`. `C5 T`
-defines the constant `T` by it, and theorem 0 is the definition.
-
-The proof expression is `=qy-1r`. The reader works from left to right:
-
-| Text | Goal | Result |
-| --- | --- | --- |
-| `q` | | `EQ_MP`, equation first. Both premises follow |
-| `y` | | `SYM` of the theorem that follows |
-| `-1` | | The latest theorem: `⊢ T = ((\p. p) = (\p. p))` |
-| | | `y` gives `⊢ ((\p. p) = (\p. p)) = T` |
-| `r` | *whole (\p. p) = (\p. p)* | `REFL (\p. p)` |
-| | | `q` gives `⊢ T` |
-
-At `r`, the reader has the equation, so the other premise of `EQ_MP` has the goal
-*whole (\p. p) = (\p. p)*. This is why `r` needs no term.
 
 ## Recall
 

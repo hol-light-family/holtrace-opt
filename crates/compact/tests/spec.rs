@@ -37,7 +37,7 @@ fn the_examples_prove_what_the_page_says() {
     let first = block(0);
     assert_eq!(first.len(), 130);
     assert_eq!(proved(&first.replace("Truth", "X")), "⊢ T");
-    // the lines that the examples need are the block after the one with the symbols
+    // the declarations for the examples are the block after the one with a structure
     let context = first + &block(2);
     // "`=LINE` proves `SEQUENT`"; all these lines declare theorem 2
     let words = SPEC.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -50,6 +50,30 @@ fn the_examples_prove_what_the_page_says() {
         }
     }
     assert!(count >= 20, "{count} examples");
+}
+
+/// The tables of the introduction, with an expression and its term or theorem
+/// in each row, for the state of the sample file before its line `=`.
+#[test]
+fn the_introduction_reads_expressions_correctly() {
+    let sample = block(0);
+    let (terms, _) = sample.split_once(':').unwrap();
+    let (theorems, _) = sample.split_once("\n=q").unwrap();
+    let mut count = 0;
+    for row in SPEC.lines().filter(|l| l.starts_with("| `") && l.contains("` | `")) {
+        let cells: Vec<_> = row.split(" | ").map(|c| c.trim_matches(['|', ' ', '`'])).collect();
+        let [expression, result, _] = cells[..] else { continue };
+        let (file, expected) = if result.starts_with('⊢') {
+            (format!("{theorems}\n={expression}\n/1 X\n"), result.to_owned())
+        } else if expression.starts_with(['%', '\\', '@']) && !result.starts_with("(=)") {
+            (format!("{terms}=r{expression}\n/0 X\n"), format!("⊢ {result} = {result}"))
+        } else {
+            continue;
+        };
+        assert_eq!(proved(&file), plain(&expected), "{row}");
+        count += 1;
+    }
+    assert!(count >= 10, "{count} rows");
 }
 
 // ---- the page in the manual ----
