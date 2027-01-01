@@ -27,7 +27,8 @@
 <nav class="contents" aria-label="On this page">
 <p class="contents-title">On this page</p>
 <ul>
-<li><a href="#one-proof-in-both-formats">Proof records side by side</a></li>
+<li><a href="#one-proof-in-both-formats">Expansion of a compact proof</a></li>
+<li><a href="#nested-expressions">Single-assignment view</a></li>
 <li><a href="#sizes">Trace sizes</a></li>
 <li><a href="#main-differences">Encoding and replay</a></li>
 <li><a href="#consequences-for-tools">Requirements for trace tools</a></li>
@@ -39,52 +40,104 @@
 <p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p>HOLTrace 1 and HOLTrace-c are text formats for HOL Light proofs. A checker
 replays either of them with the same primitive rules, axioms and definitions.
-HOLTrace 1 writes each term and each inference on its own line, so every line
-can be read independently. HOLTrace-c nests them in expressions and leaves out
-arguments that the checker can infer, which makes files smaller and readers
-more complex.</p>
+HOLTrace-c nests proof steps that HOLTrace 1 records separately and lets the
+checker infer some arguments during replay.</p>
 <p>Daniel J. Bernstein's <a href="https://holtrace.cr.yp.to/">HOLTrace</a>
 recorder writes HOLTrace 1 as HOL Light runs a proof.
 <code>holtrace-opt</code> <a href="guide.html#htc">converts</a> a completed trace
 to HOLTrace-c and back.</p>
-<h2 id="one-proof-in-both-formats">Proof records side by side</h2>
-<p>These two files prove <code>⊢ T</code> from the definition of <code>T</code>.
-The first one leaves out HOLTrace 1's <a href="#claims">claims</a>. The third
-column is not part of the files.</p>
-<pre><code>HOLTrace 1            HOLTrace-c            Meaning
+<h2 id="one-proof-in-both-formats">Expansion of a compact proof</h2>
+<p>The sample trace defines <code>T</code> and proves <code class="sequent">⊢ T</code>.
+The command writes the primitive inferences without separate theorem claims.
+<a href="holtrace-c.html#sample-file">Sample proof walkthrough</a></p>
+<pre><code>holtrace-opt expand truth.5c -o truth.50 --no-claims</code></pre>
+<div class="pair">
+<div><p><code>truth.5c</code></p><pre><code>HOLTrace-c 10000
+b0 bool
+b2 0 0 fun
+b2 0 1 fun
+b2 1 0 fun
+b2 1 3 fun
+c2 =
+d0 T
+c4 =
+d0 p
+:@@%0%1@@%2*\%3%3~1
+C5 T
+=qy-1r
+/1 Truth
+</code></pre></div>
+<div><p><code>truth.50</code></p><pre><code>HOLTrace 1 noclaims
+b0 bool
+b0 bool
+b2 1 1 fun
+b2 1 1 fun
+b2 1 3 fun
+b2 3 1 fun
+b2 3 1 fun
+b2 3 6 fun
+b2 1 3 fun
+c8 =
+d1 T
+b2 3 6 fun
+c9 =
+d1 p
+c8 =
+d1 T
+e3 4 5&#32;
+c9 =
+d1 p
+f3 8 8&#32;
+e6 7 9&#32;
+e1 A 9&#32;
+e1 6 B&#32;
+CC T
+c1 T
+RD&#32;
+R4&#32;
+E2 0&#32;
+E3 1&#32;
+P4 1&#32;
+R9&#32;
+P5 6&#32;
+/7 Truth
+</code></pre></div>
+</div>
 
-HOLTrace 1 noclaims   HOLTrace-c 10000
-b0bool                b0 bool               type bool
-b2!!fun               b2 0 0 fun            type bool-&gt;bool
-b2@!fun               b2 0 1 fun            type bool-&gt;bool-&gt;bool
-c!=                   c2 =                  constant = for bool
-d#T                   d0 T                  variable T
-e@@!                                        term (=) T
-b2@#fun               b2 1 0 fun            type (bool-&gt;bool)-&gt;bool
-b2#!fun               b2 1 3 fun            type (bool-&gt;bool)-&gt;(bool-&gt;bool)-&gt;bool
-c!=                   c4 =                  constant = for bool-&gt;bool
-d%p                   d0 p                  variable p
-f$!!                                        term \p. p
-e@#!                                        term (=) (\p. p)
-e%!@                                        term (\p. p) = (\p. p), called X below
-e%^!                  :@@%0%1@@%2*\%3%3~1   term T = X, with all its parts
-C!T                   C5 T                  definition: ⊢ T = X
-R$                                          ⊢ X, by REFL of \p. p
-c%T                                         constant T
-R!                                          ⊢ T = T
-R)                                          ⊢ (=) = (=)
-E!$                                         ⊢ (=) T = (=) X
-E!#                                         ⊢ (T = T) = (X = T)
-P!$                                         ⊢ X = T, by SYM of the definition
-P!^                   =qy-1r                ⊢ T, with the whole proof: y-1 is ⊢ X = T, r is ⊢ X
-/!Truth               /1 Truth              name of the theorem</code></pre>
-<p>Where the second column is empty, HOLTrace-c has no line of its own: a later
-expression contains the step, or the checker infers it.</p>
+<h2 id="nested-expressions">Single-assignment view</h2>
+<p>An ordinary trace resembles straight-line static single assignment (SSA).
+Each type and term record defines a fresh number, and later records refer
+to earlier numbers. In the output above, each inference also gives its
+theorem a number. The standard format numbers theorems at their claims.
+<a href="#claims">Theorem claims</a></p>
+<p>HOLTrace-c also defines each numbered result once. A proof expression can
+contain intermediate results that are used locally and receive no number.
+The expander evaluates the expression and writes separate records for the
+operations and their operands. This is like introducing a binding for each
+intermediate result in a nested program expression.</p>
+<p>Let <code>X</code> stand for <code>(λp. p) = (λp. p)</code>. The expression
+<code>=qy-1r</code> applies equality modus ponens (<code>EQ_MP</code>) to a
+proof of <code class="sequent">⊢ X = T</code> and a proof of
+<code class="sequent">⊢ X</code>. Each result has a numbered inference in the
+expansion.</p>
+<div class="scroll"><table>
+<tr><th>Part of the expression</th><th>Record producing the result</th><th>Theorem number</th><th>Result</th></tr>
+<tr><td><code>y-1</code></td><td><code>P4 1</code></td><td>5</td><td><code class="sequent">⊢ X = T</code></td></tr>
+<tr><td><code>r</code></td><td><code>R9</code></td><td>6</td><td><code class="sequent">⊢ X</code></td></tr>
+<tr><td><code>q</code></td><td><code>P5 6</code></td><td>7</td><td><code class="sequent">⊢ T</code></td></tr>
+</table></div>
+<p><code>y-1</code> reverses the equation in the most recent theorem, the
+definition of <code>T</code>. The derived rule <code>SYM</code> expands to
+five primitive inferences, ending at theorem 5. The compact checker finds
+the argument of <code>r</code> from the left side of <code>X = T</code>. The
+expander writes it as term reference <code>9</code>, the function
+<code>λp. p</code>. Finally <code>P5 6</code> references both operands explicitly
+and <code>/7 Truth</code> names the result.</p>
 <h2 id="sizes">Trace sizes</h2>
-<p>The two files above have almost the same size, 141 and 130 bytes, because most
-of their lines declare types, constants and variables. HOLTrace-c does not
-shorten those. The proof itself, from <code>R$</code> to <code>P!^</code>, shrinks
-from 29 bytes to the 7 bytes of <code>=qy-1r</code>.</p>
+<p>The compact sample is 130 bytes and its expansion above is 259 bytes.
+The expansion writes the intermediate type and term records, including
+some repetitions. The sizes below compare shortened HOLTrace 1 files with
+their compact encodings.</p>
 <p>In a large proof, declarations hardly matter. For the Jordan curve theorem, about
 two thirds of the shortened HOLTrace 1 file are lines for terms and lines
 <code>S</code>, which instantiate a theorem with such terms. HOLTrace-c rarely
@@ -99,66 +152,42 @@ HOLTrace 1 file without claims:</p>
 <p>The linked results give the hashes of the traces and the sizes after compression.
 <a href="https://github.com/hol-light-family/holtrace-opt/tree/main/examples/big-math">All large examples</a>.</p>
 <h2 id="main-differences">Encoding and replay</h2>
-<h3 id="nested-expressions">Nested expressions</h3>
-<p>The last inference in both files is HOL Light's <code>EQ_MP</code>: from
-<code>⊢ X = T</code> and <code>⊢ X</code>, it derives <code>⊢ T</code>. As above, X
-stands for <code>(\p. p) = (\p. p)</code>.</p>
-<p>In HOLTrace 1, earlier lines have proved both premises, and <code>P!^</code>
-refers to them:</p>
-<ul>
-<li><code>P</code> is <code>EQ_MP</code>.</li>
-<li><code>!</code> is the latest theorem, <code>⊢ X = T</code> from the line
-<code>P!$</code>.</li>
-<li><code>^</code> is the sixth-latest theorem, <code>⊢ X</code> from the line
-<code>R$</code>.</li>
-</ul>
-<p>In HOLTrace-c, <code>=qy-1r</code> contains the proofs of the premises. After
-<code>=</code>, each symbol is a rule or a reference, and its arguments follow it.
-Each rule takes a known number of arguments, so no brackets are needed. The line
-reads as <code>q(y(-1), r)</code>:</p>
-<pre><code>q           EQ_MP of the two theorems that follow     ⊢ T
-    y       SYM of the theorem that follows           ⊢ X = T
-        -1  the latest theorem, the definition of T   ⊢ T = X
-    r       REFL of \p. p                             ⊢ X, that is ⊢ (\p. p) = (\p. p)</code></pre>
-<p><code>r</code> proves <code>⊢ X</code> because X is itself an equation with equal
-sides, <code>(\p. p) = (\p. p)</code>. The term <code>\p. p</code> is not written:
-the checker takes it from X, as <a href="#inferred-arguments">Inferred
-arguments</a> explains.</p>
-<p>The line declares only the result, <code>⊢ T</code>, as a theorem with a number.
-The two premises get none, because nothing else uses them. If a later line needs
-one, <code>*</code> in front of its proof gives it a number. Terms nest in the same
-way, with <code>@</code> for application and <code>\</code> for abstraction.</p>
 <h3 id="inferred-arguments">Inferred arguments</h3>
-<p><code>R$</code> names the term for <code>REFL</code>, and <code>r</code> does not.
-When the checker reaches <code>r</code>, it has the equation
-<code>⊢ ((\p. p) = (\p. p)) = T</code> and needs a proof of its left side, which
-determines the term. The specification calls this knowledge a
-<a href="holtrace-c.html#goals">goal</a>. In the same way, applications and
-abstractions have no type: <code>e@@!</code> starts with the type of the result,
-and <code>@%0%1</code> does not.</p>
+<p>A HOLTrace-c goal records information about the expected conclusion of
+an expression. A rule can pass a goal to one of its premises. In the
+<code>q</code> form of <code>EQ_MP</code>, the checker evaluates the equation
+first. Its left side is the expected conclusion of the other premise.
+<a href="holtrace-c.html#goals">Goals and premise evaluation</a></p>
+<p>The types of applications and abstractions can also be inferred. In the
+expansion above, <code>f3 8 8</code> gives the result type before the binder
+and body. The compact abstraction <code>\%3%3</code> supplies the binder
+and body, whose types determine the function type.</p>
 <h3 id="derived-rules">Derived rules, lemmas and macros</h3>
-<p><code>y</code> stands for <code>SYM</code>, which takes five primitive inferences
-in the HOLTrace 1 file. Larger proofs also use theorems as rules, macros for repeated
-pieces of expressions, and <code>.</code> for a recent theorem that fits the goal.
+<p>Derived rules such as <code>SYM</code> let an expression stand for several
+primitive inferences. Expressions can also use earlier theorems as rules,
+macros for repeated expressions, and <code>.</code> for a recent theorem
+that fits the goal.
 For example, the 19 characters <code>=}1-Oz}1#J-1@%V%O!0</code> prove
 <code>⊢ (!) P ==&gt; P x</code>.
 <a href="holtrace-c.html#nested-lemma-applications">Nested lemma applications</a>.</p>
 <h3 id="references">Absolute and relative references</h3>
-<p>In HOLTrace 1, <code>!</code>, <code>@</code>, <code>#</code> and so on refer to
-the latest object, the one before, and so on. In HOLTrace-c, <code>C5 T</code>
-uses an absolute number, and expressions say which table they mean:
+<p>The expansion uses absolute numbers written in base 32. HOLTrace 1
+also has relative references such as <code>!</code>, <code>@</code> and
+<code>#</code> for the latest object, the one before, and so on. In HOLTrace-c,
+<code>C5 T</code> uses an absolute number, and expressions say which table
+they mean:
 <code>%0</code> is term 0, <code>#0</code> is theorem 0, and <code>-1</code> is the
 latest theorem.</p>
 <h3 id="claims">Theorem claims</h3>
-<p>After an inference, HOLTrace 1 can state the theorem in a <code>t</code> line.
-A checker can compare each step with the recording, and a tool can read the
-statements without a kernel. HOLTrace-c has no such lines. It reports the named
-theorems for comparison with the intended statements.</p>
-<p>To compare like with like, this page shows HOLTrace 1 without claims, a
-variant that is specific to <code>holtrace-opt</code>. Its first line is
-<code>HOLTrace 1 noclaims</code>. It has no <code>t</code> lines and no terms that
-only they need, and theorems have the numbers of the inferences.
-<a href="guide.html#claims">Traces with and without claims</a>.</p>
+<p>A <code>t</code> record in standard HOLTrace 1 gives the hypotheses and
+conclusion of the preceding inference and assigns a theorem number.
+A reader can recover the statement from the claim, and a checker can
+compare it with the replayed result.</p>
+<p>The command in the example uses <code>--no-claims</code> to select the
+<code>holtrace-opt</code> variant whose header is <code>HOLTrace 1 noclaims</code>.
+Each inference adds one numbered theorem. With the default options,
+<code>expand</code> writes standard HOLTrace 1 with <code>t</code> claims.
+<a href="guide.html#claims">Traces with and without claims</a></p>
 <h2 id="consequences-for-tools">Requirements for trace tools</h2>
 <div class="scroll"><table>
 <tr><th>Subject</th><th>HOLTrace 1</th><th>HOLTrace-c</th></tr>
@@ -175,8 +204,7 @@ theorems and matches lemmas.</p>
 <h2 id="conversion">Lossless conversion</h2>
 <p><code>compact</code> and <code>expand</code> preserve the axioms, the definitions
 and the named theorems, including the names of bound variables and the order of
-hypotheses. <code>expand</code> writes HOLTrace 1 with claims by default, which
-ordinary HOLTrace tools can check.
+hypotheses.
 <a href="correctness.html#compact">Conversion and direct replay proofs</a> ·
 <a href="holtrace-1.html">HOLTrace 1 format reference</a> ·
 <a href="holtrace-c.html">HOLTrace-c format specification</a>.</p>

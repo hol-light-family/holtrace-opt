@@ -48,7 +48,9 @@
 <h1>HOLTrace-c: an experimental compact format for HOL Light proof traces</h1>
 <p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p>A HOLTrace-c file records HOL Light proofs, with the types, terms, axioms and
-definitions that they use. This document specifies the format, for authors of
+definitions that they use. HOLTrace-c nests proof steps that HOLTrace 1
+records separately and lets the checker infer some arguments during replay.
+This document specifies the format, for authors of
 tools that read or write such files. It assumes familiarity with HOL Light's
 terms, sequents and ten primitive rules.</p>
 <p><code>holtrace-opt compact</code> converts a recorded ordinary trace. <code>validate</code> checks

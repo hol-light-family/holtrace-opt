@@ -3,7 +3,9 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 A HOLTrace-c file records HOL Light proofs, with the types, terms, axioms and
-definitions that they use. This document specifies the format, for authors of
+definitions that they use. HOLTrace-c nests proof steps that HOLTrace 1
+records separately and lets the checker infer some arguments during replay.
+This document specifies the format, for authors of
 tools that read or write such files. It assumes familiarity with HOL Light's
 terms, sequents and ten primitive rules.
 
