@@ -9,7 +9,7 @@ alone: also check the file with `holtrace-opt validate` or an independent checke
 Each directory holds one checker of `holtrace-fastcheck`, a program that
 replays recorded HOL Light proofs. A checker is a single function for Armv8 with
 CRC32 instructions. It runs in one thread, makes no system calls and calls no
-other code. [Design, with figures](../../../docs/fastcheck.html)
+other code. [Design, with figures](https://hol-light-family.github.io/holtrace-opt/fastcheck.html)
 
 | Directory | Function | Accepted files |
 | --- | --- | --- |

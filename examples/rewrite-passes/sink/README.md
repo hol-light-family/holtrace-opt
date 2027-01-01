@@ -3,7 +3,7 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 Run the recorded proof through `sink` from the repository root.
-[Pass description](../../../docs/rewrites.html#sink)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#sink)
 
 ```sh
 examples/rewrite-passes/run.sh sink

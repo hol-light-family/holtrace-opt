@@ -3,7 +3,7 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 Run the recorded proof through `truth` from the repository root.
-[Pass description](../../../docs/rewrites.html#truth)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#truth)
 
 ```sh
 examples/rewrite-passes/run.sh truth

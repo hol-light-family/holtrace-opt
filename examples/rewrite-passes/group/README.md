@@ -3,7 +3,7 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 Run the recorded proof through `group` from the repository root.
-[Pass description](../../../docs/rewrites.html#group)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#group)
 
 ```sh
 examples/rewrite-passes/run.sh group

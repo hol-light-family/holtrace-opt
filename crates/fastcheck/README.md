@@ -13,7 +13,7 @@ claims, and one for HOLTrace-c. They are tested against
 `holtrace-opt validate`, which accepts the same formats, runs on other processors, and
 has a kernel verified with Verus. [Verified checker](../verify/README.md)
 
-[Design and speed of the checkers](../../docs/fastcheck.html)
+[Design and speed of the checkers](https://hol-light-family.github.io/holtrace-opt/fastcheck.html)
 
 ## Check a file
 

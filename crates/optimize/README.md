@@ -4,7 +4,7 @@
 
 This crate contains the command-line program and its library. For installation
 and use, see the [main README](../../README.md) and the
-[guide](../../docs/guide.html).
+[guide](https://hol-light-family.github.io/holtrace-opt/guide.html).
 
 When shortening an ordinary trace, the program runs these steps.
 
@@ -30,8 +30,8 @@ When shortening an ordinary trace, the program runs these steps.
 | `src/convert.rs` | Candidate encoding and the inspection-kernel replay for the crate [`compact`](../compact/README.md) |
 | `examples/show.rs` | A viewer that prints one line for each inference |
 
-[Rewrites](../../docs/rewrites.html) explains the passes, and
-[Adding a pass](../../docs/rewrites.html#add) the steps for a new one.
+[Rewrites](https://hol-light-family.github.io/holtrace-opt/rewrites.html) explains the passes, and
+[Adding a pass](https://hol-light-family.github.io/holtrace-opt/rewrites.html#add) the steps for a new one.
 
 The feature `verify`, which is on by default, adds `validate`, `compare` and `--verify`
 and uses the verified byte converters for `compact` and `expand`. [Verified kernel and conversion contracts](../verify/README.md)

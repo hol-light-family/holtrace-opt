@@ -39,7 +39,7 @@ It writes these files to `examples/big-math/jordan/`. Git ignores them.
 
 To run only some steps, name them: `run.sh jordan download prune`. The script
 skips a step whose output exists. The steps `shorten` and `compact` check their
-output with [`--verify`](../../docs/correctness.html).
+output with [`--verify`](https://hol-light-family.github.io/holtrace-opt/correctness.html).
 
 ## Results
 

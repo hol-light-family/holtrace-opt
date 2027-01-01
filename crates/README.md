@@ -39,4 +39,4 @@ Release CI runs Verus on `holtrace-spec`, `verify`, and `compact`. [Checker cont
 
 Verification of `inspect` and `optimize` is still incomplete. A trusted HOL
 Light checker can replay the ordinary output and check its declarations
-and named sequents independently. [Proof coverage and assumptions](../docs/correctness.html) · [Independent checkers](../docs/correctness.html#second)
+and named sequents independently. [Proof coverage and assumptions](https://hol-light-family.github.io/holtrace-opt/correctness.html) · [Independent checkers](https://hol-light-family.github.io/holtrace-opt/correctness.html#second)

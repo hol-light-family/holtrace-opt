@@ -19,7 +19,7 @@ original traces.
 
 The format reference describes the syntax and replay of HOLTrace-c files.
 The Verus specification relates the file bytes to the final replay tables.
-[Format reference](holtrace-c.md) · [HTML reference](../../docs/holtrace-c.html) · [Verus file semantics](../spec/src/compact/file.rs) · [Comparison with HOLTrace 1](../../docs/holtrace-c-vs-1.html)
+[Format reference](holtrace-c.md) · [HTML reference](https://hol-light-family.github.io/holtrace-opt/holtrace-c.html) · [Verus file semantics](../spec/src/compact/file.rs) · [Comparison with HOLTrace 1](https://hol-light-family.github.io/holtrace-opt/holtrace-c-vs-1.html)
 
 The reference tests check the sample file and the proof expressions
 paired with expected sequents. They compare the generated HTML with the

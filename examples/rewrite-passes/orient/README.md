@@ -3,7 +3,7 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 Run the recorded proof through `orient` from the repository root.
-[Pass description](../../../docs/rewrites.html#orient)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#orient)
 
 ```sh
 examples/rewrite-passes/run.sh orient

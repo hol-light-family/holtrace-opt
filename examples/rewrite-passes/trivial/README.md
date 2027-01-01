@@ -4,7 +4,7 @@
 
 `MK_COMB` combines equations for a function and its argument. If both
 equations are reflexive, `REFL` alone proves the resulting equation.
-[Pass description](../../../docs/rewrites.html#trivial)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#trivial)
 
 Run from the repository root.
 

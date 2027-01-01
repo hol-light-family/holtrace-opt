@@ -5,7 +5,7 @@
 HOL Light's `NUM_MULT_CONV` calculates a product and proves its value.
 The `numerals` pass evaluates the additions in the multiplication using
 blocks of binary digits and shares proofs of the arithmetic on those
-blocks. [Pass description](../../../docs/rewrites.html#numerals)
+blocks. [Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#numerals)
 
 Run from the repository root.
 

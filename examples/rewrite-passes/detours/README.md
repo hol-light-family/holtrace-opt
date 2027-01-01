@@ -3,7 +3,7 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 Run the recorded proof through `detours` from the repository root.
-[Pass description](../../../docs/rewrites.html#detours)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#detours)
 
 ```sh
 examples/rewrite-passes/run.sh detours

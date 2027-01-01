@@ -95,7 +95,7 @@ fn inline(text: &str) -> String {
 
 /// The page is in another directory than the Markdown file.
 fn link(target: &str) -> &str {
-    target.strip_prefix("../../docs/").unwrap_or(target)
+    target.strip_prefix("https://hol-light-family.github.io/holtrace-opt/").unwrap_or(target)
 }
 
 /// The anchor that GitHub gives a heading.

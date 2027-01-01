@@ -38,14 +38,14 @@ written         42615 inferences  -53.21%     1304396 bytes     ... s
 
 The verified comparison checks that `short.50` proves the same named
 sequents from the permitted axioms and definitions of `prime.50`.
-[Verified comparison](../../docs/correctness.html#verify)
+[Verified comparison](https://hol-light-family.github.io/holtrace-opt/correctness.html#verify)
 
 The sizes in the last line and in the lines above it measure different
 things. Like its input, `short.50` states each theorem after its inference, in
 lines that are called claims. The last line gives the size of this file,
 here 1.3 MB, compared with 2.4 MB for `prime.50`. The other lines leave the claims
 out, and there the proof shrinks from 0.94 to 0.49 MB. The guide describes
-[both forms of a trace](../../docs/guide.html#claims).
+[both forms of a trace](https://hol-light-family.github.io/holtrace-opt/guide.html#claims).
 
 ## Converting the trace to HOLTrace-c
 

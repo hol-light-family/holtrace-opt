@@ -3,7 +3,7 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 Run the recorded proof through `pick` from the repository root.
-[Pass description](../../../docs/rewrites.html#pick)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#pick)
 
 ```sh
 examples/rewrite-passes/run.sh pick

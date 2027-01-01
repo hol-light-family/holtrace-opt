@@ -15,7 +15,7 @@ Verus checks the kernel and comparison against the HOL and trace
 specifications. The checker replays both HOLTrace 1 dialects and checks
 explicit claims. For HOLTrace-c, `validate` feeds compact records directly
 to the same kernel. The CLI expands compact inputs for `compare`.
-[Proof coverage](../../docs/correctness.html#verify) · [Inspection kernel used for rewriting](../inspect/README.md)
+[Proof coverage](https://hol-light-family.github.io/holtrace-opt/correctness.html#verify) · [Inspection kernel used for rewriting](../inspect/README.md)
 
 The [specification crate](../spec/README.md) defines HOL and the two
 trace formats. Its [claims](../spec/src/trace/claims.rs) give the statements

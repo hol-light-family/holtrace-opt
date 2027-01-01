@@ -3,7 +3,7 @@
 **NOTE:** Experimental software. Code, documentation and specifications need further review and may have bugs.
 
 Run the recorded proof through `lemmas` from the repository root.
-[Pass description](../../../docs/rewrites.html#lemmas)
+[Pass description](https://hol-light-family.github.io/holtrace-opt/rewrites.html#lemmas)
 
 ```sh
 examples/rewrite-passes/run.sh lemmas

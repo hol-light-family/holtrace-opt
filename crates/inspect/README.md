@@ -51,7 +51,7 @@ and appends the result to the new proof.
 With `fusion.ml`, only the last fact is available. A theorem there has hypotheses
 and a conclusion, but no link to the rule and premises that proved it.
 
-[Rewrites](../../docs/rewrites.html) describes the larger simplifications.
+[Rewrites](https://hol-light-family.github.io/holtrace-opt/rewrites.html) describes the larger simplifications.
 
 ## Modules
 

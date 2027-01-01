@@ -13,7 +13,7 @@ HOLTrace 1. Keep the original trace because the experimental format may change.
 
 HOLTrace-c was developed for `holtrace-opt` and builds on Daniel J. Bernstein's
 HOLTrace format. By convention, file names end with `.5c`.
-[HOLTrace](https://holtrace.cr.yp.to/) · [Comparison with HOLTrace 1](../../docs/holtrace-c-vs-1.html)
+[HOLTrace](https://holtrace.cr.yp.to/) · [Comparison with HOLTrace 1](https://hol-light-family.github.io/holtrace-opt/holtrace-c-vs-1.html)
 
 ## Sample file
 

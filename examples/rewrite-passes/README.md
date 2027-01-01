@@ -4,7 +4,7 @@
 
 `holtrace-opt` shortens a proof in *passes*, and each pass looks for one kind of
 simplification opportunity. Every directory here has a short HOL Light proof for one
-of the [passes](../../docs/rewrites.html), with its recorded trace.
+of the [passes](https://hol-light-family.github.io/holtrace-opt/rewrites.html), with its recorded trace.
 
 | Pass | Simplification opportunity | Inferences before | Inferences after | Bytes before | Bytes after |
 | --- | --- | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ of the [passes](../../docs/rewrites.html), with its recorded trace.
 
 The `reprove`, `numerals` and `rename` traces include the HOL Light library
 facts used in their proofs. The recorded traces omit claims.
-[Traces without claims](../../docs/guide.html#claims)
+[Traces without claims](https://hol-light-family.github.io/holtrace-opt/guide.html#claims)
 
 ## Running an example
 
@@ -56,7 +56,7 @@ lines.
 
 After a change of `proof.ml`, record its trace again. This needs a HOL Light with the
 recorder of HOLTrace; the guide describes the
-[installation](../../docs/guide.html#record).
+[installation](https://hol-light-family.github.io/holtrace-opt/guide.html#record).
 
 ```sh
 HOL_LIGHT=PATH/TO/hol-light examples/rewrite-passes/record.sh lemmas
