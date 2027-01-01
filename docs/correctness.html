@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Correctness of holtrace-opt</title>
 <link rel="stylesheet" href="style.css">
+<script src="contents.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><nav aria-label="Documentation">
 <a href="index.html">Overview</a>
 <a href="guide.html">Shortening and converting traces</a>
@@ -17,9 +19,19 @@
 <a href="fastcheck.html">AArch64 checkers</a>
 <a href="reference.html">Command and configuration reference</a>
 </nav></header>
-<main>
+<div class="editorial-layout">
+<nav class="contents" aria-label="On this page">
+<p class="contents-title">On this page</p>
+<ul>
+<li><a href="#claim">Relation between input and output</a></li>
+<li><a href="#checks">Checks when shortening a proof</a></li>
+<li><a href="#verify">Verified checker</a></li>
+<li><a href="#second">Independent checkers</a></li>
+</ul>
+</nav>
+<main id="content" tabindex="-1">
 <h1>Correctness of holtrace-opt</h1>
-<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p>When shortening a proof, <code>holtrace-opt</code> checks the output
 against the pruned input. With <code>--verify</code>, a separate kernel
 verified with Verus checks it against the original input.</p>
@@ -169,5 +181,6 @@ of them, <code>holtrace_restore</code>, runs the inferences in HOL Light itself.
 and definitions. Compare the reported declarations and named statements
 with the intended ones to check the mathematical claim.</p>
 </main>
+</div>
 </body>
 </html>

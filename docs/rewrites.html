@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rewrites of holtrace-opt</title>
 <link rel="stylesheet" href="style.css">
+<script src="contents.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><nav aria-label="Documentation">
 <a href="index.html">Overview</a>
 <a href="guide.html">Shortening and converting traces</a>
@@ -17,9 +19,36 @@
 <a href="fastcheck.html">AArch64 checkers</a>
 <a href="reference.html">Command and configuration reference</a>
 </nav></header>
-<main>
+<div class="editorial-layout">
+<nav class="contents" aria-label="On this page">
+<p class="contents-title">On this page</p>
+<ul>
+<li><a href="#order">Order of the passes in <code>default</code></a></li>
+<li><a href="#notation">Notation in the examples</a></li>
+<li><a href="#reprove"><code>reprove</code>: direct proofs of arithmetic facts and word equations</a></li>
+<li><a href="#detours"><code>detours</code>: introduction followed by elimination</a></li>
+<li><a href="#beta"><code>beta</code>: functions applied to all arguments at once</a></li>
+<li><a href="#sink"><code>sink</code>: facts moved to their use</a></li>
+<li><a href="#orient"><code>orient</code>: equations in the direction of use</a></li>
+<li><a href="#share"><code>share</code>: one proof for each fact</a></li>
+<li><a href="#lemmas"><code>lemmas</code>: general theorems for repeated derivations</a></li>
+<li><a href="#cut"><code>cut</code>: preparation of lemmas with premises</a></li>
+<li><a href="#truth"><code>truth</code>: conjunctions and quantifiers without substitution</a></li>
+<li><a href="#lift"><code>lift</code>: fewer substitutions</a></li>
+<li><a href="#pick"><code>pick</code>: the cheapest derivation of each statement</a></li>
+<li><a href="#numerals"><code>numerals</code> for closed arithmetic equations</a></li>
+<li><a href="#trivial"><code>trivial</code> for reflexivity and assumptions</a></li>
+<li><a href="#binders"><code>binders</code>: the same bound names in equal terms</a></li>
+<li><a href="#group"><code>group</code>: common parts of substitutions once</a></li>
+<li><a href="#patterns"><code>patterns</code>: common structure of values once</a></li>
+<li><a href="#rename"><code>rename</code>: names of variables that save terms</a></li>
+<li><a href="#tidy"><code>tidy</code>: steps without effect</a></li>
+<li><a href="#add">Adding a pass</a></li>
+</ul>
+</nav>
+<main id="content" tabindex="-1">
 <h1>Rewrites of holtrace-opt</h1>
-<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p><code>holtrace-opt</code> shortens a proof in <em>passes</em>. Each one looks for one kind of
 simplification opportunity in the whole proof and builds a new version.</p>
 
@@ -307,5 +336,6 @@ and run <code>cargo test --release</code>.</li>
 <code>reprove</code> instead: implement the trait <code>Theory</code> in
 <code>passes/reprove</code>.</p>
 </main>
+</div>
 </body>
 </html>

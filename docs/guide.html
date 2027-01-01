@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shortening and converting HOL Light traces with holtrace-opt</title>
 <link rel="stylesheet" href="style.css">
+<script src="contents.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><nav aria-label="Documentation">
 <a href="index.html">Overview</a>
 <a href="guide.html" aria-current="page">Shortening and converting traces</a>
@@ -17,9 +19,23 @@
 <a href="fastcheck.html">AArch64 checkers</a>
 <a href="reference.html">Command and configuration reference</a>
 </nav></header>
-<main>
+<div class="editorial-layout">
+<nav class="contents" aria-label="On this page">
+<p class="contents-title">On this page</p>
+<ul>
+<li><a href="#record">Recording a trace</a></li>
+<li><a href="#shorten">Shortening a trace</a></li>
+<li><a href="#claims">Traces with and without claims</a></li>
+<li><a href="#prune">Pruning a recording</a></li>
+<li><a href="#merge">Merging several proofs</a></li>
+<li><a href="#split">Storing common parts of several proofs once</a></li>
+<li><a href="#htc">Converting a proof to HOLTrace-c</a></li>
+<li><a href="#check">Checking traces independently</a></li>
+</ul>
+</nav>
+<main id="content" tabindex="-1">
 <h1>Shortening and converting HOL Light traces with holtrace-opt</h1>
-<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p>The commands below take recorded HOL Light proofs as input. Install
 <code>holtrace-opt</code> first, and replace names such as
 <code>INPUT.50</code> and <code>OUTPUT.50</code> with the actual file names.
@@ -231,5 +247,6 @@ claims. For example, in the directory of that package:</p>
 <pre><code>holtrace-opt INPUT.50 -o OUTPUT.50 --claims
 python3 holtrace-verify-simple &lt; OUTPUT.50</code></pre>
 </main>
+</div>
 </body>
 </html>

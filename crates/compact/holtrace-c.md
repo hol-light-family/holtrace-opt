@@ -76,8 +76,8 @@ the whole term the number 5.
 `C5 T` defines the constant `T` by term 5. The definition is theorem 0:
 `⊢ T = ((\p. p) = (\p. p))`.
 
-The line `=` declares a theorem by its proof. In a proof, `#0` stands for theorem
-0. A rule of inference is a symbol, and its premises follow:
+The line `=` declares a theorem by its proof. In a proof, `#0` refers to
+theorem 0. An inference symbol is followed by its premises.
 
 | Expression | Theorem | Reading |
 | --- | --- | --- |

@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>holtrace-opt: Optimizing HOL Light proof traces</title>
 <link rel="stylesheet" href="style.css">
+<script src="contents.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><nav aria-label="Documentation">
 <a href="index.html" aria-current="page">Overview</a>
 <a href="guide.html">Shortening and converting traces</a>
@@ -17,9 +19,19 @@
 <a href="fastcheck.html">AArch64 checkers</a>
 <a href="reference.html">Command and configuration reference</a>
 </nav></header>
-<main>
+<div class="editorial-layout">
+<nav class="contents" aria-label="On this page">
+<p class="contents-title">On this page</p>
+<ul>
+<li><a href="#pipeline">Shortening an ordinary trace</a></li>
+<li><a href="#start">Shortening a first trace</a></li>
+<li><a href="#examples">Examples in the repository</a></li>
+<li><a href="#more">Guides</a></li>
+</ul>
+</nav>
+<main id="content" tabindex="-1">
 <h1>holtrace-opt: Optimizing HOL Light proof traces</h1>
-<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p>HOLTrace records a HOL Light proof as a <em>trace</em> with one record for each
 inference. Large traces can have millions of inferences and take gigabytes
 to store. <a href="https://holtrace.cr.yp.to/">HOLTrace</a>.</p>
@@ -128,5 +140,6 @@ experimental compact format, for authors of other readers and writers.</li>
 commands, options, configuration keys and error messages.</li>
 </ul>
 </main>
+</div>
 </body>
 </html>

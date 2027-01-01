@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>holtrace-opt command and configuration reference</title>
 <link rel="stylesheet" href="style.css">
+<script src="contents.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><nav aria-label="Documentation">
 <a href="index.html">Overview</a>
 <a href="guide.html">Shortening and converting traces</a>
@@ -17,9 +19,22 @@
 <a href="fastcheck.html">AArch64 checkers</a>
 <a href="reference.html" aria-current="page">Command and configuration reference</a>
 </nav></header>
-<main>
+<div class="editorial-layout">
+<nav class="contents" aria-label="On this page">
+<p class="contents-title">On this page</p>
+<ul>
+<li><a href="#commands">Commands</a></li>
+<li><a href="#options">Options</a></li>
+<li><a href="#keys">Configuration keys</a></li>
+<li><a href="#steps">Steps of a configuration</a></li>
+<li><a href="#pass-options">Options of the passes</a></li>
+<li><a href="#input">Accepted input</a></li>
+<li><a href="#errors">Messages</a></li>
+</ul>
+</nav>
+<main id="content" tabindex="-1">
 <h1>holtrace-opt command and configuration reference</h1>
-<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p>Command and configuration reference for version 0.1.0.
 <a href="guide.html">Guide to working with traces</a>.</p>
 
@@ -172,5 +187,6 @@ and <code>compare</code> support hypotheses with abstractions.</li>
 <tr><td><code>built without the feature "verify"</code></td><td>Enable the default features or select <code>verify</code> explicitly to use <code>--verify</code>, <code>validate</code> and <code>compare</code>.</td></tr>
 </table></div>
 </main>
+</div>
 </body>
 </html>

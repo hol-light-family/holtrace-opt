@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HOLTrace-c compared with HOLTrace 1</title>
 <link rel="stylesheet" href="style.css">
+<script src="contents.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><nav aria-label="Documentation">
 <a href="index.html">Overview</a>
 <a href="guide.html">Shortening and converting traces</a>
@@ -17,9 +19,20 @@
 <a href="fastcheck.html">AArch64 checkers</a>
 <a href="reference.html">Command and configuration reference</a>
 </nav></header>
-<main>
+<div class="editorial-layout">
+<nav class="contents" aria-label="On this page">
+<p class="contents-title">On this page</p>
+<ul>
+<li><a href="#one-proof-in-both-formats">One proof in both formats</a></li>
+<li><a href="#sizes">Sizes in larger proofs</a></li>
+<li><a href="#main-differences">Main differences</a></li>
+<li><a href="#consequences-for-tools">Consequences for tools</a></li>
+<li><a href="#conversion">Conversion</a></li>
+</ul>
+</nav>
+<main id="content" tabindex="-1">
 <h1>HOLTrace-c compared with HOLTrace 1</h1>
-<p><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
+<p class="notice"><strong>NOTE:</strong> Experimental software. Code, documentation and specifications need further review and may have bugs.</p>
 <p>HOLTrace 1 and HOLTrace-c are text formats for HOL Light proofs. A checker
 replays either of them with the same primitive rules, axioms and definitions.
 HOLTrace 1 writes each term and each inference on its own line, so every line
@@ -163,5 +176,6 @@ ordinary HOLTrace tools can check.
 <a href="correctness.html#compact">Conversion and direct replay proofs</a> ·
 <a href="holtrace-c.html">HOLTrace-c format specification</a>.</p>
 </main>
+</div>
 </body>
 </html>

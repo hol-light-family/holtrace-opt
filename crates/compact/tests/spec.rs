@@ -62,7 +62,9 @@ fn the_introduction_reads_expressions_correctly() {
     let mut count = 0;
     for row in SPEC.lines().filter(|l| l.starts_with("| `") && l.contains("` | `")) {
         let cells: Vec<_> = row.split(" | ").map(|c| c.trim_matches(['|', ' ', '`'])).collect();
-        let [expression, result, _] = cells[..] else { continue };
+        let [expression, result, _] = cells[..] else {
+            continue;
+        };
         let (file, expected) = if result.starts_with('⊢') {
             (format!("{theorems}\n={expression}\n/1 X\n"), result.to_owned())
         } else if expression.starts_with(['%', '\\', '@']) && !result.starts_with("(=)") {
@@ -102,7 +104,8 @@ fn inline(text: &str) -> String {
             let (inside, after) = rest.split_once("**").unwrap();
             return format!("{}<strong>{}</strong>{}", inline(before), inline(inside), inline(after));
         }
-        return format!("{}<code>{}</code>{}", inline(before), escape(code), inline(after));
+        let class = if code.contains('⊢') { " class=\"sequent\"" } else { "" };
+        return format!("{}<code{class}>{}</code>{}", inline(before), escape(code), inline(after));
     }
     if let Some((before, rest)) = text.split_once('[').filter(|p| p.1.contains("](")) {
         let (label, rest) = rest.split_once("](").unwrap();
@@ -143,6 +146,36 @@ fn row(line: &str, tag: &str) -> String {
     format!("<tr>{cells}</tr>\n")
 }
 
+/// The extra spaces in a listing separate the trace from its annotations.
+fn listing(lines: &[&str]) -> String {
+    lines
+        .iter()
+        .map(|line| match line.trim_start().split_once("  ") {
+            Some((_, note)) if !note.trim().is_empty() => {
+                let note = note.trim_start();
+                let prefix = &line[..line.len() - note.len()];
+                format!("{}<span class=\"annotation\">{}</span>", escape(prefix), escape(note))
+            }
+            _ => escape(line),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn paragraph(text: &str) -> String {
+    let class = if text.starts_with("**NOTE:**") { " class=\"notice\"" } else { "" };
+    let body = inline(text);
+    let body = match body.split_once(": ") {
+        Some((prefix, rest))
+            if prefix.starts_with("<code>") && (prefix.ends_with("</code>") || prefix.ends_with("</em>")) && !prefix.contains('\n') =>
+        {
+            format!("<span class=\"signature\">{prefix}</span>: {rest}")
+        }
+        _ => body,
+    };
+    format!("<p{class}>{body}</p>\n")
+}
+
 fn html(lines: &[&str]) -> String {
     let mut out = String::new();
     let mut i = 0;
@@ -153,7 +186,7 @@ fn html(lines: &[&str]) -> String {
         if line.is_empty() {
         } else if line.starts_with("```") {
             i += lines[i..].iter().position(|l| *l == "```").unwrap() + 1;
-            out += &format!("<pre><code>{}</code></pre>\n", escape(&lines[start + 1..i - 1].join("\n")));
+            out += &format!("<pre><code>{}</code></pre>\n", listing(&lines[start + 1..i - 1]));
         } else if line.starts_with('#') {
             let (level, text) = line.split_once(' ').unwrap();
             let level = level.len();
@@ -186,7 +219,7 @@ fn html(lines: &[&str]) -> String {
         } else {
             let more = |l: &&&str| !l.is_empty() && !l.starts_with("```") && item(l).is_none();
             i += lines[i..].iter().take_while(more).count();
-            out += &format!("<p>{}</p>\n", inline(&lines[start..i].join("\n")));
+            out += &paragraph(&lines[start..i].join("\n"));
         }
     }
     out
@@ -196,9 +229,22 @@ fn html(lines: &[&str]) -> String {
 fn the_page_in_the_manual_is_the_same() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/holtrace-c.html");
     let old = std::fs::read_to_string(path).unwrap();
-    let (head, rest) = old.split_once("<main>\n").unwrap();
+    let (head, rest) = old.split_once("<div class=\"editorial-layout\">\n").unwrap();
     let foot = rest.split_once("</main>").unwrap().1;
-    let new = format!("{head}<main>\n{}</main>{foot}", html(&SPEC.lines().collect::<Vec<_>>()));
+    let lines: Vec<_> = SPEC.lines().collect();
+    let contents: String = lines
+        .iter()
+        .filter_map(|line| line.strip_prefix("## "))
+        .map(|title| format!("<li><a href=\"#{}\">{}</a></li>\n", anchor(title), inline(title)))
+        .collect();
+    let new = format!(
+        "{head}<div class=\"editorial-layout\">\n\
+         <nav class=\"contents\" aria-label=\"On this page\">\n\
+         <p class=\"contents-title\">On this page</p>\n\
+         <ul>\n{contents}</ul>\n</nav>\n\
+         <main id=\"content\" tabindex=\"-1\">\n{}</main>{foot}",
+        html(&lines),
+    );
     if std::env::var_os("UPDATE_DOCS").is_some() {
         std::fs::write(path, new).unwrap();
     } else {
