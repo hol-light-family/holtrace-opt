@@ -1,0 +1,24 @@
+:root {
+  color-scheme: dark;
+  --page: #182332;
+  --ink: #e3edf9;
+  --link: #a7cdf4;
+  --line: #405268;
+  --muted: #adbed4;
+  --header: #1f3045;
+  --code-bg: #24374e;
+  --code: #c8dff7;
+  --block: #1e3045;
+  --block-text: #d1e3f9;
+  --block-edge: #dd8b58;
+  --notice: #3e2b1d;
+  --accent: #ed9a63;
+  --sig-bg: #29445e;
+  --sig: #bbdaf8;
+  --sequent-bg: #203d4c;
+  --sequent: #b6ddeb;
+  --table-head: #253b53;
+  --table-stripe: #1d2b3e;
+  --s1: #338ced;
+  --s2: #e76624;
+}
