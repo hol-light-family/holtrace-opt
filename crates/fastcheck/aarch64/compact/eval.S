@@ -1361,8 +1361,16 @@ E120:	str	x30, [sp, #-64]!
 	add	INF, INF, #4
 	b	rec
 
+// A goal up to the names of bound variables is none, except for the symbols
+// that pass it on to a recall.
+	.macro	NOFORM
+	cmp	w0, #GFORM
+	csel	w0, wzr, w0, eq
+	.endm
+
 // h: PROVE_HYP. Frame: 8 goal, 20 A, 32 B
 E104:	str	x30, [sp, #-48]!
+	NOFORM
 	stp	w0, w1, [sp, #8]
 	str	w2, [sp, #16]
 	mov	w0, #GANY
@@ -1388,6 +1396,7 @@ cut:	stp	w0, w1, [sp, #32]
 	b	rec
 
 E103:	str	x30, [sp, #-48]!	// g
+	NOFORM
 	bl	ev
 	stp	w0, w1, [sp, #8]
 	str	w2, [sp, #16]
